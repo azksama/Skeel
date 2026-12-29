@@ -74,7 +74,10 @@ const specimen = spawnSync(exe, ["--mcp-stdio"], {
 });
 assert.equal(specimen.status, 0, specimen.stderr);
 const cmd = (args = []) => spawn(exe, args, { env, windowsHide: true, stdio: "ignore" });
-const app = cmd();
+// This is the protocol URL as delivered by Windows after clicking on skills.sh.
+const findSkills = "https://github.com/vercel-labs/skills#skeel-skill=find-skills";
+const shellLink = (url) => "skeel://install/?url=" + encodeURIComponent(url);
+const app = cmd([shellLink(findSkills)]);
 const errors = [];
 let browser, p;
 try {
@@ -124,6 +127,11 @@ try {
   const invoke = (name, args = {}) =>
     p.evaluate(([cmd, args]) => window.__TAURI_INTERNALS__.invoke(cmd, args), [name, args]);
   await el(".home-columns section:first-child .home-item strong").waitFor();
+  await expect(el(".github-origin strong")).toHaveText("vercel-labs/skills");
+  await expect(el(".github-origin code")).toContainText("find-skills");
+  await button("Annuler").click();
+  assert.ok(!existsSync(join(skills, "find-skills")));
+  console.log("Cold shell activation from skills.sh and cancellation passed");
   const status = await invoke("get_server_status");
   assert.equal(status.port, http);
   assert.ok(status.running);
@@ -221,8 +229,8 @@ try {
   const max = () => invoke("plugin:window|is_maximized", { label: "main" });
   const min = () => invoke("plugin:window|is_minimized", { label: "main" });
   const visible = () => invoke("plugin:window|is_visible", { label: "main" });
-  const second = async (url) => {
-    const arg = url ? ["skeel://install?url=" + encodeURIComponent(url)] : [];
+  const second = async (url, raw = false) => {
+    const arg = url ? [raw ? "skeel://install?url=" + encodeURIComponent(url) : shellLink(url)] : [];
     const proc = cmd(arg);
     try {
       await expect.poll(() => proc.exitCode).toBe(0);
@@ -249,7 +257,7 @@ try {
     body: example,
   });
   assert.equal(response.status, 200);
-  await second("https://github.com/anthropics/skills");
+  await second("https://github.com/anthropics/skills", true);
   await el(".github-intake").waitFor();
   await shot("github");
   await button("Annuler").click();
@@ -366,6 +374,20 @@ try {
         assert.equal((await invoke("github_account")).linked,false);
       }
     }
+  }
+  if (process.env.SKEEL_LIVE_GITHUB) {
+    await button("Fermer").click();
+    await expect.poll(visible).toBe(false);
+    await second(findSkills);
+    await expect(el(".github-origin code")).toContainText("find-skills");
+    await shot("incoming");
+    await button("Voir les skills").click();
+    await expect(el(".github-choices input:checked")).toHaveValue(/\/find-skills$/, {timeout: 65000});
+    assert.ok(!existsSync(join(skills, "find-skills")));
+    await click(".github-intake button[type=submit]");
+    await el(".github-intake").waitFor({state:"detached",timeout:65000});
+    assert.ok(existsSync(join(skills, "find-skills", "SKILL.md")));
+    console.log("Warm skills.sh handoff, preselection, consent and actual install passed");
   }
   const persisted = JSON.parse(readFileSync(join(root, "settings.json"), "utf8"));
   assert.equal(persisted.port, http);

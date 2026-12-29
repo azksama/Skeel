@@ -13,7 +13,15 @@ pub struct Incoming(Mutex<Vec<String>>);
 
 fn parse(args: &[String]) -> Option<String> {
     let [_, raw] = args else { return None };
-    if raw.len() > 4096 || !raw.starts_with("skeel://install?") {
+    // ShellExecute normalizes an empty path to "/" for Chromium protocol links.
+    // Check the raw route before URL parsing so dot segments cannot be normalized away.
+    if raw.len() > 4096
+        || !matches!(
+            raw.split_once('?')?.0,
+            "skeel://install" | "skeel://install/"
+        )
+        || raw.chars().any(char::is_control)
+    {
         return None;
     }
     let u = Url::parse(raw).ok()?;
@@ -21,12 +29,19 @@ fn parse(args: &[String]) -> Option<String> {
         return None;
     }
     let (key, value) = u.query_pairs().next()?;
-    if key != "url" {
+    if key != "url" || value.chars().any(char::is_control) {
         return None;
     }
-    let mut canonical = Source::parse(&value).ok()?.url();
+    let (base, fragment) = value
+        .split_once('#')
+        .map_or((value.as_ref(), None), |(s, f)| (s, Some(f)));
+    if base.contains('?') {
+        return None;
+    }
+    let mut canonical = Source::parse(base).ok()?.url();
     // A skills.sh slug is a hint for the picker, never a path or a command.
-    if let Some((_, hint)) = value.split_once("#skeel-skill=") {
+    if let Some(fragment) = fragment {
+        let hint = fragment.strip_prefix("skeel-skill=")?;
         if hint.len() > 128
             || !hint.bytes().any(|b| b.is_ascii_alphanumeric())
             || !hint
@@ -60,6 +75,18 @@ pub fn take_install_links(queue: State<'_, Incoming>) -> Vec<String> {
 
 #[tauri::command]
 pub fn browser_link_status(app: AppHandle) -> bool {
+    #[cfg(target_os = "macos")]
+    {
+        // Launch Services reads CFBundleURLTypes from the installed .app bundle.
+        let _ = app;
+        std::env::current_exe().is_ok_and(|exe| {
+            exe.ancestors().any(|dir| {
+                dir.extension().is_some_and(|ext| ext == "app")
+                    && dir.join("Contents/Info.plist").is_file()
+            })
+        })
+    }
+    #[cfg(not(target_os = "macos"))]
     app.deep_link().is_registered("skeel").unwrap_or(false)
 }
 
@@ -130,6 +157,27 @@ pub fn unregister_owned() {
 mod tests {
     use super::*;
     #[test]
+    fn windows_shell_links_reach_the_same_preview_as_raw_links() {
+        let encoded = "https%3A%2F%2Fgithub.com%2Fvercel-labs%2Fskills%23skeel-skill%3Dfind-skills";
+        for route in ["install", "install/"] {
+            let args = ["app".into(), format!("skeel://{route}?url={encoded}")];
+            assert_eq!(
+                parse(&args).as_deref(),
+                Some("https://github.com/vercel-labs/skills#skeel-skill=find-skills")
+            );
+        }
+        for route in [
+            "install//",
+            "install/.",
+            "install/x/..",
+            "install/path",
+            "user@install",
+            "install:43",
+        ] {
+            assert!(parse(&["app".into(), format!("skeel://{route}?url={encoded}")]).is_none());
+        }
+    }
+    #[test]
     fn only_unambiguous_github_install_intents() {
         let parse_link = |s: &str| parse(&["app".into(), format!("skeel://install?url={s}")]);
         assert_eq!(
@@ -146,6 +194,8 @@ mod tests {
             "file:///tmp/skill",
             "https://github.com/owner/repo&overwrite=true",
             "https://github.com/owner/repo#frag",
+            "https://github.com/owner/repo%23other",
+            "https://github.com/owner/repo%3Foverwrite%3Dtrue",
             "http://127.0.0.1:4123/mcp",
         ] {
             assert!(parse_link(s).is_none());

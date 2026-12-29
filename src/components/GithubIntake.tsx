@@ -45,7 +45,7 @@ function Request({ url, close }: { url: string; close: () => void }) {
         return;
       }
       if (choices.length && !pick) return;
-      const result = await installSkill({ source: pick ? githubUrl(pick) : url, overwrite: false });
+      const result = await installSkill({ source: pick ? githubUrl(pick) : source.href, overwrite: false });
       await refresh();
       selectSkill(result.slug);
       navigate("skills");
@@ -145,11 +145,14 @@ export default function GithubIntake() {
       }
     };
     const stop = listen("skeel-incoming", take);
+    // A suspended webview may miss the event while the native queue retains the request.
+    window.addEventListener("focus", take);
     void stop.then(take).catch((e) => {
       if (live) notify(errorMessage(e), true);
     });
     return () => {
       live = false;
+      window.removeEventListener("focus", take);
       void stop.then(
         (dispose) => dispose(),
         () => {},

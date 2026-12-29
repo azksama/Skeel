@@ -24,11 +24,11 @@ fn main() -> ExitCode {
         return ExitCode::SUCCESS;
     }
 
-    let app = velopack::VelopackApp::build().set_auto_apply_on_startup(false);
     #[cfg(windows)]
-    let app = app.on_before_uninstall_fast_callback(|_| skeel_lib::links::unregister_owned());
-    let mut app = app;
-    app.run();
+    velopack::VelopackApp::build()
+        .set_auto_apply_on_startup(false)
+        .on_before_uninstall_fast_callback(|_| skeel_lib::links::unregister_owned())
+        .run();
     skeel_lib::run();
     ExitCode::SUCCESS
 }

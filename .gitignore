@@ -1,6 +1,8 @@
 node_modules/
 dist/
 dist-velopack/
+dist-macos/
+.mac-test/
 dist-extensions/
 test-results/
 playwright-report/

@@ -1,0 +1,3 @@
+# Argos Design saves JSON documents with the same extension as Ada specifications.
+design/**/*.ads linguist-language=JSON -linguist-detectable
+*.sh text eol=lf

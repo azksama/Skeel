@@ -179,6 +179,19 @@ pub fn run() {
             commands::get_autostart_enabled,
             commands::set_autostart_enabled,
         ])
-        .run(context)
-        .expect("Erreur lors de l'exécution de Skeel");
+        .build(context)
+        .expect("Erreur lors de l'exécution de Skeel")
+        .run(|_app, _event| {
+            #[cfg(target_os = "macos")]
+            match _event {
+                tauri::RunEvent::Opened { urls } => {
+                    for url in urls {
+                        links::receive(_app, &["skeel".into(), url.into()]);
+                    }
+                    show_main_window(_app);
+                }
+                tauri::RunEvent::Reopen { .. } => show_main_window(_app),
+                _ => {}
+            }
+        });
 }

@@ -42,8 +42,8 @@ fn browser(name: String, path: PathBuf, engine: Engine) -> Browser {
             .to_ascii_lowercase()
             .as_str()
         {
-            "msedge" => "edge://extensions/",
-            "brave" => "brave://extensions/",
+            "msedge" | "microsoft edge" => "edge://extensions/",
+            "brave" | "brave browser" => "brave://extensions/",
             "opera" | "launcher" if name.to_lowercase().contains("opera") => "opera://extensions/",
             "vivaldi" => "vivaldi://extensions/",
             _ => "chrome://extensions/",
@@ -58,10 +58,48 @@ fn browser(name: String, path: PathBuf, engine: Engine) -> Browser {
     }
 }
 
+#[cfg(target_os = "macos")]
+fn mac_browsers() -> Vec<Browser> {
+    let mut list = Vec::new();
+    let roots = std::iter::once(PathBuf::from("/Applications"))
+        .chain(dirs::home_dir().map(|home| home.join("Applications")));
+    for root in roots {
+        for (name, bin, engine) in [
+            ("Google Chrome", "Google Chrome", Engine::Chromium),
+            (
+                "Google Chrome Canary",
+                "Google Chrome Canary",
+                Engine::Chromium,
+            ),
+            ("Chromium", "Chromium", Engine::Chromium),
+            ("Brave Browser", "Brave Browser", Engine::Chromium),
+            ("Microsoft Edge", "Microsoft Edge", Engine::Chromium),
+            ("Vivaldi", "Vivaldi", Engine::Chromium),
+            ("Arc", "Arc", Engine::Chromium),
+            ("Opera", "Opera", Engine::Chromium),
+            ("Helium", "Helium", Engine::Chromium),
+            ("Firefox", "firefox", Engine::Firefox),
+            ("Firefox Developer Edition", "firefox", Engine::Firefox),
+            ("Zen", "zen", Engine::Firefox),
+            ("LibreWolf", "librewolf", Engine::Firefox),
+            ("Waterfox", "waterfox", Engine::Firefox),
+            ("Floorp", "floorp", Engine::Firefox),
+        ] {
+            let path = root.join(format!("{name}.app/Contents/MacOS/{bin}"));
+            if path.is_file() {
+                list.push(browser(name.to_owned(), path, engine));
+            }
+        }
+    }
+    list
+}
+
 fn discover() -> Vec<Browser> {
     #[cfg(windows)]
     let mut list = windows::discover();
-    #[cfg(not(windows))]
+    #[cfg(target_os = "macos")]
+    let mut list = mac_browsers();
+    #[cfg(not(any(windows, target_os = "macos")))]
     let mut list: Vec<Browser> = [
         ("Google Chrome", "google-chrome", Engine::Chromium),
         ("Chromium", "chromium", Engine::Chromium),
@@ -73,13 +111,9 @@ fn discover() -> Vec<Browser> {
     ]
     .into_iter()
     .filter_map(|(name, cmd, engine)| {
-        [
-            PathBuf::from("/usr/bin").join(cmd),
-            PathBuf::from(format!("/Applications/{name}.app/Contents/MacOS/{cmd}")),
-        ]
-        .into_iter()
-        .find(|f| f.is_file())
-        .map(|file| browser(name.to_owned(), file, engine))
+        let file = PathBuf::from("/usr/bin").join(cmd);
+        file.is_file()
+            .then(|| browser(name.to_owned(), file, engine))
     })
     .collect();
     list.sort_by_key(|b| b.name.to_lowercase());

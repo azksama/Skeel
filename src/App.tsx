@@ -250,12 +250,12 @@ export default function App() {
                 }}
               />
             )}
-            <GithubIntake />
             {maintenance.offer && maintenance.appUpdate?.latest && (
               <UpdatePrompt update={maintenance.appUpdate} />
             )}
           </div>
         )}
+        <GithubIntake />
         <ToastContainer toasts={toasts} onDismiss={dismiss} />
       </WorkspaceContext.Provider>
     </LanguageContext.Provider>
