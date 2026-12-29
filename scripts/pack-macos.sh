@@ -8,12 +8,14 @@ export SKEEL_HOME="$profile"
 bundle=src-tauri/target/universal-apple-darwin/release/bundle/macos/Skeel.app
 image=dist-macos/Skeel-mac-Universal.dmg
 version=$(node -p "require('./package.json').version")
-npx --no-install tauri build --target universal-apple-darwin --bundles app
+if [[ "${1:-}" != "--package-only" ]]; then
+  npx --no-install tauri build --target universal-apple-darwin --bundles app
+fi
 plist="$bundle/Contents/Info.plist"
 test "$(plutil -extract CFBundleShortVersionString raw "$plist")" = "$version"
 test "$(plutil -extract CFBundleURLTypes.0.CFBundleURLSchemes.0 raw "$plist")" = skeel
 binary="$bundle/Contents/MacOS/$(plutil -extract CFBundleExecutable raw "$plist")"
-lipo -verify_arch arm64 x86_64 "$binary"
+lipo "$binary" -verify_arch arm64 x86_64
 lipo -info "$binary"
 # This package uses an ad-hoc signature, without a Developer ID or notarization.
 codesign --force --sign - --timestamp=none "$bundle"

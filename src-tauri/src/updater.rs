@@ -46,6 +46,8 @@ struct Release {
 #[derive(Debug, Deserialize)]
 struct Asset {
     name: String,
+    #[cfg(target_os = "macos")]
+    size: u64,
 }
 
 #[derive(Clone, Debug)]
@@ -53,6 +55,7 @@ struct Offer {
     version: Version,
     channel: Channel,
     asset: VelopackAsset,
+    display_size: u64,
     feed: Vec<u8>,
 }
 #[derive(Default)]
@@ -88,6 +91,14 @@ fn select(releases: &[Release], channel: Channel, current: &Version) -> Option<(
             };
             let feed = format!("releases.{}.json", kind.feed());
             if !r.assets.iter().any(|a| a.name == feed) {
+                return None;
+            }
+            #[cfg(target_os = "macos")]
+            if !r
+                .assets
+                .iter()
+                .any(|a| a.name == "Skeel-mac-Universal.dmg" && a.size > 0)
+            {
                 return None;
             }
             Some((v, kind))
@@ -136,6 +147,7 @@ fn validate(
         version,
         channel,
         feed,
+        display_size: asset.Size,
         asset,
     })
 }
@@ -160,7 +172,26 @@ async fn find(channel: Channel, current: &Version) -> AppResult<Option<Offer>> {
         net::get(&client, &url, 1024 * 1024, "*/*"),
         net::get(&client, &sig_url, 64, "*/*")
     )?;
-    Ok(Some(validate(&trusted_key(), version, kind, feed, &sig)?))
+    let offer = validate(&trusted_key(), version, kind, feed, &sig)?;
+    // The signed feed authenticates the release version. On Mac only offer a
+    // manual DMG download. Never present or stage the Windows package there.
+    #[cfg(target_os = "macos")]
+    let offer = {
+        let dmg = releases
+            .iter()
+            .find(|r| r.tag_name == format!("v{}", offer.version))
+            .and_then(|r| {
+                r.assets
+                    .iter()
+                    .find(|a| a.name == "Skeel-mac-Universal.dmg")
+            })
+            .ok_or_else(|| AppError::not_found("DMG introuvable."))?;
+        Offer {
+            display_size: dmg.size,
+            ..offer
+        }
+    };
+    Ok(Some(offer))
 }
 fn verify_bytes(asset: &VelopackAsset, bytes: &[u8]) -> AppResult<()> {
     use ring::digest::{digest, SHA256};
@@ -205,7 +236,7 @@ pub async fn check_app_update(
     let result = UpdateStatus {
         current: current.to_string(),
         latest: offer.as_ref().map(|o| o.version.to_string()),
-        size: offer.as_ref().map_or(0, |o| o.asset.Size),
+        size: offer.as_ref().map_or(0, |o| o.display_size),
         channel: offer.as_ref().map_or(channel, |o| o.channel),
         can_install: locator.is_some(),
     };
@@ -313,14 +344,23 @@ mod tests {
             tag_name: format!("v{ver}"),
             prerelease: beta,
             draft: false,
-            assets: vec![Asset {
-                name: if beta {
-                    "releases.win-beta.json"
-                } else {
-                    "releases.win.json"
-                }
-                .into(),
-            }],
+            assets: vec![
+                #[cfg(target_os = "macos")]
+                Asset {
+                    name: "Skeel-mac-Universal.dmg".into(),
+                    size: 1000,
+                },
+                Asset {
+                    #[cfg(target_os = "macos")]
+                    size: 333,
+                    name: if beta {
+                        "releases.win-beta.json"
+                    } else {
+                        "releases.win.json"
+                    }
+                    .into(),
+                },
+            ],
         }
     }
     #[test]

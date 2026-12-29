@@ -138,7 +138,10 @@ export function UpdatePrompt({ update }: { update: UpdateStatus }) {
   const [error, setError] = useState("");
   const close = () => maintenance.showOffer(false);
   const title = t("Mettre à jour Skeel", "Update Skeel");
-  const url = "https://github.com/azksama/Skeel/releases/tag/v" + update.latest;
+  const mac = navigator.platform.startsWith("Mac");
+  const url = "https://github.com/azksama/Skeel/releases/" + (mac
+    ? "download/v" + update.latest + "/Skeel-mac-Universal.dmg"
+    : "tag/v" + update.latest);
   async function accept() {
     setBusy(true);
     setError("");
@@ -170,6 +173,8 @@ export function UpdatePrompt({ update }: { update: UpdateStatus }) {
               "Skeel will download and verify the package, then restart. Finish tasks that use the MCP server first.",
             )}
           </p>
+        ) : mac ? (
+          <p>{t("Téléchargez le DMG et glissez Skeel dans Applications.", "Download the DMG and drag Skeel into Applications.")}</p>
         ) : (
           <p>
             {t(

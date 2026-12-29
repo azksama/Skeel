@@ -1,4 +1,5 @@
 {
+  "identifier": "fr.azks.skeel",
   "bundle": {
     "targets": ["app"],
     "macOS": { "minimumSystemVersion": "12.0" }

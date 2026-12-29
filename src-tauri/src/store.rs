@@ -338,7 +338,23 @@ fn parse_yaml_fields(lines: &[&str]) -> ParsedFrontmatter {
                     let text = render_block_scalar(&block, indicator);
                     set_scalar(&mut out, &key, text);
                 } else {
-                    set_scalar(&mut out, &key, unquote_scalar(&value));
+                    // Many SKILL.md files wrap a plain YAML description onto indented
+                    // lines without a block indicator. Keep the whole summary for search
+                    // and classification, stopping at the next top-level field.
+                    let mut scalar = value;
+                    while let Some(next) = lines.get(i) {
+                        if !next.starts_with([' ', '\t']) || next.trim().is_empty() {
+                            break;
+                        }
+                        if !next.trim_start().starts_with('#') {
+                            if !scalar.is_empty() {
+                                scalar.push(' ');
+                            }
+                            scalar.push_str(next.trim());
+                        }
+                        i += 1;
+                    }
+                    set_scalar(&mut out, &key, unquote_scalar(&scalar));
                 }
             }
             "tags" => {
@@ -1179,6 +1195,17 @@ pub(crate) mod tests {
             std::fs::write(&p, content).unwrap();
         }
         dir
+    }
+
+    #[test]
+    fn wrapped_descriptions_include_continuations_but_not_sibling_fields() {
+        let doc = parse_frontmatter("---\nname: adaptive\ndescription: Support small and large\n  Android screens and\n  foldable devices.\nlicense: MIT\nmetadata:\n  owner: team\ntags: [manual]\n---\n# Body");
+        assert_eq!(
+            doc.description.as_deref(),
+            Some("Support small and large Android screens and foldable devices.")
+        );
+        assert_eq!(doc.tags, ["manual"]);
+        assert!(crate::tagger::classify("adaptive", &doc, b"wrapped").contains(&"android".into()));
     }
 
     #[test]

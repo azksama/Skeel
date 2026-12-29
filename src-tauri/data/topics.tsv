@@ -1,0 +1,71 @@
+3d	3d|glb|gltf|maillage|meshes|rigging|shader|shaders|modeling|modélisation|3dモデル|三维建模|三維建模|3d모델
+accessibility	accessibility|a11y|accessibilité|wcag|aria|screen reader|barrierefreiheit|无障碍|無障礙|アクセシビリティ|접근성
+ai	machine learning|deep learning|llm|llms|neural network|intelligence artificielle|fine tuning|embeddings|inference|inférence|rag|künstliche intelligenz|人工智能|人工智慧|生成ai|인공지능
+android	android|apk|agp|aab|adb|gradle|jetpack|camerax|wear os|google play|engage sdk|play billing|proguard|jetpack navigation|安卓|アンドロイド|안드로이드
+animation	animation|animations|animer|animate|motion design|motion graphics|microinteractions|easing|keyframes|animationen|动画|動畫|アニメーション|애니메이션
+api	api|apis|openapi|rest api|graphql|webhooks|webhook|grpc|endpoints|schnittstelle|接口设计|介面設計
+audio	audio|sfx|foley|sound effects|sound design|music|music production|musique|bruitages|musik|音频|音訊|音声|音楽|오디오
+data	data analysis|data science|data visualization|analytics|analyse de données|datasets|pandas|dashboard|statistiques|datenanalyse|数据分析|資料分析|データ分析|데이터 분석
+debug	debug|debugger|debugging|troubleshooting|débogage|diagnostiquer|root cause|crash analysis|fehleranalyse|调试|除錯|デバッグ|디버깅
+design	design|ux|ui|figma|wireframes|typography|typographie|interfaces graphiques|maquette|gestaltung|设计|設計|デザイン|디자인
+devops	devops|ci cd|deployment|infrastructure|deploy|déploiement|déployer|kubernetes|provisioning|bereitstellung|部署|デプロイ|배포
+docs	documentation|technical writing|coauthoring|markdown|readme|user guide|guide technique|documenter|dokumentation|技术文档|技術文件|ドキュメント|문서화
+games	game|games|gaming|gameplay|jouables|level design|unity|unreal engine|godot|jeu vidéo|jeux vidéo|gamedesign|videospiel|游戏|遊戲|ゲーム|게임
+github	github|pull request|gh cli|codeowners|github actions
+images	images|image generation|image editing|generate images|photography|illustration|poster|photoshop|svg|logos|icônes|retouche|bildbearbeitung|图像|圖像|画像|이미지
+ios	ios|iphone|ipad|ipados|watchos|uikit|swiftui|apple watch
+mcp	mcp|model context protocol|protocole de contexte
+mobile	mobile|react native|smartphone|smartphones|tablet|tablette|touchscreen|foldable|foldables|tactile|mobilgeräte|移动端|行動裝置|モバイル|모바일
+office	microsoft office|ms office|libreoffice|docx|pptx|xlsx|excel|powerpoint|microsoft word|办公软件|辦公軟體
+pdf	pdf|pdfs|pypdf|acrobat|pdfkit|pdfplumber
+performance	performance|performances|benchmark|benchmarks|profiling|perfetto|jank|web vitals|latency|fps|profilage|leistungsanalyse|性能|效能|パフォーマンス|성능
+product	product management|product manager|roadmap|product discovery|product strategy|user research|produit|produktmanagement|产品管理|產品管理|プロダクト管理|제품 관리
+python	python|python3|pytest|pandas|jupyter|numpy|pipenv|pyproject|pytorch|django|flask|fastapi
+react	react|reactjs|reactdom|next js|nextjs|jsx|tsx|react native
+rust	rust|cargo|rustc|rustdoc|rustfmt|clippy|tokio|tauri
+security	security|vulnerabilities|vulnerability|sécurité|owasp|threat model|sicherheit|安全审计|安全稽核|セキュリティ|보안
+sql	sql|sqlite|postgres|postgresql|mysql|mariadb|tsql|plpgsql|query optimization|requêtes sql|数据库查询|資料庫查詢
+tests	test|tests|testing|verification commands|unit testing|test coverage|tdd|test driven|unit tests|e2e|end to end|pytest|playwright|cypress|selenium|testen|测试|測試|テスト|테스트
+video	video|videos|vidéo|vidéos|ffmpeg|remotion|subtitles|video editing|montage vidéo|videoschnitt|视频|影片|動画|동영상
+web	web|html|html5|css|frontend|front end|webapp|website|websites|webentwicklung|网页|網頁|ウェブ|웹사이트
+reverse-engineering	reverse engineering|reverse engineer|retro engineering|rétro ingénierie|rétroingénierie|disassembly|disassembler|decompile|decompiler|decompilation|décompilation|ghidra|逆向工程|リバースエンジニアリング|리버스 엔지니어링
+unity	unity|unity3d|monobehaviour|gameobjects|prefabs|prefab|유니티
+unreal	unreal|ue4|ue5|blueprints unreal
+godot	godot|gdscript
+threejs	threejs|three js|webgl|react three fiber|r3f
+blender	blender|bpy
+cli	cli|command line|terminal commands|commandes terminal|ligne de commande|kommandozeile|命令行|命令列|コマンドライン|명령줄
+skills	agent skills|author skills|install skills|discover skills|manage skills|create skills|skill creator|create a skill|create new skills|skill authoring|skill creation|agent skill|skill discovery|install a skill|install skill|créer un skill|installer un skill|智能体技能|エージェントスキル|에이전트 스킬
+planning	planning|brainstorming|brainstorm|plans|action plan|implementation plan|planification|remue méninges|projektplanung|计划|計畫|ブレインストーミング|기획
+browser-automation	browser automation|browser agent|agent browser|browser control|automate browser|automate the browser|automatisation du navigateur|playwright|puppeteer|selenium|browserautomatisierung|浏览器自动化|瀏覽器自動化|ブラウザ自動化|브라우저 자동화
+spreadsheets	spreadsheet|spreadsheets|excel|xlsx|xls|csv|tableur|tableurs|google sheets|tabellenkalkulation|电子表格|試算表|スプレッドシート|스프레드시트
+presentations	presentation|presentations|présentation|présentations|powerpoint|pptx|slide deck|slides|diaporama|keynote|präsentation|演示文稿|簡報|スライド|프레젠테이션
+word	docx|dotx|microsoft word|word documents|documents word|word 文档|word 文件|워드 문서
+ocr	ocr|recognition of text|optical character recognition|reconnaissance de caractères|tesseract|paddleocr|texterkennung|文字识别|文字辨識|文字認識|문자 인식
+postgres	postgresql|postgres|pgvector|plpgsql|postgis
+docker	docker|dockerfile|docker compose|podman|conteneurs|containerization|containerisation|容器化|コンテナ化
+cloudflare	cloudflare|wrangler|workers kv|cloudflare workers|durable objects
+aws	aws|amazon web services|ec2|aws lambda|cloudformation
+kubernetes	kubernetes|k8s|kubectl|helm charts
+git	git|gitlab|rebase|cherry pick|worktree|gitflow
+kotlin	kotlin|kotlinx|kmp|jetpack compose|kotlin multiplatform
+compose	jetpack compose|compose ui|compose multiplatform|composable|composables|wear compose|compose navigation
+swift	swift|swiftui|swiftpm
+typescript	typescript|tsx|tsconfig|tsc
+javascript	javascript|ecmascript|node js|nodejs|deno
+vue	vue 3|vue 2|vue js|vue components|vuejs|nuxt|nuxtjs|pinia
+css	css|tailwind|tailwindcss|sass|scss|stylesheets
+database	database|databases|base de données|mongodb|redis|nosql|dynamodb|firebase|datenbank|数据库|資料庫|データベース|데이터베이스
+linux	linux|ubuntu|systemd|debian|fedora|arch linux
+windows	windows|win32|winui|msix|windows powershell
+macos	macos|appkit|cocoa|mac os|macosx|macbook
+shell	bash|powershell|zsh|shell scripting|scripts shell|shell scripts
+networking	networking|dns|tcp|udp|wireshark|vpn|réseau|réseaux|netzwerk|网络|網路|ネットワーク|네트워크
+authentication	authentication|authentification|oauth|oauth2|openid connect|webauthn|passkeys|anmeldung|身份验证|身分驗證|認証|인증
+seo	seo|search engine optimization|référencement naturel|suchmaschinenoptimierung|搜索引擎优化|搜尋引擎最佳化|検索エンジン最適化
+writing	copywriting|rédaction|editing prose|proofreading|relecture|redaktion|写作|寫作|執筆|글쓰기
+translation	translation|translate|traduction|traduire|localization|localisation|i18n|übersetzung|翻译|翻譯|翻訳|번역
+research	research|literature review|scientific papers|état de l art|recherche scientifique|forschung|文献综述|文獻回顧|文献調査|연구
+finance	finance|accounting|bookkeeping|invoices|comptabilité|factures|buchhaltung|财务|財務|会計|회계
+email	email|emails|newsletter|outlook|gmail|courriel|smtp|邮件|郵件|メール|이메일
+monitoring	monitoring|observability|opentelemetry|grafana|prometheus|surveillance applicative|überwachung|监控|監控|モニタリング|모니터링

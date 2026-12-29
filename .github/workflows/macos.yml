@@ -27,15 +27,24 @@ jobs:
           rustup target add aarch64-apple-darwin x86_64-apple-darwin
           npm ci
           cargo metadata --locked --format-version 1 --manifest-path src-tauri/Cargo.toml >/dev/null
-      - uses: actions/cache@v6
+      - uses: actions/cache/restore@v6
+        id: restore
         with:
-          path: |
+          path: &rust-cache |
             src-tauri/target/release
             src-tauri/target/aarch64-apple-darwin/release
             src-tauri/target/x86_64-apple-darwin/release
           key: mac-universal-v1-${{ hashFiles('src-tauri/Cargo.lock') }}
-      - name: Build and verify both slices
-        run: bash scripts/pack-macos.sh
+      - name: Build both architectures
+        run: npx --no-install tauri build --target universal-apple-darwin --bundles app
+      - name: Save dependencies for future builds
+        if: steps.restore.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v6
+        with:
+          path: *rust-cache
+          key: ${{ steps.restore.outputs.cache-primary-key }}
+      - name: Verify the app and build the disk image
+        run: bash scripts/pack-macos.sh --package-only
       - name: Run native tests
         run: cargo test --release --locked --target aarch64-apple-darwin --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
       - uses: actions/upload-artifact@v7
