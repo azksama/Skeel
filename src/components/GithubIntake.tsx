@@ -22,6 +22,8 @@ function Request({ url, close }: { url: string; close: () => void }) {
   const title = t("Ajouter à Skeel", "Add to Skeel");
   const source = new URL(url);
   const [owner, repo, , ref, ...sub] = source.pathname.slice(1).split("/").map(decodeURIComponent);
+  const hint = source.hash.match(/^#skeel-skill=([\w.-]+)$/)?.[1];
+  source.hash = "";
   const rows = choices.filter((s) => s.path.toLowerCase().includes(query.toLowerCase().trim()));
   const pick = rows.find((c) => githubUrl(c) === selection);
   const direct = sub.length > 0 && !/^\.?skills$/i.test(sub[sub.length - 1]);
@@ -31,9 +33,15 @@ function Request({ url, close }: { url: string; close: () => void }) {
     setError("");
     try {
       if ((browse || !direct) && !choices.length) {
-        const list = await invoke<RepoSource[]>("github_skills", { url });
-        setChoices(list);
-        if (list.length === 1) select(githubUrl(list[0]));
+        const list = await invoke<RepoSource[]>("github_skills", { url: source.href });
+        const matches = hint
+          ? list.filter((s) => {
+              const folder = s.path.split("/").pop()?.toLowerCase();
+              return folder && (hint.toLowerCase() === folder || hint.toLowerCase().endsWith("-" + folder));
+            })
+          : [];
+        setChoices([...matches, ...list.filter((s) => !matches.includes(s))]);
+        if (list.length === 1 || matches.length === 1) select(githubUrl(matches[0] || list[0]));
         return;
       }
       if (choices.length && !pick) return;
@@ -62,9 +70,7 @@ function Request({ url, close }: { url: string; close: () => void }) {
           <strong>
             {owner}/{repo}
           </strong>
-          <code>
-            {ref || "HEAD"} · {sub.join("/") || "/"}
-          </code>
+          <code>{hint ? "HEAD · " + hint : (ref || "HEAD") + " · " + (sub.join("/") || "/")}</code>
         </div>
         {choices.length > 0 && (
           <>

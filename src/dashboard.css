@@ -431,6 +431,40 @@
 .catalog-entry .installed:hover svg:last-child {
   visibility: visible;
 }
+.version-main > div { flex: 1; }
+.version-main .update-error, .update-failures { color: #ff9a9d; overflow-wrap: anywhere; }
+.update-failures { list-style: none; margin-top: 12px; max-height: 20vh; overflow-y: auto; }
+.update-failures li { padding: 6px 0; }
+.collection .batch-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  position: sticky;
+  top: calc(-1 * var(--top));
+  padding-block: 12px;
+  margin-top: 12px;
+  background: var(--canvas);
+  z-index: 1;
+}
+.batch-bar + .versions-list { margin-top: 0; }
+.batch-bar > div, .version-select {
+  display: inline-flex;
+  align-items: center;
+  min-height: 34px;
+  gap: 11px;
+}
+.version-select input { width: 17px; height: 17px; cursor: pointer; accent-color: var(--text); }
+.version-main .version-select { align-self: flex-start; min-height: 28px; }
+.version-row[data-selected=true] { background: var(--panel); box-shadow: -10px 0 var(--panel), 10px 0 var(--panel); }
+.version-main:has(.version-select) + .version-options { padding-left: 35px; }
+.batch-bar progress { width: 136px; height: 6px; accent-color: var(--active); }
+.batch-review { list-style: none; max-height: 28vh; overflow-y: auto; }
+.batch-review li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 12px; padding: 8px 0; overflow-wrap: anywhere; }
+.batch-review code { color: var(--secondary); font-size: 13px; }
+.integration-link { max-width: 100%; text-align: left; font-size: 13px; white-space: normal; }
+.integration-link svg { flex-shrink: 0; }
 .version-main > div > code {
   display: block;
 }
@@ -695,6 +729,28 @@
 .maintenance .text-button {
   min-height: 32px;
 }
+.integrations h4, .browser-item > div { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.integrations h4, .integrations .switch-row { font-size: 16px; }
+.integrations .row { flex-wrap: wrap; gap: 4px 14px; }
+.integrations .verified { font-size: 14px; font-weight: 400; }
+.integrations .actions { gap: 8px; }
+.integrations summary { font-size: 14px; color: var(--secondary); }
+.integrations .browser-extensions { gap: 8px; }
+.browser-extensions .browser-item { padding: 10px 0; border-top: 1px solid var(--line); }
+.browser-item small, .browser-item svg { color: var(--secondary); }
+.browser-item strong { overflow-wrap: anywhere; }
+.browser-item .btn { font-size: 13px; min-height: 32px; padding: 0 12px; }
+.browser-extensions details[open] summary { margin-bottom: 12px; }
+.integrations button:not(.icon-btn) { max-width: 100%; white-space: normal; text-align: left; }
+.integrations .install-modal h2 { margin-right: 20px; font-size: 21px; line-height: 1.3; overflow-wrap: anywhere; }
+.integrations .install-modal .copy-line code { font-size: 13px; }
+.extension-guide footer { justify-content: flex-end; }
+.setup-options > section { padding-block: 16px; gap: 8px; }
+.step-4 { padding-top: clamp(24px, 6vh, 42px); }
+.step-4 .setup-options { margin-top: 8px; }
+.steps { flex-wrap: wrap; gap: 5px 12px; }
+.steps .step-arrow { margin-left: 4px; }
+.preferences .segments button { padding: 4px 5px; overflow-wrap: anywhere; }
 @media (max-width: 1060px) {
   .home-page {
     --gap: 28px;

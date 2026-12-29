@@ -1,8 +1,11 @@
 //! Resolve public GitHub skills by content. Never search GitHub for a user's private Markdown.
+pub mod account;
 mod remote;
 mod source;
 #[cfg(test)]
 mod tests;
+#[cfg(windows)]
+mod vault;
 
 use crate::{
     commands::AppState,
@@ -13,8 +16,8 @@ use crate::{
 };
 use remote::Snapshot;
 use serde::{Deserialize, Serialize};
-pub(crate) use source::git_blob as source_hash;
 pub use source::{fingerprint, Source};
+pub(crate) use source::{git_blob as source_hash, hex};
 use std::{
     collections::HashMap,
     fs,
@@ -185,7 +188,7 @@ fn check(row: &mut SkillVersion, tree: &Snapshot) -> AppResult<()> {
     Ok(())
 }
 
-fn db_lock(store: &SkillStore) -> AppResult<fs::File> {
+pub(crate) fn db_lock(store: &SkillStore) -> AppResult<fs::File> {
     let lock = fs::OpenOptions::new()
         .create(true)
         .truncate(false)
@@ -359,6 +362,25 @@ pub async fn github_skills(url: String) -> AppResult<Vec<Source>> {
     Ok(choices)
 }
 
+#[derive(Default)]
+struct Snapshots(HashMap<(String, String), Result<Arc<Snapshot>, String>>);
+
+impl Snapshots {
+    async fn get(&mut self, client: &reqwest::Client, src: &Source) -> AppResult<Arc<Snapshot>> {
+        let key = (src.repo.to_ascii_lowercase(), src.branch.clone());
+        let entry = match self.0.entry(key) {
+            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
+            std::collections::hash_map::Entry::Vacant(e) => e.insert(
+                Snapshot::fetch(client, src)
+                    .await
+                    .map(Arc::new)
+                    .map_err(|e| e.to_string()),
+            ),
+        };
+        entry.clone().map_err(AppError::internal)
+    }
+}
+
 pub async fn scan(
     store: &SkillStore,
     online: bool,
@@ -369,29 +391,16 @@ pub async fn scan(
         return Ok(versions);
     }
     let client = net::client()?;
-    let mut fetched = HashMap::<(String, String), Result<Arc<Snapshot>, String>>::new();
+    let mut fetched = Snapshots::default();
     for row in &mut versions {
         if row.state != "unchecked" {
             continue;
         }
-        let src = row.source.as_ref().unwrap();
-        let k = (src.repo.to_lowercase(), src.branch.clone());
-        if !fetched.contains_key(&k) {
-            fetched.insert(
-                k.clone(),
-                Snapshot::fetch(&client, src)
-                    .await
-                    .map(Arc::new)
-                    .map_err(|e| e.to_string()),
-            );
-        }
         let result = async {
-            let tree = fetched[&k]
-                .as_ref()
-                .map_err(|s| AppError::internal(s.clone()))?;
-            check(row, tree)?;
+            let tree = fetched.get(&client, row.source.as_ref().unwrap()).await?;
+            check(row, &tree)?;
             if automatic && row.state == "update" && row.automatic {
-                apply(store, &client, tree, row).await?;
+                apply(store, &client, &tree, row).await?;
                 *row = inspect(store, &store.get_skill(&row.slug)?)?;
                 row.latest = row.revision.clone();
                 row.state = "updated".into();
@@ -456,31 +465,90 @@ pub async fn connect_source(
     link(&state.store, &slug, &url, &digest).await
 }
 
-#[tauri::command]
-pub async fn update_skill(
-    state: State<'_, AppState>,
+#[derive(Deserialize, Clone)]
+pub struct UpdateRequest {
     slug: String,
     revision: String,
     digest: String,
+    source: Source,
+}
+
+#[derive(Serialize, Clone)]
+pub struct UpdateOutcome {
+    slug: String,
+    result: Result<SkillVersion, String>,
+}
+
+async fn update_one(
+    store: &SkillStore,
+    client: &reqwest::Client,
+    snapshots: &mut Snapshots,
+    request: &UpdateRequest,
 ) -> AppResult<SkillVersion> {
-    let store = &state.store;
-    let mut row = inspect(store, &store.get_skill(&slug)?)?;
-    if row.state != "unchecked" || row.digest != digest {
+    let slug = &request.slug;
+    let mut row = inspect(store, &store.get_skill(slug)?)?;
+    if row.state != "unchecked"
+        || row.digest != request.digest
+        || row.source.as_ref() != Some(&request.source)
+    {
         return Err(AppError::Conflict("La copie locale a changé.".into()));
     }
-    let client = net::client()?;
-    let tree = Snapshot::fetch(&client, row.source.as_ref().unwrap()).await?;
-    if tree.sha != revision {
+    let tree = snapshots.get(client, &request.source).await?;
+    if tree.sha != request.revision {
         return Err(AppError::Conflict(
             "Une autre version est parue. Relancez la vérification.".into(),
         ));
     }
     check(&mut row, &tree)?;
-    apply(store, &client, &tree, &row).await?;
-    let mut installed = inspect(store, &store.get_skill(&slug)?)?;
+    apply(store, client, &tree, &row).await?;
+    let mut installed = inspect(store, &store.get_skill(slug)?)?;
     installed.latest = installed.revision.clone();
     installed.state = "updated".into();
     Ok(installed)
+}
+
+// A batch is an explicit list of reviewed revisions. Never expand it to a new scan.
+// Keep one snapshot per repository/branch and independent transactions per skill.
+async fn update_many(
+    store: &SkillStore,
+    requests: Vec<UpdateRequest>,
+    mut snapshots: Snapshots,
+    mut on_progress: impl FnMut(&UpdateOutcome),
+) -> AppResult<Vec<UpdateOutcome>> {
+    let mut seen = std::collections::HashSet::new();
+    if requests.is_empty()
+        || requests
+            .iter()
+            .any(|r| !seen.insert(r.slug.to_ascii_lowercase()))
+    {
+        return Err(AppError::invalid("Sélection vide ou en double."));
+    }
+    let client = net::client()?;
+    let mut results = Vec::with_capacity(requests.len());
+    for req in requests {
+        let result = update_one(store, &client, &mut snapshots, &req)
+            .await
+            .map_err(|e| e.to_string());
+        let outcome = UpdateOutcome {
+            slug: req.slug,
+            result,
+        };
+        on_progress(&outcome);
+        results.push(outcome);
+    }
+    Ok(results)
+}
+
+#[tauri::command]
+pub async fn update_skills(
+    state: State<'_, AppState>,
+    requests: Vec<UpdateRequest>,
+    progress: tauri::ipc::Channel<String>,
+) -> AppResult<Vec<UpdateOutcome>> {
+    update_many(&state.store, requests, Snapshots::default(), |outcome| {
+        let _ = progress.send(outcome.slug.clone());
+    })
+    .await
 }
 
 #[tauri::command]

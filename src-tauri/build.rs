@@ -45,6 +45,7 @@ fn train() {
 }
 
 fn main() {
+    println!("cargo:rerun-if-changed=../extension");
     train();
     tauri_build::build()
 }

@@ -912,7 +912,15 @@ fn replace_destination(staged: &Path, dest: &Path, existed: bool) -> AppResult<(
             }
         }
     } else {
-        move_dir_or_file(staged, dest)
+        // Staging is inside the store. A second installer may have won the race.
+        // Never run the overwrite helper when the destination did not exist.
+        if dest.try_exists()? {
+            return Err(AppError::Conflict(
+                "Un autre import vient de se terminer.".into(),
+            ));
+        }
+        fs::rename(staged, dest)?;
+        Ok(())
     }
 }
 

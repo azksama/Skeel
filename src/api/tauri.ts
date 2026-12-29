@@ -250,6 +250,7 @@ function getMock(): MockState {
     customScanDirs: [],
     language: "fr",
     onboardingCompleted: false,
+    syncHarnessSkills: false,
     updateChannel: "stable", checkAppUpdates: true, checkSkillUpdates: true,
     deleteSourcesOnImport: false,
   };
@@ -641,6 +642,7 @@ export async function saveSettings(settings: AppSettings): Promise<AppSettings> 
       customScanDirs: [...(settings.customScanDirs ?? [])],
       language: settings.language,
       onboardingCompleted: settings.onboardingCompleted,
+      syncHarnessSkills: settings.syncHarnessSkills ?? false,
       updateChannel: settings.updateChannel ?? "stable",
       checkAppUpdates: settings.checkAppUpdates ?? true,
       checkSkillUpdates: settings.checkSkillUpdates ?? true,

@@ -49,7 +49,7 @@ export default function App() {
   const [view, setView] = useState<View>("home");
   const [libraryReady, setLibraryReady] = useState(false);
   const [selectedSlug, selectSkill] = useState<string | null>(null);
-  const [modal, setModal] = useState(false);
+  const [modal, setModal] = useState<false | "server" | "integrations">(false);
   const [replay, setReplay] = useState(false);
   const [bootError, setBootError] = useState("");
   const [attempt, setAttempt] = useState(0);
@@ -193,7 +193,7 @@ export default function App() {
 
   const Component = views[view];
   const showSettings = () => {
-    setModal(true);
+    setModal("server");
     void refreshStatus();
   };
   const inSetup = !settings.onboardingCompleted || replay;
@@ -210,6 +210,7 @@ export default function App() {
           selectSkill,
           navigate,
           showSettings,
+          showIntegrations: () => setModal("integrations"),
           refresh,
           refreshStatus,
           maintenance,
@@ -237,11 +238,11 @@ export default function App() {
         ) : (
           <div className="app-shell">
             <TopNav current={view} />
-            <main className="view" key={view} hidden={modal}>
+            <main className="view" key={view} hidden={!!modal}>
               <Component />
             </main>
             {modal && (
-              <SettingsModal
+              <SettingsModal initial={modal}
                 onClose={() => setModal(false)}
                 onReplay={() => {
                   setModal(false);

@@ -8,6 +8,77 @@ import assert from "node:assert/strict";
 
 const root = resolve("dist-extensions");
 const selector = "#skeel-github-install";
+// Production routes and published GitHub targets. Fixtures never run website scripts.
+const directories = [
+  [
+    "www.skills.sh",
+    "/vercel-labs/skills/find-skills",
+    "https://github.com/vercel-labs/skills",
+    "https://github.com/vercel-labs/skills#skeel-skill=find-skills",
+    "find-skills",
+  ],
+  [
+    "skills.sh",
+    "/anthropics/skills/frontend-design",
+    "https://github.com/anthropics/skills",
+    "https://github.com/anthropics/skills#skeel-skill=frontend-design",
+    "frontend-design",
+  ],
+  [
+    "awesome-copilot.github.com",
+    "/skill/3d-printing/",
+    "https://github.com/github/awesome-copilot/tree/main/skills/3d-printing",
+  ],
+  [
+    "skillsmp.com",
+    "/creators/anthropics/skills/skills-frontend-design",
+    "https://github.com/anthropics/skills/blob/main/skills/frontend-design/SKILL.md",
+    "https://github.com/anthropics/skills/tree/main/skills/frontend-design",
+  ],
+  [
+    "lobehub.com",
+    "/skills/anthropics-skills-pptx",
+    "https://github.com/anthropics/skills/tree/main/skills/pptx",
+  ],
+  [
+    "www.skillsdirectory.com",
+    "/skills/obra-test-driven-development",
+    "https://github.com/obra/superpowers/blob/main/skills/test-driven-development/SKILL.md",
+    "https://github.com/obra/superpowers/tree/main/skills/test-driven-development",
+  ],
+  [
+    "www.skillhub.club",
+    "/skills/anthropics-skills-mcp-builder",
+    "https://github.com/anthropics/skills#skills~mcp-builder",
+    "https://github.com/anthropics/skills#skeel-skill=mcp-builder",
+    "mcp-builder",
+  ],
+  [
+    "skillsllm.com",
+    "/skill/rea",
+    "https://github.com/morluto/rea",
+    "https://github.com/morluto/rea#skeel-skill=rea",
+    "rea",
+  ],
+  [
+    "www.skillskit.dev",
+    "/skills/code-review/",
+    "https://github.com/tahirraufkeeyu/software-development-agent-stack--sdas/blob/main/departments/developers/skills/code-review/SKILL.md",
+    "https://github.com/tahirraufkeeyu/software-development-agent-stack--sdas/tree/main/departments/developers/skills/code-review",
+  ],
+  [
+    "skills.rest",
+    "/skill/test-driven-development-obra",
+    "https://github.com/obra/superpowers/tree/main/skills/test-driven-development",
+  ],
+];
+const directoryHtml = ([host, , source, , title]) =>
+  "<!doctype html><main><h1>" +
+  (title || "Demo") +
+  '</h1><div style="margin-top:110px"><div class="uppercase"><span>Installs</span></div>' +
+  '<a href="' +
+  source +
+  '">View on GitHub</a></div></main>';
 const base = "https://github.com/acme/agent-skills";
 const folder = base + "/tree/main/skills/writing";
 const file = base + "/blob/main/skills/writing/SKILL.md";
@@ -28,7 +99,10 @@ const freePort = () =>
 async function run(kind) {
   const pkg = join(root, kind);
   const manifest = JSON.parse(readFileSync(join(pkg, "manifest.json"), "utf8"));
-  assert.deepEqual(manifest.content_scripts[0].matches, ["https://github.com/*"]);
+  assert.deepEqual(manifest.content_scripts[0].matches, [
+    "https://github.com/*",
+    ...directories.map(([host]) => "https://" + host + "/*"),
+  ]);
   assert.ok(!manifest.permissions && !manifest.host_permissions);
   let browser, context, remote;
   try {
@@ -59,19 +133,23 @@ async function run(kind) {
       assert.ok(await remote.getInstalledAddon(manifest.browser_specific_settings.gecko.id));
       context = await browser.newContext({ locale: "fr-FR" });
     }
-    const p = await context.newPage();
-    const button = p.locator(selector);
-    await p.route("**/*", (route) =>
-      route.fulfill({
+    let p = await context.newPage();
+    let button = p.locator(selector);
+    await p.route("**/*", (route) => {
+      const url = new URL(route.request().url());
+      const item = directories.find(([host, path]) => host === url.hostname && path === url.pathname);
+      return route.fulfill({
         contentType: "text/html",
-        body: html(route.request().url().includes("private-skills")),
-      }),
-    );
+        body: item ? directoryHtml(item) : html(url.href.includes("private-skills")),
+      });
+    });
     const check = async (url) => {
       await p.goto(url);
       await expect(button).toHaveCount(1);
       await expect(button).toHaveAttribute("href", "skeel://install?url=" + encodeURIComponent(url));
-      await expect(button).toHaveText(/Ajouter à Skeel|Add to Skeel/);
+      const lang = await p.evaluate(() => navigator.language);
+      await expect(button).toHaveText(lang.startsWith("fr") ? "Ajouter à Skeel" : "Add to Skeel");
+      await expect(button).toHaveAttribute("title", /^(Vérifier dans Skeel|Review in Skeel)/);
       const rect = await button.boundingBox();
       assert.ok(rect.width > 140 && rect.height >= 32);
     };
@@ -113,6 +191,102 @@ async function run(kind) {
       kind,
       "temporary extension installed, root/folder/file, click, navigation, controls, private and irrelevant pages passed.",
     );
+    const expectInstall = async (target) => {
+      await expect(button).toHaveCount(1);
+      await expect(button).toHaveAttribute("href", "skeel://install?url=" + encodeURIComponent(target));
+    };
+    const placement = async () => {
+      const heading = p
+        .locator("main span")
+        .filter({ hasText: /^Installs$/i })
+        .first();
+      const ctr = await button.boundingBox();
+      const stats = await heading.boundingBox();
+      assert.ok(
+        ctr &&
+          stats &&
+          Math.abs(ctr.x - stats.x) < 3 &&
+          stats.y >= ctr.y + ctr.height &&
+          stats.y - ctr.y - ctr.height < 50,
+        "Expected the button just above Installs " + JSON.stringify({ ctr, stats }),
+      );
+    };
+    for (const [host, path, source, target] of directories) {
+      await p.goto("https://" + host + path);
+      await expectInstall(target || source);
+      if (host.endsWith("skills.sh")) {
+        await placement();
+        await p.locator("main h1").evaluate((h) => {
+          h.textContent = "A different skill";
+        });
+        await expect(button).toHaveCount(0);
+      } else if (host === "www.skillsdirectory.com") {
+        await p.locator("main").evaluate((m) => {
+          m.insertAdjacentHTML(
+            "beforeend",
+            '<a href="https://github.com/other/example/tree/main/something">unrelated</a>',
+          );
+        });
+        await expect(button).toHaveCount(0);
+      }
+    }
+    console.log(kind, "directory fixtures passed", directories.length);
+    // Exercise every translation and preference fallback in a fresh document.
+    for (const [languages, expected] of [
+      [["fr-CA"], "Ajouter à Skeel"],
+      [["en-GB"], "Add to Skeel"],
+      [["de-AT"], "Zu Skeel hinzufügen"],
+      [["zh-CN"], "添加到 Skeel"],
+      [["zh-Hant-HK"], "加入 Skeel"],
+      [["ja"], "Skeel に追加"],
+      [["ko-KR"], "Skeel에 추가"],
+      [["it", "fr"], "Ajouter à Skeel"],
+      [["it"], "Add to Skeel"],
+    ]) {
+      const probe = await context.newPage();
+      await probe.route("https://www.skills.sh/**", (r) =>
+        r.fulfill({ contentType: "text/html", body: directoryHtml(directories[0]) }),
+      );
+      await probe.goto("https://www.skills.sh/vercel-labs/skills/find-skills");
+      await probe.evaluate((languages) => {
+        Object.defineProperty(navigator, "languages", { value: languages });
+        document.querySelector("#skeel-github-install")?.remove();
+      }, languages);
+      await probe.addScriptTag({ path: join(pkg, "content.js") });
+      await expect(probe.locator(selector).last()).toHaveText(expected);
+      await probe.close();
+    }
+    console.log(kind, "seven languages and fallback passed");
+    if (process.env.SKEEL_LIVE_DIRECTORIES) {
+      await p.unrouteAll();
+      await p.setViewportSize({ width: 1696, height: 1006 });
+      for (const [host, path, source, target] of directories) {
+        if (host === "skills.sh" || host === "skillsmp.com") continue;
+        await p.close();
+        p = await context.newPage();
+        button = p.locator(selector);
+        await p.setViewportSize({ width: 1696, height: 1006 });
+        const response = await p.goto("https://" + host + path, {
+          waitUntil: "domcontentloaded",
+          timeout: 35000,
+        });
+        assert.equal(response.status(), 200, host);
+        await expectInstall(target || source);
+        if (host === "www.skills.sh") {
+          for (const width of [1696, 1160, 660]) {
+            await p.setViewportSize({ width, height: 1006 });
+            await p.evaluate(() => document.fonts.ready);
+            await p.waitForTimeout(500);
+            await placement();
+            if (process.env.SKEEL_SCREENSHOTS)
+              await p.screenshot({
+                path: join(process.env.SKEEL_SCREENSHOTS, kind + "-skills-" + width + ".png"),
+              });
+          }
+        }
+        console.log(kind, host, "live link verified");
+      }
+    }
     if (process.env.SKEEL_LIVE_GITHUB) {
       await p.unrouteAll();
       await p.setViewportSize({ width: 1366, height: 840 });

@@ -16,10 +16,8 @@ foreach($browser in 'Chrome','Firefox'){
     $manifest=Get-Content (Join-Path $source 'manifest.json') -Encoding UTF8 -Raw | ConvertFrom-Json
     if($manifest.version -ne ($version -split '-')[0]){throw 'Extension and app versions differ'}
     if ($browser -eq 'Firefox') {
-        $manifest | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue @{
-            gecko=@{id='skeel@azksama.github.io';strict_min_version='140.0';data_collection_permissions=@{required=@('none')}}
-            gecko_android=@{strict_min_version='142.0'}
-        }
+        $firefox = Get-Content (Join-Path $source 'firefox.json') -Encoding UTF8 -Raw | ConvertFrom-Json
+        $manifest | Add-Member -NotePropertyName browser_specific_settings -NotePropertyValue $firefox
     }
     $utf8=[Text.UTF8Encoding]::new($false)
     [IO.File]::WriteAllText((Join-Path $out 'manifest.json'),($manifest | ConvertTo-Json -Depth 10),$utf8)

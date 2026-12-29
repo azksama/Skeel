@@ -3,6 +3,7 @@
 
 mod guide;
 mod settings_json;
+pub(crate) mod sync;
 
 use std::collections::{HashMap, HashSet};
 use std::fs;

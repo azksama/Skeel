@@ -117,7 +117,7 @@ export function CopiesView() {
   );
 }
 
-function VersionRow({ row }: { row: SkillVersion }) {
+function VersionRow({ row, selected, toggle }: { row: SkillVersion; selected: boolean; toggle: () => void }) {
   const { t } = useI18n();
   const { selectSkill, navigate, refresh, notify, maintenance, settings } = useWorkspace();
   const [dialog, setDialog] = useState<"link" | "restore" | "auto">();
@@ -140,7 +140,7 @@ function VersionRow({ row }: { row: SkillVersion }) {
     !!row.revision &&
     ["tracked", "verified"].includes(row.kind) &&
     !["error", "removed", "modified"].includes(row.state);
-  async function run(action: "link" | "restore" | "update" | "auto" | "manual") {
+  async function run(action: "link" | "restore" | "auto" | "manual") {
     setBusy(true);
     setError("");
     try {
@@ -150,13 +150,6 @@ function VersionRow({ row }: { row: SkillVersion }) {
         patchVersion(linked);
         notify(
           t("Dépôt associé. Les fichiers locaux sont conservés.", "Source linked. Local files preserved."),
-        );
-      } else if (action === "update") {
-        const updated = await invoke<SkillVersion>("update_skill", { ...args, revision: row.latest });
-        patchVersion(updated);
-        await refresh();
-        notify(
-          row.slug + t(" mis à jour. Copie précédente sauvegardée.", " updated. Previous copy backed up."),
         );
       } else if (action === "restore") {
         await invoke("restore_skill", args);
@@ -185,8 +178,19 @@ function VersionRow({ row }: { row: SkillVersion }) {
         ? t("Restaurer la copie précédente", "Restore previous copy")
         : t("Autoriser les mises à jour automatiques", "Allow automatic updates");
   return (
-    <article className="version-row">
+    <article className="version-row" data-selected={selected}>
       <div className="version-main">
+        {row.state === "update" && (
+          <label className="version-select">
+            <input
+              type="checkbox"
+              checked={selected}
+              disabled={checkingSkills || busy}
+              onChange={toggle}
+              aria-label={t("Sélectionner {skill}", "Select {skill}", { skill: row.slug })}
+            />
+          </label>
+        )}
         <div>
           <button
             className="text-button"
@@ -212,13 +216,13 @@ function VersionRow({ row }: { row: SkillVersion }) {
             )}
             <span>{labels[row.state]}</span>
           </p>
-          {row.message && <p>{errorMessage(row.message)}</p>}
+          {row.message && <p className="update-error">{errorMessage(row.message)}</p>}
         </div>
         {row.state === "update" ? (
           <button
-            className="btn primary"
+            className="btn"
             disabled={busy || checkingSkills}
-            onClick={() => void run("update")}
+            onClick={() => void maintenance.updateSkills([row])}
           >
             <Download size={15} />
             {busy ? t("Installation…", "Installing…") : t("Mettre à jour", "Update")}
@@ -339,7 +343,11 @@ function VersionRow({ row }: { row: SkillVersion }) {
 
 export function VersionsView() {
   const { t, language } = useI18n();
-  const { maintenance, settings, save, notify, navigate, selectedSlug } = useWorkspace();
+  const { maintenance, settings, save, notify, navigate, selectedSlug, showIntegrations } = useWorkspace();
+  const { batch, updateSkills } = maintenance;
+  const [selection, select] = useState(new Set<string>());
+  const [review, setReview] = useState<SkillVersion[]>();
+  const keyOf = (v: SkillVersion) => JSON.stringify([v.slug, v.digest, v.latest, v.source]);
   const { versions, checkSkills, checkingSkills, lastChecked } = maintenance;
   const [query, search] = useState("");
   const [filter, set] = useState("all");
@@ -373,6 +381,16 @@ export function VersionsView() {
         priority.indexOf(a.state) - priority.indexOf(b.state) ||
         a.slug.localeCompare(b.slug),
     );
+  const pending = show.filter((v) => v.state === "update" && v.source && v.latest);
+  const picked = pending.filter((v) => selection.has(keyOf(v)));
+  const all = pending.length > 0 && picked.length === pending.length;
+  const target = picked.length ? picked : pending;
+  const filtered = !!query.trim() || !["all", "new"].includes(filter);
+  const action = picked.length
+    ? t("Mettre à jour la sélection", "Update selection")
+    : filtered
+      ? t("Mettre à jour les résultats", "Update matching")
+      : t("Tout mettre à jour", "Update all");
   return (
     <div className="split organize">
       <aside className="rail organizer-rail">
@@ -381,10 +399,24 @@ export function VersionsView() {
           {t("Mes skills", "My skills")}
         </button>
         <h1>{t("Versions", "Versions")}</h1>
-        <SearchBox value={query} onChange={search} placeholder={t("Skill ou dépôt", "Skill or repository")} />
+        <SearchBox
+          value={query}
+          onChange={(v) => {
+            search(v);
+            select(new Set());
+          }}
+          placeholder={t("Skill ou dépôt", "Skill or repository")}
+        />
         <div className="filter-choices">
           {filters.map(([id, title, match]) => (
-            <button key={id} aria-pressed={filter === id} onClick={() => set(id)}>
+            <button
+              key={id}
+              aria-pressed={filter === id}
+              onClick={() => {
+                set(id);
+                select(new Set());
+              }}
+            >
               {title}
               <small>{versions.filter(match).length}</small>
             </button>
@@ -406,7 +438,12 @@ export function VersionsView() {
           </small>
           <button className="btn" disabled={checkingSkills} onClick={() => void checkSkills()}>
             <RefreshCw size={15} />
-            {checkingSkills ? t("Vérification…", "Checking…") : t("Vérifier maintenant", "Check now")}
+            {checkingSkills && !batch
+              ? t("Vérification…", "Checking…")
+              : t("Vérifier maintenant", "Check now")}
+          </button>
+          <button type="button" className="text-button integration-link" onClick={showIntegrations}>
+            {t("Compte GitHub et extensions", "GitHub account and extensions")} <ArrowRight size={14} />
           </button>
         </footer>
       </aside>
@@ -424,9 +461,103 @@ export function VersionsView() {
             {lastChecked.toLocaleTimeString(language, { hour: "2-digit", minute: "2-digit" })}
           </small>
         )}
+        {maintenance.updateFailures.length > 0 && (
+          <ul className="update-failures" role="alert" tabIndex={0}>
+            {maintenance.updateFailures.map(({slug,error}) => (
+              <li key={slug}><strong>{slug}</strong> · {errorMessage(error)}</li>
+            ))}
+          </ul>
+        )}
+        {(versions.length > 0 || batch) && (
+          <div className="batch-bar">
+            {batch ? (
+              <div role="status">
+                <progress value={batch.done} max={batch.total} />
+                {t("Installation…", "Installing…")} {batch.done} / {batch.total}
+              </div>
+            ) : (
+              <>
+                <label className="version-select">
+                  <input
+                    type="checkbox"
+                    checked={all}
+                    disabled={checkingSkills || !pending.length}
+                    ref={(node) => {
+                      if (node) node.indeterminate = picked.length > 0 && !all;
+                    }}
+                    onChange={() => select(new Set(all ? [] : pending.map(keyOf)))}
+                  />
+                  {t("Tout sélectionner", "Select all")}
+                </label>
+                <button
+                  className="btn primary"
+                  disabled={checkingSkills || !target.length}
+                  onClick={() => setReview(target)}
+                >
+                  <Download size={15} />
+                  {action} ({target.length})
+                </button>
+              </>
+            )}
+          </div>
+        )}
+        {review && (
+          <Modal title={action} onClose={() => setReview(undefined)} className="install-modal">
+            <form
+              onSubmit={(event) => {
+                event.preventDefault();
+                if (checkingSkills) return;
+                setReview(undefined);
+                select(new Set());
+                void updateSkills(review);
+              }}
+            >
+              <h2>
+                {action} ({review.length})
+              </h2>
+              <p>
+                {t(
+                  "Skeel sauvegarde chaque version remplacée et préserve les modifications locales.",
+                  "Skeel backs up each replaced version and protects local edits.",
+                )}
+              </p>
+              <ul tabIndex={0} className="batch-review">
+                {review.map((v) => (
+                  <li key={v.slug}>
+                    <strong>{v.slug}</strong>{" "}
+                    <code>
+                      {v.source?.repo} · {v.latest?.slice(0, 8)}
+                    </code>
+                  </li>
+                ))}
+              </ul>
+              <footer className="row">
+                <button type="button" className="text-button" onClick={() => setReview(undefined)}>
+                  {t("Annuler", "Cancel")}
+                </button>
+                <button className="btn primary" disabled={checkingSkills}>
+                  {t("Mettre à jour", "Update")}
+                </button>
+              </footer>
+            </form>
+          </Modal>
+        )}
         <div className="versions-list">
           {show.map((row) => (
-            <VersionRow row={row} key={row.slug + row.digest} />
+            <VersionRow
+              row={row}
+              key={row.slug + row.digest}
+              selected={row.state === "update" && selection.has(keyOf(row))}
+              toggle={() =>
+                select((old) => {
+                  const next = new Set(old);
+                  const key = keyOf(row);
+                  if (next.has(key)) next.delete(key);
+                  else next.add(key);
+                  return next;
+                })
+              }
+            />
           ))}
           {!show.length && (
             <p className="empty-note">

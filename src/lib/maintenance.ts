@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { invoke } from "@tauri-apps/api/core";
+import { Channel, invoke } from "@tauri-apps/api/core";
+import { translator } from "./i18n";
+import { listen } from "@tauri-apps/api/event";
 import { isTauriRuntime } from "../api/tauri";
 import type { AppSettings, HarnessStatus, RepoSource, SkillMeta, SkillVersion, UpdateStatus } from "../types";
 import { errorMessage } from "./format";
@@ -36,6 +38,8 @@ export function useMaintenance(
   const [versions, setVersions] = useState<SkillVersion[]>([]);
   const [checkingSkills, setCheckingSkills] = useState(false);
   const [lastChecked, setLastChecked] = useState<Date>();
+  const [updateFailures, setUpdateFailures] = useState<{slug: string; error: string}[]>([]);
+  const [batch, setBatch] = useState<{ done: number; total: number }>();
   const [appUpdate, setAppUpdate] = useState<UpdateStatus>();
   const [checkingApp, setCheckingApp] = useState(false);
   const [appError, setAppError] = useState("");
@@ -47,6 +51,25 @@ export function useMaintenance(
   const enabled = settings?.onboardingCompleted && settings.checkSkillUpdates;
   const checkAppUpdates = settings?.onboardingCompleted && settings.checkAppUpdates;
   const channel = settings?.updateChannel ?? "stable";
+
+  useEffect(() => {
+    if (!isTauriRuntime() || !settings?.syncHarnessSkills || !settings.onboardingCompleted) return;
+    const t = translator(settings.language);
+    const stop = listen<{ moved: number; kept: number; imported: number }>("skeel-sync", ({ payload }) => {
+      if (payload.moved || payload.kept || payload.imported)
+        notify(
+          t(
+            "{moved} transférés dans Skeel · {kept} conservés dans les éditeurs",
+            "{moved} moved to Skeel · {kept} kept in editors",
+            payload,
+          ),
+        );
+      void refresh();
+    });
+    return () => {
+      void stop.then((dispose) => dispose());
+    };
+  }, [settings?.syncHarnessSkills, settings?.language, settings?.onboardingCompleted, notify, refresh]);
 
   const checkSkills = useCallback(
     async function check(network = true, auto = false): Promise<void> {
@@ -62,7 +85,10 @@ export function useMaintenance(
       try {
         const next = await invoke<SkillVersion[]>("skill_versions", { online: network, automatic: auto });
         if (request.current !== id) return;
-        if (network) setLastChecked(new Date());
+        if (network) {
+          setLastChecked(new Date());
+          setUpdateFailures([]);
+        }
         setVersions((old) =>
           network
             ? next
@@ -95,6 +121,67 @@ export function useMaintenance(
     },
     [notify, refresh],
   );
+
+  async function updateSkills(rows: SkillVersion[]) {
+    if (online.current || !rows.length || rows.some((r) => r.state !== "update" || !r.latest || !r.source))
+      return;
+    online.current = true;
+    const id = ++request.current;
+    const t = translator(settings?.language ?? "fr");
+    const total = rows.length;
+    setUpdateFailures([]);
+    setBatch({ done: 0, total });
+    try {
+      const progress = new Channel<string>();
+      progress.onmessage = () => {
+        if (id === request.current) setBatch((b) => b && { ...b, done: b.done + 1 });
+      };
+      type Outcome = { slug: string; result: { Ok: SkillVersion } | { Err: string } };
+      const outcomes = await invoke<Outcome[]>("update_skills", {
+        requests: rows.map(({ slug, latest, digest, source }) => ({
+          slug,
+          revision: latest,
+          digest,
+          source,
+        })),
+        progress,
+      });
+      const bySlug = new Map(outcomes.map((o) => [o.slug, o.result]));
+      const failures = outcomes.flatMap(({slug, result}) =>
+        "Err" in result ? [{slug, error: result.Err}] : [],
+      );
+      setUpdateFailures(failures);
+      const done = total - failures.length;
+      setVersions((old) =>
+        old.map((row) => {
+          const result = bySlug.get(row.slug);
+          if (!result) return row;
+          return "Ok" in result ? result.Ok : row;
+        }),
+      );
+      notify(
+        done === total && total === 1
+          ? rows[0].slug +
+              t(" mis à jour. Copie précédente sauvegardée.", " updated. Previous copy backed up.")
+          : t("{done} sur {total} mis à jour", "{done} of {total} updated", { done, total }) +
+              (done < total
+                ? " · " + t("Consultez les erreurs dans la liste.", "See errors in the list.")
+                : ""),
+        done < total,
+      );
+      await refresh();
+    } catch (e) {
+      notify(errorMessage(e), true);
+      localPending.current = true;
+    } finally {
+      setBatch(undefined);
+      online.current = false;
+      if (localPending.current) {
+        localPending.current = false;
+        await checkSkills(false);
+      }
+    }
+  }
 
   const checkApp = useCallback(
     async (interactive = true) => {
@@ -159,7 +246,10 @@ export function useMaintenance(
     setVersions((old) => [row, ...old.filter((x) => x.slug !== row.slug)]);
   return {
     versions,
-    checkingSkills,
+    checkingSkills: checkingSkills || !!batch,
+    batch,
+    updateFailures,
+    updateSkills,
     checkSkills,
     lastChecked,
     patchVersion,

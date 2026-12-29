@@ -1,3 +1,4 @@
+mod browsers;
 pub mod commands;
 pub mod github;
 pub mod harnesses;
@@ -94,6 +95,7 @@ pub fn run() {
         .manage(updater::Updater::default())
         .setup(|app| {
             links::setup(app.handle());
+            harnesses::sync::start(app.handle().clone());
             let state = app.state::<AppState>();
             let port = state.settings().port;
             state.start_http_server(port);
@@ -138,16 +140,23 @@ pub fn run() {
             }
         })
         .invoke_handler(tauri::generate_handler![
+            browsers::detect_browsers,
+            browsers::prepare_extension,
+            browsers::open_extension_page,
             links::take_install_links,
             links::browser_link_status,
             links::register_browser_link,
             updater::check_app_update,
             updater::accept_app_update,
+            github::account::github_account,
+            github::account::connect_github,
+            github::account::disconnect_github,
+            github::account::open_github_token_page,
             github::skill_versions,
             github::github_skills,
             github::connect_source,
             github::set_skill_auto,
-            github::update_skill,
+            github::update_skills,
             github::restore_skill,
             commands::get_server_status,
             commands::get_token_metrics,

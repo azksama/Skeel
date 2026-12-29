@@ -13,7 +13,9 @@ import { Checkbox, DeleteSources, Report, SourceGroups, useSources } from "./Sou
 import SavingsEstimate from "./SavingsEstimate";
 import { Autostart, CopyButton, Transport } from "./ui";
 
-type Step = 1 | 2 | 3 | 4;
+import Integrations from "./Integrations";
+
+type Step = 1 | 2 | 3 | 4 | 5;
 type Finish = (slug: string | null, destination: View) => Promise<void>;
 
 export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
@@ -38,11 +40,12 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
   const remove = settings.deleteSourcesOnImport;
   const selectedEditors = detected.filter((e) => selection.has(e.id));
   const canConnect = detected.filter((e) => !e.mcpInstalled);
-  const steps = [t("Langue", "Language"), t("Connexion MCP", "MCP connection"), t("Import", "Import"), t("Bilan", "Summary")];
+  const steps = [t("Langue", "Language"), "MCP", t("Import", "Import"), t("Intégrations","Integrations"), t("Bilan", "Summary")];
   const titles = [
     t("Bienvenue dans Skeel", "Welcome to Skeel"),
     t("Connectez vos éditeurs", "Connect your editors"),
     t("Importez vos skills", "Import your skills"),
+    t("Intégrations","Integrations"),
     t("Skeel est prêt", "Skeel is ready"),
   ];
   const descriptions = [
@@ -50,6 +53,7 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
     t("Choisissez les outils qui auront accès à votre bibliothèque via MCP.", "Choose which tools can access your library over MCP."),
     t(sources.all.length>1 ? "{skills} trouvés. Sélectionnez les fichiers à copier." : "{skills} trouvé. Sélectionnez les fichiers à copier.",
       "{skills} found. Select the files to copy.", {skills: count(sources.all.length, "skill")}),
+    t("Ces trois options restent disponibles dans les réglages.", "All three options remain available in Settings."),
     t("Relancez les éditeurs ouverts pour charger leur nouvelle configuration.", "Restart open editors to load their new configuration."),
   ];
   const example = estimate?.exampleSlug ?? estimate?.exampleName;
@@ -99,13 +103,14 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
   }
 
   async function doImport() {
+    if (!n) { setStep(4); return; }
     const result = await importSkills({ skillPaths: [...sources.selected], overwrite: false, deleteSources: remove });
     setReport(result);
     const slugs = [...new Set(result.items.flatMap((item) =>
       item.status === "imported" && item.slug ? [item.slug] : []))];
     await refresh();
     if (slugs.length === 0) {
-      if (!result.errorCount && !result.skippedCount) await onFinish(null, "skills");
+      if (!result.errorCount && !result.skippedCount) setStep(4);
       return;
     }
     try {
@@ -121,12 +126,14 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
     () => { setStep(2); return Promise.resolve(); },
     connect,
     doImport,
+    () => { setStep(5); return Promise.resolve(); },
     () => onFinish(estimate?.exampleSlug ?? null, "home"),
   ][step - 1];
   const primary = [
     t("Continuer", "Continue"),
     selectedEditors.length ? t("Connecter {editors}", "Connect {editors}", {editors:count(selectedEditors.length, "éditeur", "editor")}) : t("Continuer", "Continue"),
-    remove ? t("Importer et supprimer ({n})", "Import and delete ({n})", {n}) : t("Importer {skills}", "Import {skills}", {skills:count(n, "skill")}),
+    !n ? t("Continuer", "Continue") : remove ? t("Importer et supprimer ({n})", "Import and delete ({n})", {n}) : t("Importer {skills}", "Import {skills}", {skills:count(n, "skill")}),
+    t("Continuer", "Continue"),
     t("Ouvrir Skeel", "Open Skeel"),
   ][step - 1];
 
@@ -136,17 +143,18 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
         <Brand size={24} />
         {step === 1 && <WelcomeIllustration />}
         {(step === 2 || step === 3) && <ConnectionIllustration importing={step === 3} />}
-        {step === 4 && (estimate ? <SavingsEstimate estimate={estimate} /> : <WelcomeIllustration />)}
+        {step === 4 && <ConnectionIllustration importing={false}/>}
+        {step === 5 && (estimate ? <SavingsEstimate estimate={estimate} /> : <WelcomeIllustration />)}
       </aside>
       <div className="wizard">
         <ol className="steps" aria-label={t("Configuration initiale", "Initial setup")}>
           {steps.map((label, index) => (
             <li key={index} aria-current={index + 1 === step ? "step" : undefined}>
               {index + 1 < step && <Check size={14} />}
-              {index + 1 < step && step < 4
+              {index + 1 < step && step < 5
                 ? <button type="button" disabled={busy} onClick={() => goBack((index + 1) as Step)}>{label}</button>
                 : label}
-              {index < 3 && <ChevronRight className="step-arrow" size={14} />}
+              {index < steps.length - 1 && <ChevronRight className="step-arrow" size={14} />}
             </li>
           ))}
         </ol>
@@ -207,16 +215,18 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
             <SourceGroups sources={sources} compact disabled={busy} />
             <DeleteSources disabled={busy} onSaving={setBusy} />
           </>}
-          {step === 4 && report && <>
+          {step === 4 && <Integrations setup/>}
+          {step === 5 && <>
             <div className="summary-rows">
               <div><Check size={16} />{count(connected.size, "éditeur", "editor")} {t(connected.size > 1 ? "connectés" : "connecté", "connected")}
                 <span>{connected.size > 0 && transportLabel(transport)}</span></div>
-              <div><Check size={16} />{count(estimate?.skillsCount ?? report.importedCount, "skill")} {t(report.importedCount > 1 ? "importés" : "importé", "imported")}
-                <span>{report.skippedCount > 0 && count(report.skippedCount, "doublon", "duplicate")}</span></div>
-              <div><Check size={16} />{t("Dossiers d’origine", "Original folders")}
-                <span>{report.deletedCount ? t("{n} supprimés", "{n} deleted",{n:report.deletedCount}) : t("Conservés", "Kept")}</span></div>
+              {report && <div><Check size={16} />{count(report.importedCount, "skill")} {t(report.importedCount > 1 ? "importés" : "importé", "imported")}
+                <span>{report.skippedCount > 0 && count(report.skippedCount, "doublon", "duplicate")}</span></div>}
+              {settings.syncHarnessSkills ? <div><Check size={16}/>{t("Synchroniser les skills des éditeurs","Sync editor skills")}</div> :
+                report && <div><Check size={16} />{t("Dossiers d’origine", "Original folders")}
+                <span>{report.deletedCount ? t("{n} supprimés", "{n} deleted",{n:report.deletedCount}) : t("Conservés", "Kept")}</span></div>}
             </div>
-            {(report.errorCount > 0 || (remove && report.deletedCount < report.importedCount))
+            {report && (report.errorCount > 0 || (remove && report.deletedCount < report.importedCount))
               && <Report report={report} />}
             {example && <>
               <h4>{t("Premier essai avec votre agent", "Try it with your agent")}</h4>
@@ -227,19 +237,19 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
         <footer className="wizard-footer">
           {step === 1 && <button type="button" className="text-button" disabled={busy}
             onClick={() => void run(() => onFinish(null, "home"))}>{t("Passer la configuration", "Skip setup")}</button>}
-          {(step === 2 || step === 3) && <>
+          {(step === 2 || step === 3 || step === 4) && <>
             <button type="button" className="text-button" disabled={busy}
-              onClick={() => goBack(step === 3 ? 2 : 1)}>
+              onClick={() => goBack((step - 1) as Step)}>
               <ArrowLeft size={14} />{t("Retour", "Back")}
             </button>
-            <button type="button" className="text-button" disabled={busy}
-              onClick={() => void run(() => onFinish(null, "home"))}>{t("Plus tard", "Later")}</button>
+            {(step === 2 || (step === 3 && n > 0)) && <button type="button" className="text-button" disabled={busy}
+              onClick={() => {setError(""); setBackward(false); setStep(step === 2 ? 3 : 4);}}>{t("Plus tard", "Later")}</button>}
           </>}
-          {step === 4 && <button type="button" className="text-button" disabled={busy}
+          {step === 5 && <button type="button" className="text-button" disabled={busy}
             onClick={() => void run(() => onFinish(estimate?.exampleSlug ?? null, "playground"))}>
             {t("Tester dans le Playground", "Try in Playground")}<ArrowUpRight size={15} />
           </button>}
-          <button type="button" className="btn primary" disabled={busy || (step === 3 && !n)}
+          <button type="button" className="btn primary" disabled={busy}
             onClick={() => { setBackward(false); void run(next); }}>{busy ? t("En cours…", "Working…") : primary}</button>
         </footer>
       </div>

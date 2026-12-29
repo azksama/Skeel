@@ -24,7 +24,21 @@ fn parse(args: &[String]) -> Option<String> {
     if key != "url" {
         return None;
     }
-    Some(Source::parse(&value).ok()?.url())
+    let mut canonical = Source::parse(&value).ok()?.url();
+    // A skills.sh slug is a hint for the picker, never a path or a command.
+    if let Some((_, hint)) = value.split_once("#skeel-skill=") {
+        if hint.len() > 128
+            || !hint.bytes().any(|b| b.is_ascii_alphanumeric())
+            || !hint
+                .bytes()
+                .all(|b| b.is_ascii_alphanumeric() || b"._-".contains(&b))
+        {
+            return None;
+        }
+        canonical.push_str("#skeel-skill=");
+        canonical.push_str(hint);
+    }
+    Some(canonical)
 }
 pub(crate) fn receive(app: &AppHandle, args: &[String]) {
     if let Some(url) = parse(args) {
@@ -122,6 +136,11 @@ mod tests {
             parse_link("https%3A%2F%2Fgithub.com%2Fdemo%2Fskills").unwrap(),
             "https://github.com/demo/skills"
         );
+        assert_eq!(
+            parse_link("https://github.com/demo/skills%23skeel-skill%3Ddemo-kit").unwrap(),
+            "https://github.com/demo/skills#skeel-skill=demo-kit"
+        );
+        assert!(parse_link("https://github.com/demo/skills%23skeel-skill%3D..%2Fetc").is_none());
         for s in [
             "https://example.com/owner/repo",
             "file:///tmp/skill",

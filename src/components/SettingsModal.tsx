@@ -6,8 +6,10 @@ import { displayPath, useWorkspace } from "../lib/workspace";
 import { Autostart, Choices, Connections, CopyLine, Transport } from "./ui";
 import { MaintenanceSettings } from "./Maintenance";
 import LanguagePicker from "./LanguagePicker";
+import Integrations from "./Integrations";
+type Panel = "server" | "updates" | "integrations";
 
-export default function SettingsModal({ onClose, onReplay }: { onClose: () => void; onReplay: () => void }) {
+export default function SettingsModal({ initial, onClose, onReplay }: { initial: Panel; onClose: () => void; onReplay: () => void }) {
   const { t } = useI18n();
   const { settings, status, save, navigate, notify } = useWorkspace();
   const [port, setPort] = useState(String(settings.port));
@@ -15,7 +17,7 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const title = t("Réglages", "Settings");
-  const [panel,setPanel]=useState<"server" | "updates">("server");
+  const [panel, setPanel] = useState<Panel>(initial);
   useEffect(()=>{
     const key=(e:KeyboardEvent)=>{
       if(e.key==="Escape" && !busy && !document.querySelector("dialog[open]")) onClose();
@@ -48,7 +50,11 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
       <div className="split">
         <aside className="rail preferences">
           <h1>{title}</h1>
-          <Choices<"server" | "updates"> label={title} options={[["server",t("Serveur MCP","MCP server")],["updates",t("Mises à jour","Updates")]]}
+          <Choices<Panel> label={title} options={[
+            ["server", t("Serveur MCP","MCP server")],
+            ["updates", t("Mises à jour","Updates")],
+            ["integrations", t("Intégrations","Integrations")],
+          ]}
             value={panel} onChange={setPanel}/>
           <LanguagePicker compact onChange={lang => void persist(lang)} disabled={busy} />
           {error && <p role="alert">{error}</p>}
@@ -64,7 +70,7 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
             </button>
           </div>
         </aside>
-        {panel==="updates" ? <MaintenanceSettings/> : <section className="reading settings-main">
+        {panel==="integrations" ? <Integrations/> : panel==="updates" ? <MaintenanceSettings/> : <section className="reading settings-main">
           <header className="row">
             <h2>{t("Serveur MCP", "MCP server")}</h2>
             <code className="server-address"><span className={status.running ? "dot active" : "dot"} />

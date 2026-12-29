@@ -10,7 +10,7 @@ import { SearchBox } from "./ui";
 
 export default function CatalogView() {
   const { t } = useI18n();
-  const { skills, selectSkill, navigate, refresh, notify, maintenance } = useWorkspace();
+  const { skills, selectSkill, navigate, refresh, notify, maintenance, showIntegrations } = useWorkspace();
   const [query, search] = useState("");
   const [category, select] = useState("all");
   const [busy, setBusy] = useState("");
@@ -63,6 +63,9 @@ export default function CatalogView() {
           <p>
             {t("Les scripts ne sont pas exécutés à l’installation.", "Installation does not run scripts.")}
           </p>
+          <button type="button" className="text-button integration-link" onClick={showIntegrations}>
+            {t("Compte GitHub et extensions", "GitHub account and extensions")} <ArrowRight size={14} />
+          </button>
         </footer>
       </aside>
       <section className="reading collection">

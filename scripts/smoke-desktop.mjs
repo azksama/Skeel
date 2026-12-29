@@ -1,6 +1,7 @@
 // Run a packaged development specimen against disposable local state.
 import { spawn, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, existsSync, cpSync, lstatSync } from "node:fs";
+import { createHash } from "node:crypto";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import { createServer } from "node:net";
@@ -139,8 +140,46 @@ try {
   await expect(el("#server-tip")).toBeHidden();
   await click(".mcp-indicator");
   await shot("settings");
-  await click(".preferences .segments button:last-child");
+  await click(".preferences .segments button:nth-child(2)");
   await shot("updates");
+  await click(".preferences .segments button:last-child");
+  await el(".integrations").waitFor();
+  await expect(el(".sync-option .switch-row")).toHaveAttribute("aria-checked","false");
+  await click(".sync-option .switch-row");
+  await el("dialog.sync-review").waitFor();
+  await p.keyboard.press("Escape");
+  assert.equal((await invoke("get_settings")).syncHarnessSkills,false);
+  const detected = await invoke("detect_browsers");
+  console.log("Detected browsers", detected.map(b => b.name + "/" + b.engine));
+  assert.equal(detected.length,new Set(detected.map(b=>b.id)).size);
+  await shot("integrations");
+  for (const [family,folder] of [["chromium","Chrome"],["firefox","Firefox"]]) {
+    const target = await invoke("prepare_extension",{engine:family});
+    assert.ok(target.startsWith(root));
+    const directory = family === "chromium" ? target : resolve(target,"..");
+    for (const file of ["content.js","button.css","icon-32.png","icon-128.png","manifest.json"]) {
+      const expected = readFileSync(join("dist-extensions",folder,file));
+      const actual = readFileSync(join(directory,file));
+      if (file==="manifest.json") assert.deepEqual(JSON.parse(actual),JSON.parse(expected));
+      else assert.ok(actual.equals(expected));
+    }
+    const candidate = detected.find(b => b.engine === family);
+    if (candidate) {
+      await p.locator(".browser-item").filter({hasText:candidate.name}).first().locator("button").click();
+      await el(".extension-guide").waitFor();
+      await expect(el(".extension-guide .copy-line")).toContainText(candidate.page);
+      await shot("extension-"+family);
+      await p.keyboard.press("Escape");
+    }
+  }
+  await click(".github-account .btn");
+  await shot("account");
+  await el(".github-connect input").fill("invalid");
+  await click(".github-connect [type=submit]");
+  await expect(el(".github-connect input")).toHaveValue("");
+  await expect(el(".github-connect [role=alert]")).toBeVisible();
+  assert.equal((await invoke("github_account")).linked,false);
+  await p.keyboard.press("Escape");
   await click(".language-menu summary");
   await shot("flags");
   for (const language of ["en", "de", "zh-Hans", "zh-Hant", "ja", "ko", "fr"]) {
@@ -251,6 +290,82 @@ try {
     await button("Annuler").click();
     assert.equal((await invoke("get_server_status")).skillsCount, status.skillsCount + 2);
     console.log("Catalog one-click, repository picker, revision tracking and duplicate protection passed");
+    await second("https://github.com/anthropics/skills#skeel-skill=frontend-design");
+    await button("Voir les skills").click();
+    await expect(el(".github-choices input:checked")).toHaveValue(/skills\/frontend-design$/);
+    await button("Annuler").click();
+
+    // Deliberately stale fixture copies in this isolated SKEEL_HOME.
+    const demo = ["brand-guidelines","frontend-design","internal-comms"];
+    const doc = "# Local specimen\n";
+    const oid = createHash("sha1").update("blob "+Buffer.byteLength(doc)+"\0"+doc).digest("hex");
+    const digest = createHash("sha256").update("SKILL.md\0"+oid+"\n").digest("hex");
+    const samplePath = n => join(skills,"smoke-update-"+n);
+    for (const [n,skill] of demo.entries()) {
+      mkdirSync(samplePath(n));
+      writeFileSync(join(samplePath(n),"SKILL.md"),doc);
+      writeFileSync(join(samplePath(n),".skeel-meta.json"),JSON.stringify({github:{
+        revision:"b".repeat(40),digest,automatic:false,source:{repo:"anthropics/skills",branch:"HEAD",path:"skills/"+skill}
+      }}));
+    }
+    if (process.env.SKEEL_TEST_CLI) {
+      await click(".preferences-link");
+      await click(".preferences .segments button:last-child");
+      await click(".github-account .btn");
+      await click(".github-connect button[type=button].primary");
+      await el(".github-account [role=status]").waitFor({timeout:30000});
+      assert.ok((await invoke("github_account")).limit > 60);
+      assert.ok(!readFileSync(join(root,"settings.json"),"utf8").includes("github_pat_"));
+    }
+    try {
+      await home();
+      await click(".shortcuts .home-item");
+      await button("Vérifier maintenant").click();
+      const checks = p.locator(".version-row .version-select input");
+      await expect(checks).toHaveCount(3,{timeout:60000});
+      const all = p.locator(".batch-bar .btn");
+      await expect(all).toContainText("Tout mettre à jour (3)");
+      await el(".search-box input").fill("smoke-update-0");
+      await expect(all).toContainText("(1)");
+      await all.click();
+      await expect(p.locator(".batch-review li")).toHaveCount(1);
+      await p.keyboard.press("Escape");
+      await el(".search-box input").fill("");
+      await checks.nth(0).check();
+      await checks.nth(1).check();
+      await expect(all).toContainText("sélection (2)");
+      await shot("selection");
+      await all.click();
+      await expect(p.locator(".batch-review li")).toHaveCount(2);
+      await shot("batch-confirm");
+      // A file changed between review and submit. The other skill still updates.
+      writeFileSync(join(samplePath(0),"SKILL.md"),"# User edit\n");
+      await click(".install-modal .primary");
+      await expect(el(".update-failures")).toContainText("smoke-update-0",{timeout:60000});
+      await expect(p.locator(".version-row").filter({hasText:"smoke-update-0"})).toContainText("modifiés");
+      assert.equal(readFileSync(join(samplePath(0),"SKILL.md"),"utf8"),"# User edit\n");
+      assert.notEqual(readFileSync(join(samplePath(1),"SKILL.md"),"utf8"),doc);
+      assert.equal(readFileSync(join(samplePath(2),"SKILL.md"),"utf8"),doc);
+      await shot("batch-result");
+      writeFileSync(join(samplePath(0),"SKILL.md"),doc);
+      await button("Vérifier maintenant").click();
+      await expect(all).toBeEnabled({timeout:60000});
+      await expect(all).toContainText("Tout mettre à jour (2)");
+      await all.click();
+      await click(".install-modal .primary");
+      await expect(checks).toHaveCount(0,{timeout:90000});
+      for (const n of demo.keys()) {
+        const meta = JSON.parse(readFileSync(join(samplePath(n),".skeel-meta.json"))).github;
+        assert.ok(meta.backup);
+        assert.equal(readFileSync(join(root,"backups","smoke-update-"+n,meta.backup,"SKILL.md"),"utf8"),doc);
+      }
+      console.log("Batch selection, filtering, local edit protection, independent recovery, update all and backups passed");
+    } finally {
+      if (process.env.SKEEL_TEST_CLI) {
+        assert.equal((await invoke("disconnect_github")).linked,false);
+        assert.equal((await invoke("github_account")).linked,false);
+      }
+    }
   }
   const persisted = JSON.parse(readFileSync(join(root, "settings.json"), "utf8"));
   assert.equal(persisted.port, http);

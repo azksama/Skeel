@@ -99,9 +99,24 @@ async function exercise(lang, viewport) {
     await click('.language-options label:has(input[value="' + lang + '"])');
     await expect(page.locator("html")).toHaveAttribute("lang", lang);
     await screen("welcome", ".step-1");
-    for (const step of [2, 3, 4]) {
+    for (const step of [2, 3, 4, 5]) {
       await click(".wizard-footer .primary");
       await screen("step-" + step, ".step-" + step);
+      if (step === 4) {
+        const toggle = page.locator(".sync-option .switch-row");
+        await expect(toggle).toHaveAttribute("aria-checked", "false");
+        await toggle.click();
+        await screen("confirm-sync", ".sync-review");
+        await page.keyboard.press("Escape");
+        await expect(toggle).toHaveAttribute("aria-checked", "false");
+        await toggle.click();
+        await click(".sync-review .primary");
+        await expect(toggle).toHaveAttribute("aria-checked", "true");
+        await click(".github-account .btn");
+        await screen("connect", ".github-connect");
+        await page.keyboard.press("Escape");
+        await expect(page.locator(".browser-extensions details .browser-item")).toHaveCount(2);
+      }
     }
     await click(".wizard-footer .primary");
     const home = () => click(".brand-link");
@@ -140,8 +155,13 @@ async function exercise(lang, viewport) {
     await page.locator(".language-menu input").last().scrollIntoViewIfNeeded();
     await screen("flags", ".language-menu[open]");
     await page.keyboard.press("Escape");
-    await click(".preferences .segments button:last-child");
+    await click(".preferences .segments button:nth-child(2)");
     await screen("updates");
+    await click(".preferences .segments button:last-child");
+    await screen("integrations", ".integrations");
+    await expect(page.locator(".sync-option .switch-row")).toHaveAttribute("aria-checked", "true");
+    await click(".sync-option .switch-row");
+    await expect(page.locator(".sync-option .switch-row")).toHaveAttribute("aria-checked", "false");
     await home();
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("lang", lang);

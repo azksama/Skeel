@@ -204,6 +204,8 @@ pub struct AppSettings {
     #[serde(default)]
     pub delete_sources_on_import: bool,
     #[serde(default)]
+    pub sync_harness_skills: bool,
+    #[serde(default)]
     pub update_channel: crate::updater::Channel,
     #[serde(default = "enabled")]
     pub check_app_updates: bool,
@@ -227,6 +229,7 @@ impl Default for AppSettings {
             language: default_language(),
             onboarding_completed: false,
             delete_sources_on_import: false,
+            sync_harness_skills: false,
             update_channel: Default::default(),
             check_app_updates: true,
             check_skill_updates: true,

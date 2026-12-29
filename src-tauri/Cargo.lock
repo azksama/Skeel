@@ -3996,7 +3996,7 @@ dependencies = [
 
 [[package]]
 name = "skeel"
-version = "0.2.0"
+version = "0.3.0"
 dependencies = [
  "axum",
  "boa_engine",
@@ -4025,6 +4025,8 @@ dependencies = [
  "velopack",
  "walkdir",
  "windows-registry 0.6.1",
+ "windows-sys 0.61.2",
+ "zeroize",
  "zip 2.6.1",
 ]
 

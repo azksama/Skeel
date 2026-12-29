@@ -15,6 +15,7 @@ export interface Workspace {
   selectSkill: (slug: string | null) => void;
   navigate: (view: View) => void;
   showSettings: () => void;
+  showIntegrations: () => void;
   maintenance: ReturnType<typeof useMaintenance>;
   libraryReady: boolean;
   refresh: () => Promise<void>;

@@ -141,11 +141,13 @@ fn validate(
 }
 async fn find(channel: Channel, current: &Version) -> AppResult<Option<Offer>> {
     let client = net::client()?;
-    let bytes = net::get(
+    let auth = crate::github::account::authorization().await?;
+    let bytes = net::api_get(
         &client,
         RELEASES,
         8 * 1024 * 1024,
         "application/vnd.github+json",
+        auth.as_ref(),
     )
     .await?;
     let releases: Vec<Release> = serde_json::from_slice(&bytes)?;
@@ -366,7 +368,7 @@ mod tests {
     #[tokio::test]
     #[ignore = "Uses a local feed or the public GitHub release. Only stages into a temporary copy."]
     async fn verify_public_or_local_release() {
-        let prev = Version::new(0, 1, 0);
+        let prev = Version::new(0, 2, 0);
         let (offer, data) = if let Some(path) = std::env::var_os("SKEEL_TEST_FEED") {
             let dir = std::path::PathBuf::from(path);
             let offer = validate(
@@ -388,7 +390,7 @@ mod tests {
         let bin = root.path().join("current");
         fs::create_dir(&bin).unwrap();
         let conf = locator::create_config_from_root_dir(root.path());
-        fs::write(&conf.ManifestPath, r#"<package><metadata><id>Skeel</id><title>Skeel</title><version>0.1.0</version><channel>win</channel><mainExe>skeel.exe</mainExe><os>win</os><rid>win-x64</rid></metadata></package>"#).unwrap();
+        fs::write(&conf.ManifestPath, r#"<package><metadata><id>Skeel</id><title>Skeel</title><version>0.2.0</version><channel>win</channel><mainExe>skeel.exe</mainExe><os>win</os><rid>win-x64</rid></metadata></package>"#).unwrap();
         fs::write(&conf.UpdateExePath, []).unwrap();
         fs::write(bin.join("skeel.exe"), []).unwrap();
         let source = tempfile::tempdir().unwrap();

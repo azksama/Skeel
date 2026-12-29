@@ -171,6 +171,73 @@ fn transactional_replace_restore_and_failed_stage_recovery() {
 }
 
 #[tokio::test]
+async fn batch_uses_reviewed_sources_and_reports_each_failure_independently() {
+    let (_dir, store, folder) = setup();
+    let digest = fingerprint(&folder).unwrap().digest;
+    let req = UpdateRequest {
+        slug: "example".into(),
+        source: src(),
+        revision: "b".repeat(40),
+        digest: digest.clone(),
+    };
+    save_tracking(
+        &folder,
+        &Tracking {
+            source: src(),
+            revision: Some("c".repeat(40)),
+            digest,
+            automatic: false,
+            backup: None,
+        },
+    )
+    .unwrap();
+    let mut snapshots = Snapshots::default();
+    snapshots.0.insert(
+        ("acme/demo".into(), "main".into()),
+        Ok(Arc::new(tree("different"))),
+    );
+    assert!(update_many(&store, vec![], Snapshots::default(), |_| {})
+        .await
+        .is_err());
+    assert!(update_many(
+        &store,
+        vec![req.clone(), req.clone()],
+        Snapshots::default(),
+        |_| {}
+    )
+    .await
+    .is_err());
+    let mut changed = req.clone();
+    changed.source.path = "skills/other".into();
+    let result = update_many(&store, vec![changed], Snapshots::default(), |_| {})
+        .await
+        .unwrap();
+    assert!(result[0]
+        .result
+        .as_ref()
+        .unwrap_err()
+        .contains("copie locale"));
+    let missing = UpdateRequest {
+        slug: "missing".into(),
+        ..req.clone()
+    };
+    let mut progress = Vec::new();
+    let results = update_many(&store, vec![missing, req], snapshots, |r| {
+        progress.push(r.slug.clone())
+    })
+    .await
+    .unwrap();
+    assert_eq!(progress, ["missing", "example"]);
+    assert!(results[0].result.is_err());
+    assert!(results[1]
+        .result
+        .as_ref()
+        .unwrap_err()
+        .contains("Une autre version"));
+    assert_eq!(fs::read_to_string(folder.join("SKILL.md")).unwrap(), DOC);
+}
+
+#[tokio::test]
 #[ignore = "Downloads an older public skill into a temporary library and verifies opt-in update and restore"]
 async fn live_update_and_restore() {
     let dir = tempdir().unwrap();

@@ -15,6 +15,20 @@ export function errorMessage(err: unknown): string {
     "",
   );
   switch (message) {
+    case "Connexion GitHub invalide ou expirée.":
+      return t(message, "GitHub connection invalid or expired.") + status;
+    case "Connectez-vous avec GitHub CLI ou utilisez un jeton.":
+      return t(message, "Sign in with GitHub CLI or use a token.") + status;
+    case "Gestionnaire d’identifiants Windows indisponible.":
+      return t(message, "Windows Credential Manager is unavailable.") + status;
+    case "Seuls les dépôts publics sont pris en charge.":
+      return t(message, "Only public repositories are supported.") + status;
+    case "Navigateur introuvable.":
+      return t(message, "Browser not found.") + status;
+    case "Dossier d’extension modifié. Vérifiez son contenu.":
+      return t(message, "Extension folder modified. Check its contents.") + status;
+    case "Impossible d’ouvrir GitHub.":
+      return t(message, "Could not open GitHub.") + status;
     case "Import réussi.":
       return t(message, "Import successful.") + status;
     case "Importé, mais source non supprimée (lien symbolique)":

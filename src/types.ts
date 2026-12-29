@@ -143,6 +143,7 @@ export interface AppSettings {
   customScanDirs: string[];
   language: "fr" | "en" | "de" | "zh-Hans" | "zh-Hant" | "ja" | "ko";
   onboardingCompleted: boolean;
+  syncHarnessSkills: boolean;
   deleteSourcesOnImport: boolean;
   updateChannel: "stable" | "beta";
   checkAppUpdates: boolean;

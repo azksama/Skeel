@@ -68,14 +68,36 @@ impl Snapshot {
     pub async fn fetch(client: &Client, source: &Source) -> AppResult<Self> {
         source.validate()?;
         let base = format!("https://api.github.com/repos/{}", source.repo);
+        let auth = account::authorization().await?;
+        // A linked GitHub CLI account may have broader permissions than Skeel needs.
+        if auth.is_some() {
+            #[derive(Deserialize)]
+            struct Repository {
+                private: bool,
+            }
+            let metadata = net::api_get(
+                client,
+                &base,
+                512 * 1024,
+                "application/vnd.github+json",
+                auth.as_ref(),
+            )
+            .await?;
+            if serde_json::from_slice::<Repository>(&metadata)?.private {
+                return Err(AppError::Forbidden(
+                    "Seuls les dépôts publics sont pris en charge.".into(),
+                ));
+            }
+        }
         let rev = if sha(&source.branch) {
             source.branch.clone()
         } else {
-            let raw = net::get(
+            let raw = net::api_get(
                 client,
                 &format!("{base}/commits/{}", source.branch),
                 256,
                 "application/vnd.github.sha",
+                auth.as_ref(),
             )
             .await?;
             String::from_utf8_lossy(&raw).trim().to_owned()
@@ -83,11 +105,12 @@ impl Snapshot {
         if !sha(&rev) {
             return Err(AppError::invalid("Révision GitHub invalide."));
         }
-        let data = net::get(
+        let data = net::api_get(
             client,
             &format!("{base}/git/trees/{rev}?recursive=1"),
             20 * 1024 * 1024,
             "application/vnd.github+json",
+            auth.as_ref(),
         )
         .await?;
         let mut tree: Self = serde_json::from_slice(&data)?;

@@ -56,6 +56,21 @@
     --skeel-bg: #f4f4f5;
   }
 }
+#skeel-github-install.skeel-installs {
+  position: static;
+  display: flex;
+  width: min(100%, 216px);
+  height: 40px;
+  margin: 0 0 24px;
+  background: #f4f4f5;
+  color: #0b0b0c;
+  box-shadow: 0 0 0 1px #80808050;
+}
+@media (min-width: 1024px) {
+  #skeel-github-install.skeel-installs {
+    margin-top: -64px;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   #skeel-github-install {
     transition: none;
