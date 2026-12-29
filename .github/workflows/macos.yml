@@ -1,13 +1,20 @@
 name: Build Skeel for macOS
 on:
   workflow_dispatch:
+    inputs:
+      runner:
+        description: Apple Silicon build host
+        type: choice
+        options: [macos-15, macos-26]
+        default: macos-15
+        required: true
 
 permissions:
   contents: read
 
 jobs:
   universal:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 50
     env:
       MACOSX_DEPLOYMENT_TARGET: "12.0"
