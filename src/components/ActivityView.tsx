@@ -57,6 +57,11 @@ export default function ActivityView() {
             {!metrics.totalCalls && t("En attente du premier appel MCP", "Waiting for the first MCP call")}
           </div>
           <ApiSavings metrics={metrics} />
+          {!!metrics.legacySavedTokens && <small className="legacy-savings">
+            {t("Dont {n} tokens estimés avec l’ancien calcul par appel. Ces économies peuvent être surestimées.",
+              "Includes {n} tokens from the earlier per-call calculation. These savings may be overstated.",
+              { n: number(metrics.legacySavedTokens) })}
+          </small>}
           <div className="metrics-comparison">
             <div className="row">
               <span>{t("Chargement intégral estimé", "Estimated full load")}</span>

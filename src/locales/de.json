@@ -454,5 +454,7 @@
   "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "Standardpreise vom 29.12.2026 für kurze Kontexte, ohne Cache und Abos. Die Rechnung kann abweichen.",
   "Reference": "Referenz",
   "at API rates": "zum API-Tarif",
-  "API savings": "API-Ersparnis"
+  "API savings": "API-Ersparnis",
+  "Includes {n} tokens from the earlier per-call calculation. These savings may be overstated.": "Enthält {n} Tokens aus der früheren Berechnung pro Aufruf. Die Ersparnis kann zu hoch sein.",
+  "incl. earlier estimate": "inkl. alter Schätzung"
 }

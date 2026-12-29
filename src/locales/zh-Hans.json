@@ -454,5 +454,7 @@
   "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "采用 2026 年 12 月 29 日的短上下文标准价格，不含缓存和订阅。实际账单可能不同。",
   "Reference": "参考",
   "at API rates": "按 API 计价",
-  "API savings": "节省费用"
+  "API savings": "节省费用",
+  "Includes {n} tokens from the earlier per-call calculation. These savings may be overstated.": "包含按旧版逐次调用方式估算的 {n} 个 token，节省量可能偏高。",
+  "incl. earlier estimate": "含旧版估算"
 }

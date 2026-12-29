@@ -181,6 +181,7 @@ export interface ToolTotals {
   savedTokens: number;
 }
 export interface TokenMetrics {
+  legacySavedTokens?: number;
   savedByModel?: Record<string, number>;
   daily?: Record<string, Record<string, ToolTotals>>;
   totalCalls: number;

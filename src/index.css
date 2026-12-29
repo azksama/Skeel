@@ -442,6 +442,7 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .api-savings .row { color: var(--secondary); }
 .api-savings strong { font-size: 26px; letter-spacing: -.025em; color: var(--active); }
 .api-savings:hover .row { color: var(--text); }
+.legacy-savings { margin-top: 8px; color: var(--secondary); }
 .api-rate form { gap: 12px; }
 .api-calculation { display: grid; gap: 8px; max-height: 180px; overflow-y: auto; }
 .api-calculation .row:last-child { padding-top: 10px; border-top: 1px solid var(--line); }

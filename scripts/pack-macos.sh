@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build on an Apple Silicon Mac with both Rust targets installed.
+# Build on a Mac with both Rust targets installed.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 export MACOSX_DEPLOYMENT_TARGET=12.0

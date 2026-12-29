@@ -131,7 +131,7 @@ export default function HomeView() {
               {error
                 ? t("Mesure indisponible", "Metrics unavailable")
                 : total && metrics && cost
-                  ? <>{percent(metrics.savingsPercent)} · <b className="home-cost">≈ {dollars(cost.amount, language)}</b> {t("au tarif API", "at API rates")}</>
+                  ? <>{percent(metrics.savingsPercent)} · <b className="home-cost">≈ {dollars(cost.amount, language)}</b> {metrics.legacySavedTokens ? t("ancien calcul inclus", "incl. earlier estimate") : t("au tarif API", "at API rates")}</>
                   : t("Estimation après le premier appel", "Estimated after the first call")}
             </small>
           </button>

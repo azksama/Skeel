@@ -3,9 +3,9 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: Apple Silicon build host
+        description: macOS build host
         type: choice
-        options: [macos-15, macos-26]
+        options: [macos-15, macos-26, macos-15-intel, macos-26-intel]
         default: macos-15
         required: true
 
@@ -41,7 +41,7 @@ jobs:
             src-tauri/target/release
             src-tauri/target/aarch64-apple-darwin/release
             src-tauri/target/x86_64-apple-darwin/release
-          key: mac-universal-v1-${{ hashFiles('src-tauri/Cargo.lock') }}
+          key: mac-universal-v1-${{ runner.arch == 'X64' && 'intel-' || '' }}${{ hashFiles('src-tauri/Cargo.lock') }}
       - name: Build both architectures
         run: npx --no-install tauri build --target universal-apple-darwin --bundles app
       - name: Save dependencies for future builds
@@ -53,7 +53,7 @@ jobs:
       - name: Verify the app and build the disk image
         run: bash scripts/pack-macos.sh --package-only
       - name: Run native tests
-        run: cargo test --release --locked --target aarch64-apple-darwin --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
+        run: cargo test --release --locked --target ${{ runner.arch == 'X64' && 'x86_64-apple-darwin' || 'aarch64-apple-darwin' }} --manifest-path src-tauri/Cargo.toml --features tauri/custom-protocol
       - uses: actions/upload-artifact@v7
         with:
           name: Skeel-mac-Universal

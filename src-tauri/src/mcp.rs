@@ -15,7 +15,7 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::installer;
-use crate::metrics::{compute_store_full_load_tokens, estimate_tokens, MetricsStore};
+use crate::metrics::{compute_store_full_load_tokens, estimate_tokens, CallContext, MetricsStore};
 use crate::models::{AppError, AppResult, ExecuteRequest, InstallRequest};
 use crate::sandbox;
 use crate::store::SkillStore;
@@ -39,6 +39,7 @@ const INSTRUCTIONS: &str =
 pub struct McpServerState {
     pub store: SkillStore,
     pub tool_calls_count: Arc<AtomicU64>,
+    metrics: Arc<MetricsStore>,
 }
 
 impl McpServerState {
@@ -48,6 +49,7 @@ impl McpServerState {
 
     pub fn with_counter(store: SkillStore, tool_calls_count: Arc<AtomicU64>) -> Self {
         Self {
+            metrics: Arc::new(MetricsStore::for_store(&store)),
             store,
             tool_calls_count,
         }
@@ -212,7 +214,7 @@ pub(crate) fn compact_index(
     serde_json::to_string(&rows)
 }
 
-fn tool_search(state: &McpServerState, args: &Value) -> Value {
+fn tool_search(state: &McpServerState, args: &Value, context: &mut CallContext) -> Value {
     let query = args.get("query").and_then(Value::as_str).unwrap_or("");
     let detail = args.get("detail").and_then(Value::as_bool).unwrap_or(false);
     let tag = optional_string(args, "tag");
@@ -220,11 +222,16 @@ fn tool_search(state: &McpServerState, args: &Value) -> Value {
         .map(|v| v as usize)
         .or_else(|| (!detail && !query.trim().is_empty()).then_some(5));
     match state.store.search(query, limit, tag.as_deref()) {
-        Ok(results) if detail => tool_json_result(&results, false),
-        Ok(results) => match compact_index(&results) {
-            Ok(raw) => tool_text_result(raw, false),
-            Err(err) => tool_text_result(err.to_string(), true),
-        },
+        Ok(results) => {
+            *context = CallContext::Search(results.iter().map(|hit| hit.slug.clone()).collect());
+            if detail {
+                return tool_json_result(&results, false);
+            }
+            match compact_index(&results) {
+                Ok(raw) => tool_text_result(raw, false),
+                Err(err) => tool_text_result(err.to_string(), true),
+            }
+        }
         Err(err) => tool_text_result(err.to_string(), true),
     }
 }
@@ -313,15 +320,25 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
         _ => &empty,
     };
 
+    let mut context = CallContext::Independent;
     let response = match name {
-        "search" => tool_search(state, args),
-        "read" => tool_read(state, args),
+        "search" => tool_search(state, args, &mut context),
+        "read" => {
+            if let Some(slug) = optional_string(args, "skill") {
+                context = CallContext::Read(slug);
+            }
+            tool_read(state, args)
+        }
         "execute" => tool_execute(state, args).await,
         "install" => tool_install(state, args).await,
         "uninstall" => tool_uninstall(state, args),
         other => return Err((-32602, format!("Unknown tool: {other}"))),
     };
 
+    if response["isError"] == true {
+        context = CallContext::Failed;
+    }
+    let metrics = state.metrics.clone();
     state.tool_calls_count.fetch_add(1, Ordering::Relaxed);
     // Compter le texte exact présenté au modèle, erreurs d'outil comprises.
     let consumed = estimate_tokens(response["content"][0]["text"].as_str().unwrap_or_default());
@@ -335,12 +352,7 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
     let name = name.to_owned();
     let recorded = tokio::task::spawn_blocking(move || {
         let full_load = compute_store_full_load_tokens(&store);
-        MetricsStore::for_store(&store).record_tool_call(
-            &name,
-            consumed,
-            full_load,
-            model.as_deref(),
-        )
+        metrics.record_response(&name, consumed, full_load, model.as_deref(), context)
     })
     .await;
     // Une erreur de comptage ne doit pas faire rejouer une installation réussie.
@@ -631,6 +643,35 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn search_and_multiple_reads_share_one_full_load() {
+        let (_tmp, state) = make_state();
+        for slug in ["first", "second"] {
+            let path = state.store.skill_dir(slug).unwrap();
+            std::fs::create_dir(&path).unwrap();
+            std::fs::write(path.join("SKILL.md"), "x".repeat(4000)).unwrap();
+        }
+        let metrics = MetricsStore::for_store(&state.store);
+        let search = tool_call(&state, 1, "search", json!({})).await;
+        let lookup = estimate_tokens(search["content"][0]["text"].as_str().unwrap());
+        assert!(lookup < 1000);
+        let _ = tool_call(&state, 2, "read", json!({"skill":"first","length":400})).await;
+        let _ = tool_call(&state, 3, "read", json!({"skill":"first","offset":400})).await;
+        let m = metrics.load(&state.store);
+        assert_eq!(m.total_calls, 3);
+        assert_eq!(m.baseline_tokens, 2000);
+        assert_eq!(m.consumed_tokens, lookup + 1000);
+        assert_eq!(m.saved_tokens, 1000 - lookup);
+        let _ = tool_call(&state, 4, "read", json!({"skill":"second"})).await;
+        let m = metrics.load(&state.store);
+        assert_eq!(m.saved_tokens, 0);
+        assert_eq!(m.baseline_tokens, m.consumed_tokens);
+        let _ = tool_call(&state, 5, "search", json!({})).await;
+        metrics.reset(&state.store).unwrap();
+        let _ = tool_call(&state, 6, "read", json!({"skill":"first"})).await;
+        assert_eq!(metrics.load(&state.store).saved_tokens, 1000);
+    }
+
+    #[tokio::test]
     async fn metrics_floor_large_outputs_and_never_credit_install_or_uninstall() {
         let (tmp, state) = make_state();
         let other = state.store.skill_dir("other").unwrap();
@@ -889,10 +930,8 @@ mod tests {
             .sum::<u64>();
         let baseline = cost(&installed)
             + cost(&removed)
-            + [&found, &read, &executed]
-                .into_iter()
-                .map(|r| cost(r).max(estimate_tokens(markdown)))
-                .sum::<u64>();
+            + (cost(&found) + cost(&read)).max(estimate_tokens(markdown))
+            + cost(&executed).max(estimate_tokens(markdown));
         let metrics = MetricsStore::for_store(&state.store).load(&state.store);
         assert_eq!(
             (

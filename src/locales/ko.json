@@ -454,5 +454,7 @@
   "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "2026년 12월 29일 기준 짧은 컨텍스트의 표준 요금입니다. 캐시와 구독료는 제외되며 실제 청구 금액과 다를 수 있습니다.",
   "Reference": "기준",
   "at API rates": "API 단가 기준",
-  "API savings": "API 절감액"
+  "API savings": "API 절감액",
+  "Includes {n} tokens from the earlier per-call calculation. These savings may be overstated.": "기존 호출별 계산으로 추정한 토큰 {n}개가 포함되어 절감량이 실제보다 높을 수 있습니다.",
+  "incl. earlier estimate": "이전 추정 포함"
 }

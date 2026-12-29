@@ -258,6 +258,8 @@ pub type DayTotals = std::collections::BTreeMap<String, ToolTotals>;
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenMetrics {
+    #[serde(default)]
+    pub legacy_saved_tokens: u64,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub saved_by_model: std::collections::BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]

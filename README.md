@@ -169,7 +169,9 @@ Dans **Activité**, le panneau gauche couvre toute la période depuis la remise 
 
 La méthode locale `local_chars_div_4` divise le nombre de caractères Unicode par quatre et arrondit à l’entier supérieur. Elle estime le texte que l’outil renvoie à l’agent. La facturation et le tokenizer du modèle peuvent donner des valeurs différentes.
 
-- Pour `search`, `read` et `execute`, Skeel compare le coût de la réponse à la somme des coûts des fichiers `SKILL.md` installés au moment de l’appel. Si la réponse est plus longue, le gain vaut zéro.
+- Une recherche et les lectures consécutives des skills qu’elle a renvoyés partagent **un seul chargement intégral**. Skeel déduit le texte des résultats puis chaque réponse de lecture, extraits inclus. Exemple avec Frontend Design dans la démo du site, 50 106 − 274 − 2 341 = **47 491 tokens économisés**. Le gain de la séquence est attribué à la recherche et ne descend jamais sous zéro. Le tableau compte séparément les tokens consommés par chaque outil.
+- Le serveur rapproche ces appels en mémoire pendant cinq minutes, sur le même jour local et pour le même modèle reconnu. Une nouvelle recherche, un autre outil, une lecture hors résultats, une remise à zéro ou une écriture d’un autre processus coupe le rapprochement. Il s’agit d’une estimation, car deux clients HTTP peuvent partager un serveur. Une lecture isolée ou un appel `execute` dispose de sa propre référence. Les erreurs ne produisent aucune économie.
+- Avant la 0.3.1, chaque lecture pouvait compter un autre chargement complet. Ces anciens cumuls, signalés dans l’application, peuvent surestimer les gains. Leur ordre d’exécution n’a pas été conservé et ne peut pas être reconstitué.
 - Pour `install` et `uninstall`, la référence est le coût de la réponse. Ces appels ne produisent aucune économie.
 - Le **Bilan** de démarrage utilise les seuls skills importés, dédupliqués. Il additionne le coût de leur index de recherche et celui du plus grand `SKILL.md` retenu comme exemple. Ce calcul ne modifie jamais le compteur.
 
@@ -240,7 +242,7 @@ Les paquets se trouvent par défaut dans `src-tauri/target/release/bundle/`. La 
 
 ### Image macOS universelle
 
-Depuis un Mac Apple Silicon, installez les deux cibles avec `rustup target add aarch64-apple-darwin x86_64-apple-darwin` puis lancez `bash scripts/pack-macos.sh` après `npm ci`. Le [workflow macOS](.github/workflows/macos.yml) fabrique et vérifie l’application, les deux architectures, la signature locale, les appels MCP et le DMG dans `dist-macos/`.
+Depuis un Mac, installez les deux cibles avec `rustup target add aarch64-apple-darwin x86_64-apple-darwin` puis lancez `bash scripts/pack-macos.sh` après `npm ci`. Le [workflow macOS](.github/workflows/macos.yml) fabrique et vérifie l’application, les deux architectures, la signature locale, les appels MCP et le DMG dans `dist-macos/`.
 
 ### Installateur Windows avec Velopack
 

@@ -4,6 +4,8 @@ use std::collections::HashSet;
 use std::fs::{self, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+use std::time::{Duration, Instant};
 
 use chrono::{Local, NaiveDate, Utc};
 use tempfile::NamedTempFile;
@@ -93,8 +95,73 @@ fn record_day(
         .retain(|date, _| (0..90).contains(&(day - *date).num_days()));
 }
 
+#[derive(Default)]
+pub(crate) enum CallContext {
+    #[default]
+    Independent,
+    Search(HashSet<String>),
+    Read(String),
+    Failed,
+}
+
+// Process-local only. Retain neither query text nor response text. The persisted
+// timestamp invalidates the association on reset or any intervening writer.
+#[derive(Debug)]
+struct RecentSearch {
+    slugs: HashSet<String>,
+    model: Option<&'static str>,
+    day: NaiveDate,
+    started: Instant,
+    last_update: String,
+    remaining: u64,
+}
+
+impl RecentSearch {
+    fn matches(
+        &self,
+        slug: &str,
+        metrics: &TokenMetrics,
+        day: NaiveDate,
+        model: Option<&'static str>,
+    ) -> bool {
+        self.day == day
+            && self.model == model
+            && self.slugs.contains(slug)
+            && self.started.elapsed() < Duration::from_secs(300)
+            && metrics.updated_at.as_ref() == Some(&self.last_update)
+    }
+
+    fn debit(&mut self, metrics: &mut TokenMetrics, consumed: u64) -> u64 {
+        // A follow-up read spends part of the saving credited to search. Above
+        // the size of the full library the sequence has zero net savings.
+        let Some(search) = metrics
+            .daily
+            .get_mut(&self.day)
+            .and_then(|d| d.get_mut("search"))
+        else {
+            return 0;
+        };
+        let debit = self.remaining.min(consumed).min(search.saved_tokens);
+        self.remaining -= debit;
+        search.saved_tokens -= debit;
+        if let Some(model) = self.model {
+            for map in [&mut search.saved_by_model, &mut metrics.saved_by_model] {
+                if let Some(tokens) = map.get_mut(model) {
+                    *tokens = tokens.saturating_sub(debit);
+                    if *tokens == 0 {
+                        map.remove(model);
+                    }
+                }
+            }
+        }
+        debit
+    }
+}
+
+#[derive(Debug)]
 pub struct MetricsStore {
     path: PathBuf,
+    pending: Mutex<Option<RecentSearch>>,
 }
 
 impl MetricsStore {
@@ -102,12 +169,21 @@ impl MetricsStore {
         let root = store.root();
         Self {
             path: root.parent().unwrap_or(root).join("metrics.json"),
+            pending: Mutex::default(),
         }
     }
 
     fn read(&self) -> io::Result<TokenMetrics> {
         match fs::read(&self.path) {
-            Ok(bytes) => Ok(serde_json::from_slice(&bytes).unwrap_or_default()),
+            Ok(bytes) => {
+                let mut metrics: TokenMetrics = serde_json::from_slice(&bytes).unwrap_or_default();
+                if metrics.daily.is_empty() && metrics.total_calls > 0 {
+                    metrics.legacy_saved_tokens = metrics
+                        .baseline_tokens
+                        .saturating_sub(metrics.consumed_tokens);
+                }
+                Ok(metrics)
+            }
             Err(e) if e.kind() == io::ErrorKind::NotFound => Ok(TokenMetrics::default()),
             Err(e) => Err(e),
         }
@@ -163,6 +239,7 @@ impl MetricsStore {
         Ok(metrics)
     }
 
+    #[cfg(test)]
     pub fn record_tool_call(
         &self,
         tool_name: &str,
@@ -170,11 +247,61 @@ impl MetricsStore {
         full_load: u64,
         model: Option<&str>,
     ) -> AppResult<TokenMetrics> {
-        let baseline_tokens = match tool_name {
-            "search" | "read" | "execute" => full_load,
-            _ => consumed_tokens,
-        };
+        self.record_response(
+            tool_name,
+            consumed_tokens,
+            full_load,
+            model,
+            CallContext::Independent,
+        )
+    }
+
+    pub(crate) fn record_response(
+        &self,
+        tool_name: &str,
+        consumed_tokens: u64,
+        full_load: u64,
+        model: Option<&str>,
+        context: CallContext,
+    ) -> AppResult<TokenMetrics> {
+        let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
+        let previous = pending.take();
         self.update(full_load, |metrics| {
+            let now = Utc::now();
+            let day = now.with_timezone(&Local).date_naive();
+            let updated = now.to_rfc3339();
+            let model = model.and_then(model_id);
+            let standalone = match tool_name {
+                "search" | "read" | "execute" => full_load.max(consumed_tokens),
+                _ => consumed_tokens,
+            };
+            let baseline_tokens = match context {
+                CallContext::Search(slugs) if !slugs.is_empty() => {
+                    *pending = Some(RecentSearch {
+                        slugs,
+                        day,
+                        model,
+                        started: Instant::now(),
+                        last_update: updated.clone(),
+                        remaining: standalone - consumed_tokens,
+                    });
+                    standalone
+                }
+                CallContext::Read(slug) => {
+                    if let Some(mut search) =
+                        previous.filter(|s| s.matches(&slug, metrics, day, model))
+                    {
+                        let debit = search.debit(metrics, consumed_tokens);
+                        search.last_update = updated.clone();
+                        *pending = Some(search);
+                        consumed_tokens - debit
+                    } else {
+                        standalone
+                    }
+                }
+                CallContext::Failed => consumed_tokens,
+                _ => standalone,
+            };
             metrics.total_calls = metrics.total_calls.saturating_add(1);
             let counter = match tool_name {
                 "search" => Some(&mut metrics.search_calls),
@@ -188,19 +315,16 @@ impl MetricsStore {
                 *count = count.saturating_add(1);
             }
             metrics.consumed_tokens = metrics.consumed_tokens.saturating_add(consumed_tokens);
-            metrics.baseline_tokens = metrics
-                .baseline_tokens
-                .saturating_add(baseline_tokens.max(consumed_tokens));
-            let now = Utc::now();
+            metrics.baseline_tokens = metrics.baseline_tokens.saturating_add(baseline_tokens);
             record_day(
                 metrics,
-                now.with_timezone(&Local).date_naive(),
+                day,
                 tool_name,
                 consumed_tokens,
                 baseline_tokens.saturating_sub(consumed_tokens),
                 model,
             );
-            metrics.updated_at = Some(now.to_rfc3339());
+            metrics.updated_at = Some(updated);
         })
     }
 
@@ -338,6 +462,7 @@ mod tests {
         metrics.record_tool_call("install", 3, 500, None).unwrap();
         let current = metrics.load(&store);
         assert_eq!((current.total_calls, current.saved_tokens), (11, 66));
+        assert_eq!(current.legacy_saved_tokens, 50);
         assert_eq!(current.daily.len(), 1);
         let counters = current.daily.values().next().unwrap();
         assert_eq!(
@@ -382,6 +507,46 @@ mod tests {
             .unwrap()
             .contains("private label"));
         assert!(metrics.reset(&store).unwrap().saved_by_model.is_empty());
+    }
+
+    #[test]
+    fn search_debit_matches_site_model_and_daily_totals() {
+        let (_tmp, store, metrics) = fixture();
+        let model = Some("gpt-6.3-astra");
+        let context = CallContext::Search(HashSet::from(["frontend-design".into()]));
+        metrics
+            .record_response("search", 274, 50_106, model, context)
+            .unwrap();
+        metrics
+            .record_response(
+                "read",
+                2341,
+                50_106,
+                model,
+                CallContext::Read("frontend-design".into()),
+            )
+            .unwrap();
+        let m = metrics.load(&store);
+        assert_eq!(
+            (m.consumed_tokens, m.baseline_tokens, m.saved_tokens),
+            (2615, 50106, 47491)
+        );
+        let day = m.daily.values().next().unwrap();
+        assert_eq!(day["search"].saved_tokens, 47491);
+        assert_eq!(day["read"].saved_tokens, 0);
+        assert_eq!(day["read"].consumed_tokens, 2341);
+        assert_eq!(day["search"].saved_by_model, m.saved_by_model);
+        assert_eq!(m.saved_by_model["gpt-6.3-astra"], 47491);
+        metrics
+            .record_response(
+                "read",
+                2341,
+                50_106,
+                model,
+                CallContext::Read("unrelated".into()),
+            )
+            .unwrap();
+        assert_eq!(metrics.summary().saved_tokens, 47491 + 50106 - 2341);
     }
 
     #[test]
