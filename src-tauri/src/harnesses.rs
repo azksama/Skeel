@@ -1,9 +1,10 @@
 //! Détection des harnesses IA (Claude Code, Cursor, Cline, Codex, Gemini, etc.)
 //! et de leurs configurations MCP.
 
+mod guide;
 mod settings_json;
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs;
 use std::io::Write;
 use std::path::{Path, PathBuf};
@@ -387,6 +388,9 @@ fn is_within(child: &Path, root: &Path) -> bool {
 struct Discovery {
     dirs: HashSet<PathBuf>,
     sources: HashSet<PathBuf>,
+    originals: HashMap<PathBuf, String>,
+    by_document: HashMap<String, Vec<String>>,
+    digests: HashMap<String, String>,
 }
 
 fn discover_dir(
@@ -410,7 +414,7 @@ fn discover_dir(
     entries.sort();
     for path in entries {
         let canon_src = canonicalize_lossy(&path);
-        if is_within(&canon_src, root) {
+        if is_within(&canon_src, root) || guide::managed(&canon_src) {
             continue;
         }
         let is_dir = path.is_dir();
@@ -461,7 +465,38 @@ fn discover_dir(
         let slug = sanitize_slug(&name)
             .or_else(|_| sanitize_slug(&fallback))
             .unwrap_or_else(|_| "skill".to_string());
-        let already_in_store = store.has_skill(&slug);
+        let doc = crate::github::source_hash(content.as_bytes());
+        let original = seen.originals.get(&path_key(&canon_src)).cloned();
+        let same_slug = store.has_skill(&slug);
+        let matching = seen.by_document.get(&doc);
+        let stored_slug = original
+            .clone()
+            .or_else(|| same_slug.then(|| slug.clone()))
+            .or_else(|| matching.filter(|m| m.len() == 1).map(|m| m[0].clone()));
+        let copy_state = stored_slug.as_ref().map(|stored| {
+            {
+                let dest = store.skill_dir(stored).unwrap();
+                let identical = crate::github::fingerprint(&canon_src)
+                    .ok()
+                    .is_some_and(|fp| {
+                        let digest = seen.digests.entry(stored.clone()).or_insert_with(|| {
+                            crate::github::fingerprint(&dest)
+                                .map(|d| d.digest)
+                                .unwrap_or_default()
+                        });
+                        fp.digest == *digest
+                    });
+                if identical {
+                    "identical"
+                } else if original.is_some() || matching.is_some_and(|v| v.contains(stored)) {
+                    "changed"
+                } else {
+                    "nameOnly"
+                }
+            }
+            .to_string()
+        });
+        let already_in_store = same_slug || copy_state.as_deref() == Some("identical");
 
         out.push(DiscoveredSkill {
             name,
@@ -473,6 +508,8 @@ fn discover_dir(
             harness_name: spec.name.to_string(),
             is_directory: is_dir,
             already_in_store,
+            copy_state,
+            stored_slug,
         });
     }
 }
@@ -903,8 +940,8 @@ fn install_mcp_to_spec(
             spec.name
         )));
     };
-    if spec.format == "toml" {
-        install_toml_mcp(spec, path, &transport, endpoint)
+    let mut result = if spec.format == "toml" {
+        install_toml_mcp(spec, path, &transport, endpoint)?
     } else {
         let result = install_json_mcp(spec, path, &transport, endpoint)?;
         if endpoint.server_name == SERVER_NAME {
@@ -912,13 +949,28 @@ fn install_mcp_to_spec(
                 uninstall_mcp_file(&legacy, SERVER_NAME)?;
             }
         }
-        Ok(result)
+        result
+    };
+    if endpoint.server_name == SERVER_NAME {
+        if let Err(e) = guide::install(spec) {
+            result.message.push_str(&format!(" Guide Skeel : {e}"));
+        }
     }
+    Ok(result)
+}
+
+pub fn install_guides() -> Vec<String> {
+    current_specs(&[])
+        .iter()
+        .filter(|s| inspect_mcp(s, SERVER_NAME).0)
+        .filter_map(|s| guide::install(s).err().map(|e| format!("{} · {e}", s.name)))
+        .collect()
 }
 
 fn uninstall_mcp_from_spec(spec: &HarnessSpec, server_name: &str) -> AppResult<McpInstallResult> {
     let result = uninstall_mcp_file(spec, server_name)?;
     if server_name == SERVER_NAME {
+        guide::drop_owner(spec)?;
         if let Some(legacy) = legacy_continue(spec) {
             let old = uninstall_mcp_file(&legacy, server_name)?;
             if result.backup_path.is_none() && old.backup_path.is_some() {
@@ -1011,6 +1063,22 @@ pub fn scan_harnesses(store: &SkillStore, extra_dirs: &[String]) -> AppResult<Ve
 fn scan_specs(store: &SkillStore, specs: &[HarnessSpec]) -> Vec<HarnessStatus> {
     let root = canonicalize_lossy(store.root());
     let mut seen = Discovery::default();
+    if let Ok(files) = store.skill_markdowns() {
+        for (slug, file) in files {
+            if let Some((source, _)) = file.parent().map(crate::store::read_source_metadata) {
+                if let Some(path) = source.map(PathBuf::from).filter(|p| p.is_absolute()) {
+                    seen.originals
+                        .insert(path_key(&canonicalize_lossy(&path)), slug.clone());
+                }
+            }
+            if let Ok(raw) = fs::read(file) {
+                seen.by_document
+                    .entry(crate::github::source_hash(&raw))
+                    .or_default()
+                    .push(slug);
+            }
+        }
+    }
     // Attribuer une source partagée au premier client détecté qui la déclare.
     let mut clients: Vec<_> = specs.iter().map(|s| (s, spec_detected(s))).collect();
     clients.sort_by_key(|(_, detected)| !detected);
@@ -1034,6 +1102,7 @@ fn scan_specs(store: &SkillStore, specs: &[HarnessSpec]) -> Vec<HarnessStatus> {
                 .unwrap_or_default(),
             mcp_config_format: spec.format.to_string(),
             mcp_installed,
+            guide_status: guide::state(spec).into(),
             mcp_transport,
             discovered_skills: discovered,
         });
@@ -1181,6 +1250,17 @@ pub fn import_skills(store: &SkillStore, req: ImportRequest) -> AppResult<Import
             }
         };
         if !seen.insert(path_key(&canon)) {
+            continue;
+        }
+        if guide::managed(&canon) || canon.is_file() && canon.parent().is_some_and(guide::managed) {
+            report.skipped_count += 1;
+            report.items.push(ImportItemOutcome {
+                source_path: raw.clone(),
+                slug: None,
+                status: ImportItemStatus::Skipped,
+                deleted_source: false,
+                message: "Guide Skeel ignoré.".into(),
+            });
             continue;
         }
         if is_within(&canon, &root) || is_within(&root, &canon) {
@@ -1356,6 +1436,42 @@ mod tests {
         )
         .unwrap();
         dir
+    }
+
+    #[test]
+    fn compare_all_skill_files_and_preserve_sources() {
+        let home = tempdir().unwrap();
+        let store = make_store(home.path());
+        let harness = home.path().join("editor");
+        let identical = make_skill_dir(&harness, "same", "same");
+        make_skill_dir(store.root(), "same", "same");
+        let changed = make_skill_dir(&harness, "changed", "changed");
+        make_skill_dir(store.root(), "changed", "changed");
+        fs::write(changed.join("notes.txt"), "editor-only").unwrap();
+        let name = make_skill_dir(&harness, "other", "other");
+        make_skill_dir(store.root(), "other", "other");
+        fs::write(
+            name.join("SKILL.md"),
+            "---\nname: other\n---\n# Different content",
+        )
+        .unwrap();
+        let client = HarnessSpec::client("test", "Editor", "none", None).skills(harness);
+        let rows = scan_specs(&store, &[client])
+            .pop()
+            .unwrap()
+            .discovered_skills;
+        for (path, expected) in [
+            (&identical, "identical"),
+            (&changed, "changed"),
+            (&name, "nameOnly"),
+        ] {
+            let item = rows
+                .iter()
+                .find(|r| canonicalize_lossy(Path::new(&r.source_path)) == canonicalize_lossy(path))
+                .unwrap();
+            assert_eq!(item.copy_state.as_deref(), Some(expected));
+            assert!(path.join("SKILL.md").is_file());
+        }
     }
 
     fn endpoint() -> McpEndpointConfig {

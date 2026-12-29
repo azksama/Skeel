@@ -103,14 +103,14 @@ export default function ActivityView() {
         </header>
         {error && <p role="alert">{error}</p>}
         <div className="activity-stats">
-          <div><strong>{number(status.skillsCount)}</strong>Skills</div>
+          <div><strong>{number(status.skillsCount)}</strong>{t("Skills","Skills")}</div>
           <div><strong>{number(editors.filter((e) => e.mcpInstalled).length)}</strong>{t("Éditeurs connectés", "Connected editors")}</div>
           <div><strong>{metrics ? number(metrics.totalCalls) : "—"}</strong>{t("Appels MCP", "MCP calls")}</div>
         </div>
         <div className="row">
           <h3>{t("Outils MCP", "MCP tools")}</h3>
           <button type="button" className="text-button" onClick={() => navigate("playground")}>
-            <SquareTerminal size={16} />Playground
+            <SquareTerminal size={16} />{t("Playground","Playground")}
           </button>
         </div>
         {tools.map(([name, description, total]) => (

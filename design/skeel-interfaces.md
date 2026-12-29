@@ -1,14 +1,19 @@
 # Skeel · Repères d’intégration
 
-Ouvrir [la maquette Argos](skillmode-redesign.ads) et lancer la prévisualisation sur **Démarrage · 1 · Langue**. Le document comprend 16 écrans reliés, une planche de composants, une planche d’identité et deux planches de recherche. Les exemples sont locaux à la maquette. La prévisualisation ne lit ni ne modifie les skills, les éditeurs ou le serveur de la personne.
+Ouvrir [la maquette Argos](skillmode-redesign.ads) et lancer la prévisualisation sur **Démarrage · 1 · Langue**. Le document comprend 28 planches, dont les parcours de l’application, les composants, l’identité, l’installateur Windows et l’extension GitHub. Les exemples sont locaux à la maquette. La prévisualisation ne lit ni ne modifie les skills, les éditeurs ou le serveur de la personne.
 
 ## Parcours à essayer
 
-1. Choisir **Continuer**, **Connecter 5 éditeurs** puis **Importer 12 skills**. Le bilan présente le gain estimé pour une requête qui utilise le skill `accessibility`. **Ouvrir Skeel** mène directement à ce skill.
+1. Choisir **Continuer**, **Connecter 5 éditeurs** puis **Importer 12 skills**. Le bilan présente le gain estimé pour une requête qui utilise le skill `accessibility`. **Ouvrir Skeel** mène à **07 · Accueil**.
 2. Dans **Mes skills**, passer de `SKILL.md` à `references/` et `scripts/`. La liste et la sélection restent en place. **Installer** ouvre un exemple d’ajout individuel depuis une archive.
 3. Dans **Importer**, actionner **Supprimer les sources après copie vérifiée**. L’avertissement et la commande de validation changent ensemble. Les originaux sont conservés par défaut dans la maquette.
 4. Dans **Éditeurs**, basculer entre les 8 éditeurs détectés et les 13 autres. **Playground** reprend le même exemple d’accessibilité. **Activité** regroupe la consommation, les appels et les raccourcis MCP.
-5. Cliquer sur **MCP actif** ou la roue dentée pour retrouver les commandes Stdio et HTTP. **Revoir la configuration initiale** ouvre le choix de langue. **Passer la configuration** et **Plus tard** conduisent à la bibliothèque vide.
+5. Dans **07 · Accueil**, cliquer sur les compteurs pour accéder à **Activité**. Les trois raccourcis et le bouton de catalogue donnent accès aux versions, aux copies locales, à l’import et au catalogue.
+6. La barre supérieure conserve **Accueil**, **Mes skills**, **Éditeurs** et **Playground**, suivis de la roue dentée. Le point, placé à gauche de Réduire, affiche l’état MCP au survol ou au focus clavier. La planche **08 b** montre l’infobulle. Le clic ouvre les réglages.
+7. Dans les réglages, alterner entre **Serveur MCP** et **Mises à jour**. Le canal Stable ou Bêta, la vérification périodique, les liens d’extension et le guide des agents sont regroupés sur la planche **06 b**.
+8. Le visuel **10** est le fond réel de l’installateur Velopack. Les lames débordent volontairement du cadre du motif. La planche **11** présente le bouton GitHub des extensions Chrome et Firefox. La [maquette du site](skeel-site.ads) est séparée.
+
+La sélection de langue propose sept options avec drapeaux. Pour les éditeurs, utiliser les [pictogrammes monochromes sur fond transparent](../public/editors/NOTICE.md). Les révisions et compteurs des maquettes illustrent le rendu. L’application interroge sa bibliothèque locale.
 
 ## Identité
 

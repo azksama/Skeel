@@ -1,7 +1,9 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { ArrowLeft, ArrowUpRight, Check, ChevronRight } from "lucide-react";
 import { estimateOnboardingSavings, importSkills, installMcp } from "../api/tauri";
-import { errorMessage, platformLabel, transportLabel } from "../lib/format";
+import { errorMessage, transportLabel } from "../lib/format";
+import LanguagePicker from "./LanguagePicker";
+import EditorIcon from "./EditorIcon";
 import { useI18n } from "../lib/i18n";
 import { stdioLine } from "../lib/mcpInstructions";
 import { editorName, useWorkspace, type View } from "../lib/workspace";
@@ -15,7 +17,7 @@ type Step = 1 | 2 | 3 | 4;
 type Finish = (slug: string | null, destination: View) => Promise<void>;
 
 export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
-  const { t, language, count } = useI18n();
+  const { t, count } = useI18n();
   const { settings, status, save, editors, refresh } = useWorkspace();
   const [step, setStep] = useState<Step>(1);
   const [backward, setBackward] = useState(false);
@@ -36,7 +38,7 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
   const remove = settings.deleteSourcesOnImport;
   const selectedEditors = detected.filter((e) => selection.has(e.id));
   const canConnect = detected.filter((e) => !e.mcpInstalled);
-  const steps = [t("Langue", "Language"), t("Connexion MCP", "MCP connection"), "Import", t("Bilan", "Summary")];
+  const steps = [t("Langue", "Language"), t("Connexion MCP", "MCP connection"), t("Import", "Import"), t("Bilan", "Summary")];
   const titles = [
     t("Bienvenue dans Skeel", "Welcome to Skeel"),
     t("Connectez vos éditeurs", "Connect your editors"),
@@ -44,15 +46,15 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
     t("Skeel est prêt", "Skeel is ready"),
   ];
   const descriptions = [
-    t("Réunissez vos skills et utilisez-les dans tous vos éditeurs.", "Bring your skills together and use them in all your editors."),
+    t("Tous vos skills. Moins de tokens. Vos agents ne chargent que les instructions utiles à la tâche.", "All your skills. Fewer tokens. Agents load only the instructions needed for each task."),
     t("Choisissez les outils qui auront accès à votre bibliothèque via MCP.", "Choose which tools can access your library over MCP."),
-    t(`${count(sources.all.length, "skill")} ${sources.all.length > 1 ? "trouvés" : "trouvé"}. Sélectionnez les fichiers à copier.`,
-      `${count(sources.all.length, "skill")} found. Select the files to copy.`),
+    t(sources.all.length>1 ? "{skills} trouvés. Sélectionnez les fichiers à copier." : "{skills} trouvé. Sélectionnez les fichiers à copier.",
+      "{skills} found. Select the files to copy.", {skills: count(sources.all.length, "skill")}),
     t("Relancez les éditeurs ouverts pour charger leur nouvelle configuration.", "Restart open editors to load their new configuration."),
   ];
   const example = estimate?.exampleSlug ?? estimate?.exampleName;
-  const prompt = t(`Avec Skeel, cherche le skill « ${example} » et résume ses instructions.`,
-    `Use Skeel to find the “${example}” skill and summarize its instructions.`);
+  const prompt = t("Avec Skeel, cherche le skill « {example} » et résume ses instructions.",
+    "Use Skeel to find the “{example}” skill and summarize its instructions.", { example:example ?? "" });
 
   useLayoutEffect(() => { heading.current?.focus(); }, [step]);
 
@@ -119,12 +121,12 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
     () => { setStep(2); return Promise.resolve(); },
     connect,
     doImport,
-    () => onFinish(estimate?.exampleSlug ?? null, "skills"),
+    () => onFinish(estimate?.exampleSlug ?? null, "home"),
   ][step - 1];
   const primary = [
     t("Continuer", "Continue"),
-    selectedEditors.length ? t("Connecter ", "Connect ") + count(selectedEditors.length, "éditeur", "editor") : t("Continuer", "Continue"),
-    remove ? t(`Importer et supprimer (${n})`, `Import and delete (${n})`) : t("Importer ", "Import ") + count(n, "skill"),
+    selectedEditors.length ? t("Connecter {editors}", "Connect {editors}", {editors:count(selectedEditors.length, "éditeur", "editor")}) : t("Continuer", "Continue"),
+    remove ? t("Importer et supprimer ({n})", "Import and delete ({n})", {n}) : t("Importer {skills}", "Import {skills}", {skills:count(n, "skill")}),
     t("Ouvrir Skeel", "Open Skeel"),
   ][step - 1];
 
@@ -164,18 +166,7 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
           )}
           {error && <p className="notice" role="alert">{error}</p>}
           {step === 1 && <>
-            <fieldset className="language-cards" disabled={busy}>
-              <legend>{t("Langue de l’application", "App language")}</legend>
-              {(["fr", "en"] as const).map((lang) => (
-                <label key={lang}>
-                  <input type="radio" name="language" value={lang} checked={language === lang}
-                    onChange={() => void run(() => save({ language: lang }))} />
-                  {lang === "fr" ? "Français" : "English"}
-                  {navigator.language.startsWith(lang) &&
-                    <small>{t("Langue de ", "Language of ")}{platformLabel(status.platform)}</small>}
-                </label>
-              ))}
-            </fieldset>
+            <LanguagePicker disabled={busy} onChange={language=>void run(()=>save({language}))} />
             <Autostart mode="welcome" />
           </>}
           {step === 2 && <>
@@ -202,6 +193,7 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
                       else ids.delete(editor.id);
                       setSelection(ids);
                     }} />
+                  <EditorIcon id={editor.id} />
                   <span className="ellipsis">{editorName(editor)}</span>
                   {editor.mcpInstalled && <small>{t("Connecté", "Connected")}</small>}
                 </label>
@@ -222,7 +214,7 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
               <div><Check size={16} />{count(estimate?.skillsCount ?? report.importedCount, "skill")} {t(report.importedCount > 1 ? "importés" : "importé", "imported")}
                 <span>{report.skippedCount > 0 && count(report.skippedCount, "doublon", "duplicate")}</span></div>
               <div><Check size={16} />{t("Dossiers d’origine", "Original folders")}
-                <span>{report.deletedCount ? t(`${report.deletedCount} supprimés`, `${report.deletedCount} deleted`) : t("Conservés", "Kept")}</span></div>
+                <span>{report.deletedCount ? t("{n} supprimés", "{n} deleted",{n:report.deletedCount}) : t("Conservés", "Kept")}</span></div>
             </div>
             {(report.errorCount > 0 || (remove && report.deletedCount < report.importedCount))
               && <Report report={report} />}
@@ -234,14 +226,14 @@ export default function OnboardingFlow({ onFinish }: { onFinish: Finish }) {
         </section>
         <footer className="wizard-footer">
           {step === 1 && <button type="button" className="text-button" disabled={busy}
-            onClick={() => void run(() => onFinish(null, "skills"))}>{t("Passer la configuration", "Skip setup")}</button>}
+            onClick={() => void run(() => onFinish(null, "home"))}>{t("Passer la configuration", "Skip setup")}</button>}
           {(step === 2 || step === 3) && <>
             <button type="button" className="text-button" disabled={busy}
               onClick={() => goBack(step === 3 ? 2 : 1)}>
               <ArrowLeft size={14} />{t("Retour", "Back")}
             </button>
             <button type="button" className="text-button" disabled={busy}
-              onClick={() => void run(() => onFinish(null, "skills"))}>{t("Plus tard", "Later")}</button>
+              onClick={() => void run(() => onFinish(null, "home"))}>{t("Plus tard", "Later")}</button>
           </>}
           {step === 4 && <button type="button" className="text-button" disabled={busy}
             onClick={() => void run(() => onFinish(estimate?.exampleSlug ?? null, "playground"))}>

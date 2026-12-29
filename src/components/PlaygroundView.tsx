@@ -190,7 +190,7 @@ export default function PlaygroundView() {
             </label>}
             {active && tool === "uninstall" && <label className="destructive confirm-remove">
               <Checkbox checked={confirmed} onChange={setConfirmed} label={t("Confirmer la suppression", "Confirm deletion")} />
-              {t(`Supprimer « ${slug} » et tous ses fichiers de Skeel`, `Delete “${slug}” and its files from Skeel`)}
+              {t("Supprimer « {slug} » et tous ses fichiers de Skeel", "Delete “{slug}” and its files from Skeel",{slug})}
             </label>}
           </>}
           {tool === "install" && <InstallFields value={install} onChange={setInstall} disabled={busy} />}

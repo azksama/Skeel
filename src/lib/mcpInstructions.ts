@@ -21,7 +21,7 @@ export function mcpInstructions(status: ServerStatus, transport: McpTransport, l
   const http = { url };
   const local = transport === "stdio";
   const server = local ? stdio : http;
-  const label = local ? "Stdio" : language === "en" ? "local HTTP" : "HTTP local";
+  const label = local ? "Stdio" : language === "fr" ? "HTTP local" : "local HTTP";
   const cliArgs = (local ? [command, ...args] : [url])
     .map((arg) => shellArgument(arg, windows))
     .join(" ");
@@ -34,7 +34,7 @@ export function mcpInstructions(status: ServerStatus, transport: McpTransport, l
     : `url = ${JSON.stringify(url)}`;
   const zed = local ? { source: "custom", ...stdio, env: {} } : { source: "custom", ...http };
   const openCode = local ? { type: "local", command: [command, ...args] } : { type: "remote", url };
-  if (language === "en") {
+  if (language !== "fr") {
     const check = 'Reload MCP if needed. Verify search, read, execute, install and uninstall with tools/list. Call search with {"query":""}. Report the result or exact error. Do not install or remove any skills.';
     const t3Prompt = [
       `Configure the skeel MCP server in T3 Code over ${label}. ${local ? "" : "Keep Skeel open. "}Use t3_mcp_server_update with these parameters. Do not edit settings.json directly.`,

@@ -1,0 +1,71 @@
+#skeel-github-install {
+  --skeel-fg: #fff;
+  --skeel-bg: #16181d;
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  min-width: 154px;
+  min-height: 34px;
+  gap: 9px;
+  padding: 5px 13px;
+  margin-inline-start: 10px;
+  border-radius: 7px;
+  color: var(--skeel-fg);
+  background: var(--skeel-bg);
+  font:
+    600 14px/20px "Segoe UI",
+    -apple-system,
+    system-ui,
+    sans-serif;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: filter 0.12s;
+}
+#skeel-github-install.skeel-floating {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 31;
+  box-shadow: 0 3px 14px #0002;
+}
+#skeel-github-install svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+#skeel-github-install:hover {
+  filter: contrast(0.77);
+  text-decoration: none;
+}
+#skeel-github-install:active {
+  filter: contrast(0.58);
+}
+#skeel-github-install:focus-visible {
+  outline: 2px solid var(--focus-outlineColor, #0969da);
+  outline-offset: 3px;
+}
+[data-color-mode="dark"] #skeel-github-install {
+  --skeel-fg: #0b0b0c;
+  --skeel-bg: #f4f4f5;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-color-mode="light"]) #skeel-github-install {
+    --skeel-fg: #0b0b0c;
+    --skeel-bg: #f4f4f5;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #skeel-github-install {
+    transition: none;
+  }
+}
+@media (max-width: 760px) {
+  #skeel-github-install {
+    position: fixed;
+    z-index: 31;
+    right: 16px;
+    bottom: 16px;
+  }
+}

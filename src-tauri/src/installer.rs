@@ -15,7 +15,7 @@ use crate::store::{
     SkillStore,
 };
 
-const USER_AGENT: &str = "Skeel/0.1";
+const USER_AGENT: &str = concat!("Skeel/", env!("CARGO_PKG_VERSION"));
 const MAX_MARKDOWN_BYTES: u64 = 5 * 1024 * 1024;
 const MAX_DOWNLOAD_BYTES: u64 = 25 * 1024 * 1024;
 const MAX_ZIP_FILES: usize = 500;
@@ -62,6 +62,9 @@ pub async fn install_skill(store: &SkillStore, req: InstallRequest) -> AppResult
         );
     }
 
+    if let Ok(source) = crate::github::Source::parse(trimmed) {
+        return crate::github::install(store, source, &req).await;
+    }
     let remote = parse_remote_source(trimmed)?;
     let plan = remote.fetch_plan();
     let client = http_client()?;
@@ -913,7 +916,11 @@ fn replace_destination(staged: &Path, dest: &Path, existed: bool) -> AppResult<(
     }
 }
 
-fn build_result(store: &SkillStore, slug: &str, overwritten: bool) -> AppResult<InstallResult> {
+pub(crate) fn build_result(
+    store: &SkillStore,
+    slug: &str,
+    overwritten: bool,
+) -> AppResult<InstallResult> {
     let meta = store.get_skill(slug)?;
     Ok(InstallResult {
         slug: meta.slug,

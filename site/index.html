@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="fr" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f7f7f4">
+  <title>Skeel — Tous vos skills. Moins de tokens.</title>
+  <meta name="description" content="Réunissez vos skills IA sur Windows. Vos agents trouvent et lisent les instructions utiles à la demande grâce au serveur MCP de Skeel.">
+  <link rel="icon" href="./assets/skeel-icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script src="./locales.js" defer></script>
+  <script src="./skills.js" defer></script>
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main" data-i18n="skip">Aller au contenu</a>
+  <header class="wrap masthead">
+    <a class="brand" href="#top"><img src="./assets/skeel-wordmark-black.svg" alt="Skeel" width="122" height="28"></a>
+    <div class="language" hidden>
+      <button type="button" class="language-trigger" aria-expanded="false" aria-haspopup="menu" aria-controls="language-options">
+        <span class="sr" data-i18n="language">Langue</span>
+        <img src="./assets/flags/fr.svg" alt="" width="24" height="16">
+        <span id="current-language">Français</span>
+        <svg aria-hidden="true" viewBox="0 0 16 16"><path d="m3 6 5 5 5-5"/></svg>
+      </button>
+      <div id="language-options" role="menu" aria-label="Langue" data-label="language" hidden>
+        <button type="button" role="menuitemradio" aria-checked="true" lang="fr" data-lang="fr" tabindex="-1">
+          <img src="./assets/flags/fr.svg" alt="" width="24" height="16"><span>Français</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="en" data-lang="en" tabindex="-1">
+          <img src="./assets/flags/en.svg" alt="" width="24" height="16"><span>English</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="de" data-lang="de" tabindex="-1">
+          <img src="./assets/flags/de.svg" alt="" width="24" height="16"><span>Deutsch</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="zh-Hans" data-lang="zh-Hans" tabindex="-1">
+          <img src="./assets/flags/zh-Hans.svg" alt="" width="24" height="16"><span>简体中文</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="zh-Hant" data-lang="zh-Hant" tabindex="-1">
+          <img src="./assets/flags/zh-Hant.svg" alt="" width="24" height="16"><span>繁體中文</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="ja" data-lang="ja" tabindex="-1">
+          <img src="./assets/flags/ja.svg" alt="" width="24" height="16"><span>日本語</span>
+        </button>
+        <button type="button" role="menuitemradio" aria-checked="false" lang="ko" data-lang="ko" tabindex="-1">
+          <img src="./assets/flags/ko.svg" alt="" width="24" height="16"><span>한국어</span>
+        </button>
+      </div>
+    </div>
+    <button class="menu" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu" data-label="menu" hidden>
+      <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M1 7h22M1 17h22"/></svg>
+    </button>
+    <nav id="nav" aria-label="Navigation principale" data-label="navigation">
+      <a href="#demo" data-i18n="demo">Démo</a>
+      <a href="#compatibility" data-i18n="compatibility">Compatibilité</a>
+      <a href="#installation" data-i18n="setup">Installation</a>
+      <a class="github" href="https://github.com/azksama/Skeel">GitHub <svg class="external" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="wrap hero" aria-labelledby="headline">
+      <div class="lead">
+        <h1 id="headline"><span data-i18n="headline">Tous vos skills.</span> <span data-i18n="benefit">Moins de tokens.</span></h1>
+        <p data-i18n="intro">Charger 20 skills pour en choisir un ? Skeel fait la recherche sur votre PC. L’IA ne lit que le bon.</p>
+        <a class="comparison" href="#cost">
+          <span class="comparison-title">
+            <span data-i18n="sample">Estimation · 20 skills réels</span>
+            <strong><span id="savings">−94,8 % de tokens</span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v14m-7-7 7 7 7-7"/></svg></strong>
+          </span>
+          <span class="measure"><span data-i18n="loadAll">20 fichiers</span><i aria-hidden="true"></i><b id="total">50 106</b></span>
+          <span class="measure"><span data-i18n="withSkeel">Avec Skeel</span><i aria-hidden="true"></i><b id="used">2 607</b></span>
+          <span class="sr" data-i18n="seeCost">Voir le calcul</span>
+        </a>
+        <a class="cta" id="download" href="#obtenir">
+          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 0h9v9H0zM11 0h9v9h-9zM0 11h9v9H0zM11 11h9v9h-9z"/></svg>
+          <span data-i18n="download">Obtenir pour Windows</span>
+        </a>
+        <span class="sr" id="download-status" role="status"></span>
+      </div>
+      <figure class="files">
+        <a href="#demo" class="view-demo" aria-label="Voir la démo">
+          <!-- Géométrie du classeur Argos. Les feuillets partagent deux formes. -->
+          <svg class="library" viewBox="0 -44 543 542" aria-hidden="true" focusable="false">
+            <defs>
+              <radialGradient id="contact">
+                <stop stop-color="#13211d" stop-opacity=".28"/>
+                <stop offset="1" stop-color="#13211d" stop-opacity="0"/>
+              </radialGradient>
+              <linearGradient id="paper" x1="1" y1=".22" x2="0" y2=".76">
+                <stop stop-color="#c1c6c3"/>
+                <stop offset=".23" stop-color="#fbfcfa"/>
+                <stop offset=".78" stop-color="#e4e6e3"/>
+                <stop offset="1" stop-color="#9aa3a0"/>
+              </linearGradient>
+              <linearGradient id="fold" x1="0" x2="1" y1="0" y2="0">
+                <stop stop-color="#303d39" stop-opacity=".04"/>
+                <stop offset=".041" stop-color="#29322f" stop-opacity=".3"/>
+                <stop offset=".10" stop-color="#39443e" stop-opacity=".07"/>
+                <stop offset="1" stop-color="#13211d" stop-opacity=".11"/>
+              </linearGradient>
+              <linearGradient id="sheen" x1=".1" y1=".93" x2=".8" y2="0">
+                <stop stop-color="#fff" stop-opacity=".48"/>
+                <stop offset=".35" stop-color="#fff" stop-opacity=".08"/>
+                <stop offset=".6" stop-color="#fff" stop-opacity="0"/>
+                <stop offset="1" stop-color="#122821" stop-opacity=".22"/>
+              </linearGradient>
+              <linearGradient id="edge" x1=".9" y1=".08" x2=".1" y2=".94">
+                <stop stop-color="#59605d"/>
+                <stop offset=".38" stop-color="#262d2a"/>
+                <stop offset=".83" stop-color="#505652"/>
+                <stop offset="1" stop-color="#121313"/>
+              </linearGradient>
+              <linearGradient id="graphite" x1="1" y1=".27" x2="0" y2=".73">
+                <stop stop-color="#424846"/>
+                <stop offset=".34" stop-color="#292d2c"/>
+                <stop offset=".75" stop-color="#181a1b"/>
+                <stop offset="1" stop-color="#0e1010"/>
+              </linearGradient>
+              <path id="page" d="M0 150.62Q0 140.94 9.68 136.7L271.92 21.84Q281.6 17.6 281.6 27.28L281.6 184.8Q281.6 194.48 271.92 198.72L9.68 313.58Q0 317.82 0 308.14Z"/>
+              <path id="divider" d="M0 145.34Q0 137.42 7.92 133.95L73.04 105.43C80.08 102.35 80.96 116.92 89.76 113.07L271.04 33.67Q281.6 29.04 281.6 39.6L281.6 185.68Q281.6 194.48 272.8 198.33L8.8 313.97Q0 317.82 0 309.02Z"/>
+              <g id="sheet">
+                <use href="#page" x="2" y="1" fill="#9ca5a1"/>
+                <use href="#page" fill="url(#paper)"/>
+                <use href="#page" fill="url(#fold)" stroke="white" stroke-width="1.25"/>
+              </g>
+              <g id="tabbed">
+                <use href="#divider" x="2" y="1" fill="#6c7573"/>
+                <use href="#divider" fill="url(#paper)"/>
+                <use href="#divider" fill="url(#fold)" stroke="white" stroke-width="1.25"/>
+                <path d="M9.68 145.5Q9.68 143.74 11.44 142.97L37.84 131.41Q39.6 130.64 39.6 132.4L39.6 132.4Q39.6 134.16 37.84 134.93L11.44 146.49Q9.68 147.26 9.68 145.5Z" fill="#7f8784"/>
+              </g>
+              <path id="digit-0" d="M1 7Q1 1 7 1H14Q20 1 20 7V32Q20 38 14 38H7Q1 38 1 32Z"/>
+              <path id="digit-1" d="M2 9L11 1V38M3 38H20"/>
+              <path id="digit-2" d="M1 9Q1 1 10 1H12Q20 1 20 10Q20 16 15 21L1 36V38H20"/>
+              <path id="digit-3" d="M1 1H20L8 16H11Q20 16 20 27Q20 38 10 38Q1 38 1 31"/>
+              <path id="digit-4" d="M16 38V1L0 26H22"/>
+              <path id="digit-5" d="M20 1H3L1 17H10Q20 17 20 27Q20 38 10 38Q1 38 1 31"/>
+              <path id="digit-6" d="M19 5Q15 1 11 1Q1 1 1 20V28Q1 38 11 38Q20 38 20 28Q20 18 11 18Q5 18 1 22"/>
+              <path id="digit-7" d="M1 1H20L5 38"/>
+              <path id="digit-8" d="M1 10Q1 1 10 1Q20 1 20 10Q20 19 10 19Q1 19 1 10M1 29Q1 19 10 19Q20 19 20 29Q20 38 10 38Q1 38 1 29"/>
+              <path id="digit-9" d="M2 34Q7 38 11 38Q20 38 20 19V10Q20 1 11 1Q1 1 1 11Q1 21 11 21Q16 21 20 17"/>
+              <path id="insert" d="M0 138.3Q0 125.1 13.2 119.32L268.4 7.54Q281.6 1.76 281.6 14.96L281.6 259.6Q281.6 272.8 268.4 278.58L13.2 390.36Q0 396.14 0 382.94Z"/>
+              <clipPath id="pocket"><path d="M-1-40H290V275L-1 402Z"/></clipPath>
+              <path id="board" d="M0 171.74Q0 159.42 12.32 154.02L269.28 41.48Q281.6 36.08 281.6 48.4L281.6 182.16Q281.6 194.48 269.28 199.88L12.32 312.42Q0 317.82 0 305.5Z"/>
+              <path id="emblem" d="M111.96 211.59L127.57 167.26L148.34 148.13L148.34 161.71L136.08 172.85ZM112.17 211.8L136.08 178.53L162.02 156.02L161.62 170.69C141.55 185.96 122.5 200.79 112.17 211.8ZM111.76 212.59C123.11 202.65 152.9 182.91 170.33 171.73L164.46 189.51Z"/>
+            </defs>
+            <ellipse cx="268" cy="410" rx="263" ry="87" fill="url(#contact)"/>
+            <g transform="translate(31.68 43.86)">
+              <path d="M3.52 138.1Q3.52 126.66 14.96 121.65L273.68 8.33Q285.12 3.32 285.12 14.76L285.12 184.6Q285.12 196.04 273.68 201.05L14.96 314.37Q3.52 319.38 3.52 307.94Z" fill="#0b0b0c"/>
+              <path d="M0 136.54Q0 125.1 11.44 120.09L270.16 6.77Q281.6 1.76 281.6 13.2L281.6 183.04Q281.6 194.48 270.16 199.49L11.44 312.81Q0 317.82 0 306.38Z" fill="url(#graphite)" stroke="#fefefe"/>
+            </g>
+            <g id="leaves">
+              <g id="resting-pages">
+                <use href="#sheet" x="41.26" y="48.35"/>
+                <use href="#sheet" x="50.84" y="52.84"/>
+                <use href="#sheet" x="60.42" y="57.33"/>
+                <use href="#tabbed" x="70.00" y="61.82"/>
+                <use href="#sheet" x="79.58" y="66.31"/>
+                <use href="#sheet" x="89.16" y="70.80"/>
+                <use href="#sheet" x="98.74" y="75.29"/>
+                <use href="#tabbed" x="108.32" y="79.78"/>
+                <use href="#sheet" x="117.90" y="84.27"/>
+                <use href="#sheet" x="127.48" y="88.76"/>
+                <use href="#sheet" x="137.06" y="93.25"/>
+                <use href="#tabbed" x="146.64" y="97.74"/>
+                <use href="#sheet" x="156.22" y="102.23"/>
+                <use href="#sheet" x="165.80" y="106.72"/>
+                <use href="#sheet" x="175.38" y="111.21"/>
+                <use href="#tabbed" x="184.96" y="115.70"/>
+                <use href="#sheet" x="194.54" y="120.19"/>
+                <use href="#sheet" x="204.12" y="124.68"/>
+                <use href="#sheet" x="213.70" y="129.17"/>
+              </g>
+              <g class="leaf is-current" transform="translate(223.28 46.66)" clip-path="url(#pocket)">
+                <use class="rest" href="#sheet" y="87"/>
+                <g class="card">
+                  <use href="#insert" x="3.1" y="2.7" fill="#162927"/>
+                  <use href="#insert" fill="currentColor"/>
+                  <use href="#insert" fill="url(#sheen)" stroke="#fff" stroke-opacity=".65"/>
+                  <g transform="matrix(.88 -.38544 0 .88 0 125.1)">
+                    <g stroke="#112e29" stroke-linecap="round" stroke-linejoin="round" fill="none">
+                      <path class="symbol" stroke-width="6" d="M47 37 26 55 47 73M74 37 95 55 74 73M67 25 54 85"/>
+                      <path d="M125 35H211M125 53H189M125 71H219" stroke-opacity=".65" stroke-width="5"/>
+                      <path d="M23 104H296" opacity=".58"/>
+                      <path d="M24 128H104" stroke-width="16" stroke-dasharray="2 2 3 2 1 3" stroke-linecap="butt"/>
+                    </g>
+                    <g stroke="#112e29" stroke-width="5.6" stroke-linejoin="round" fill="none">
+                      <use class="tens" href="#digit-0" x="235" y="35"/>
+                      <use class="units" href="#digit-1" x="268" y="35"/>
+                    </g>
+                  </g>
+                </g>
+              </g>
+            </g>
+            <g transform="translate(232.89 138.11)">
+              <use href="#board" fill="url(#edge)" x="4.4" y="3.9"/>
+              <use href="#board" fill="url(#edge)" x="2" y="1.75"/>
+              <use href="#board" fill="url(#graphite)" stroke="#ffffff" stroke-opacity=".67"/>
+              <path d="M1.5 171.09Q1.5 160.09 12.5 155.27L269.1 42.87Q280.1 38.06 280.1 49.06L280.1 182.64Q280.1 193.64 269.1 198.46L12.5 310.85Q1.5 315.67 1.5 304.67Z" stroke="white" stroke-width=".6" opacity=".26" fill="none"/>
+              <use href="#emblem" fill="#050808" x="1" y="-.9"/>
+              <use href="#emblem" fill="#f3f5f4"/>
+              <g id="spine" transform="matrix(1 -.438 0 1 20 298)">
+                <path d="M0 0H128" stroke="#818983" stroke-dasharray="2 4.4" stroke-width="4"/>
+                <path id="marker" d="M1 2V-8" stroke="#80eec1" stroke-width="3.5"/>
+              </g>
+            </g>
+          </svg>
+        </a>
+        <figcaption class="picker">
+          <button type="button" data-step="-1" aria-label="Fiche précédente" data-label="previous" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+          <div class="page-select">
+            <span id="position">01 / 20</span>
+            <strong><span id="slug">Frontend Design</span><svg aria-hidden="true" viewBox="0 0 16 16" hidden><path d="m3 6 5 5 5-5"/></svg></strong>
+            <select id="skill-select" aria-label="Aller à un skill" data-label="chooseSkill" hidden></select>
+          </div>
+          <button type="button" data-step="1" aria-label="Fiche suivante" data-label="next" hidden><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+          <span class="sr" id="announcement" role="status" aria-atomic="true"></span>
+        </figcaption>
+      </figure>
+    </section>
+
+    <section id="compatibility" class="wrap compatibility" aria-labelledby="supported">
+      <h2 class="sr" id="supported" data-i18n="supported">Clients MCP compatibles</h2>
+      <div class="marks" aria-hidden="true">
+        <span><img src="./assets/claude.svg" alt="" width="29" height="29">Claude Code</span>
+        <span><img src="./assets/codex.svg" alt="" width="29" height="29">Codex</span>
+        <span><img src="./assets/cursor.svg" alt="" width="29" height="29">Cursor</span>
+        <span><img src="./assets/gemini.svg" alt="" width="29" height="29">Gemini CLI</span>
+        <span><img src="./assets/githubcopilot.svg" alt="" width="29" height="29">GitHub Copilot</span>
+      </div>
+      <details id="clients">
+        <summary><span data-i18n="clients">21 clients MCP</span><i class="toggle" aria-hidden="true"></i></summary>
+        <ul>
+          <li>Claude Code</li>
+          <li>T3 Code</li>
+          <li>Claude Desktop</li>
+          <li>Google Antigravity</li>
+          <li>OpenCode</li>
+          <li>OpenAI Codex</li>
+          <li>Cursor</li>
+          <li>Windsurf</li>
+          <li>VS Code / Copilot</li>
+          <li>Zed</li>
+          <li>Gemini CLI</li>
+          <li>GitHub Copilot CLI</li>
+          <li>Cline (VS Code)</li>
+          <li>Roo Code (VS Code)</li>
+          <li>Kilo Code (VS Code)</li>
+          <li>Kiro</li>
+          <li>Trae</li>
+          <li>Amp</li>
+          <li>Continue</li>
+          <li>Factory Droid</li>
+          <li>Amazon Q CLI</li>
+        </ul>
+      </details>
+    </section>
+
+    <section id="demo" aria-labelledby="task">
+      <div class="wrap split">
+        <div>
+          <p class="eyebrow" data-i18n="interactive">Démo interactive</p>
+          <h2 id="task"><span data-i18n="taskFirst">Que doit faire</span> <span data-i18n="taskSecond">votre agent ?</span></h2>
+          <fieldset class="choices" hidden>
+            <legend class="sr" data-i18n="chooseTask">Choisir une tâche</legend>
+            <template id="task-option">
+              <label>
+                <input class="sr" type="radio" name="example">
+                <span class="index" aria-hidden="true"></span>
+                <span class="task-label"></span>
+                <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg>
+              </label>
+            </template>
+          </fieldset>
+          <div class="task-pages" hidden>
+            <button type="button" data-batch="-1" aria-label="Tâches précédentes" data-label="prevTasks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+            <span id="range">01 – 05 / 20</span>
+            <button type="button" data-batch="1" aria-label="Tâches suivantes" data-label="nextTasks"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8"/></svg></button>
+          </div>
+        </div>
+        <article class="trace" aria-labelledby="file-name">
+          <div class="trace-head">
+            <svg aria-hidden="true" viewBox="0 0 64 53"><path d="M 0.22145 51.9308 L 17.27336 10.96194 L 39.97232 0 L 39.97232 14.83737 L 26.57439 21.14879 Z M 0.44291 52.26298 L 26.57439 27.34948 L 54.92042 15.16955 L 54.47751 31.00346 C 32.55363 38.08997 11.73702 45.17647 0.44291 52.26298 Z M 0 52.92734 C 12.40138 47.50173 44.95502 40.19377 64 36.31834 L 57.57785 52.92734 Z"/></svg>
+            <h3 id="file-name">Frontend Design</h3>
+            <a id="source" href="https://github.com/anthropics/skills/blob/719bc4d770751e89b8937629f83a2f87bcdef070/skills/frontend-design/SKILL.md">SKILL.md <svg class="external" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
+          </div>
+          <div class="trace-body">
+            <div class="summary-metrics">
+              <p><span data-i18n="allFiles">Charger les 20 fichiers</span><b id="full-cost">50 106</b></p>
+              <div id="segments" aria-hidden="true"></div>
+              <p><span data-i18n="withSkeel">Avec Skeel</span><b id="read-cost">2 607</b></p>
+              <div class="cost-bar" aria-hidden="true"></div>
+            </div>
+            <ol>
+              <li><code id="search">search("frontend design")</code><span id="match">5 résultats · 266 tokens</span></li>
+              <li><code id="read">read("frontend-design")</code><span id="file-cost">1 fichier · 2 341 tokens</span></li>
+            </ol>
+          </div>
+          <details class="estimation" id="cost">
+            <summary><strong id="estimate">≈ 47 499 tokens économisés</strong><i class="toggle" aria-hidden="true"></i></summary>
+            <div class="calculation">
+              <p id="baseline" data-i18n="baseline">Si vous chargez les 20 fichiers SKILL.md pour trouver le bon, l’IA reçoit toutes leurs instructions. Ici, Skeel renvoie les résultats de la recherche, puis le seul fichier retenu. Le gain varie si votre agent filtre déjà les skills.</p>
+              <p class="math" id="formula">266 + 2 341 = 2 607 tokens</p>
+              <p class="math" id="difference">50 106 − 2 607 = 47 499 tokens</p>
+              <p data-i18n="estimateNote">Mesure locale sur 20 fichiers publics. Skeel divise le nombre de caractères de chaque fichier ou réponse par quatre et arrondit au supérieur. Les requêtes, les définitions des outils et les fichiers annexes sont exclus. Le décompte facturé dépend du modèle.</p>
+              <details id="sources" hidden>
+                <summary><span data-i18n="sources">Voir les 20 fichiers sources</span><i class="toggle" aria-hidden="true"></i></summary>
+                <ol></ol>
+              </details>
+            </div>
+          </details>
+        </article>
+      </div>
+    </section>
+
+    <section id="installation" class="wrap split" aria-labelledby="setup">
+      <div>
+        <p class="eyebrow" data-i18n="setup">Installation</p>
+        <h2 id="setup" data-i18n="getStarted">Pour commencer.</h2>
+        <p class="intro" data-i18n="setupIntro">Installez Skeel sur Windows, puis choisissez vos outils et vos skills.</p>
+        <a class="guide" href="https://github.com/azksama/Skeel#installation"><span data-i18n="guide">Guide d’installation</span><svg class="external" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
+        <div id="obtenir" tabindex="-1">
+          <h3 data-i18n="fromSource">Installation depuis les sources</h3>
+          <p data-i18n="requirements">Si l’installeur Windows est indisponible, récupérez les sources sur GitHub. Installez Node.js, Rust et les prérequis Tauri. Dans le dossier du projet, lancez ces commandes.</p>
+          <pre>npm install
+npm run pack:velopack</pre>
+          <a href="https://github.com/azksama/Skeel" data-i18n="repository">Voir le dépôt sur GitHub</a>
+        </div>
+      </div>
+      <div class="steps">
+        <details open>
+          <summary><span class="index" aria-hidden="true">01</span><span data-i18n="connect">Connecter ses outils</span><i class="toggle" aria-hidden="true"></i></summary>
+          <div class="answer">
+              <p data-i18n="connectInfo">Sélectionnez vos clients MCP. Dans les outils compatibles, un court skill en anglais indique à l’agent où trouver vos instructions via Skeel.</p>
+          </div>
+        </details>
+        <details>
+          <summary><span class="index" aria-hidden="true">02</span><span data-i18n="importSkills">Importer ses skills</span><i class="toggle" aria-hidden="true"></i></summary>
+          <div class="answer">
+              <p data-i18n="importInfo">Vérifiez les dossiers détectés et choisissez les skills à copier. Les originaux restent en place par défaut. Vous pouvez repérer les autres copies et chercher un skill grâce aux tags suggérés sur votre PC.</p>
+          </div>
+        </details>
+        <details id="extensions">
+          <summary><span class="index" aria-hidden="true">03</span><span data-i18n="githubImport">Ajouter depuis GitHub</span><i class="toggle" aria-hidden="true"></i></summary>
+          <div class="answer">
+              <p data-i18n="githubInfo">Choisissez un skill dans le catalogue ou collez son URL GitHub. Les extensions Chrome et Firefox ajoutent un bouton sur GitHub. Vérifiez la source et confirmez l’ajout dans Skeel.</p>
+              <a class="extension-guide" href="https://github.com/azksama/Skeel#extensions-chrome-et-firefox" data-i18n="installExtension">Installer une extension</a>
+              <p class="packages" hidden><span data-i18n="loadLocally">À charger localement</span>
+                <a data-asset="Skeel-Chrome.zip" hidden>Chrome (.zip)</a>
+                <a data-asset="Skeel-Firefox.zip" hidden>Firefox (.zip)</a>
+              </p>
+          </div>
+        </details>
+        <details>
+          <summary><span class="index" aria-hidden="true">04</span><span data-i18n="updates">Gérer les mises à jour</span><i class="toggle" aria-hidden="true"></i></summary>
+          <div class="answer">
+              <p data-i18n="updateInfo">Skeel peut vérifier les versions des skills liés à GitHub. Pour l’application, choisissez le canal stable ou bêta. Skeel vous demande votre accord avant d’installer sa mise à jour.</p>
+          </div>
+        </details>
+        <details id="mcp-tools">
+          <summary><span class="index" aria-hidden="true">05</span><span data-i18n="tools">Explorer les 5 outils MCP</span><i class="toggle" aria-hidden="true"></i></summary>
+          <div class="answer">
+              <dl>
+                <dt>search</dt><dd data-i18n="search">Trouver les skills pertinents.</dd>
+                <dt>read</dt><dd data-i18n="read">Lire un fichier du skill.</dd>
+                <dt>execute</dt><dd data-i18n="execute">Combiner des opérations en JavaScript.</dd>
+                <dt>install</dt><dd data-i18n="install">Ajouter un skill à la bibliothèque.</dd>
+                <dt>uninstall</dt><dd data-i18n="remove">Retirer un skill pour tous les clients.</dd>
+              </dl>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap">
+      <div class="footer-main">
+        <div class="footer-intro">
+          <img src="./assets/skeel-wordmark-white.svg" width="105" height="24" alt="Skeel">
+          <p data-i18n="tagline">Une bibliothèque locale de&nbsp;skills pour tous vos agents IA.</p>
+        </div>
+        <nav class="footer-nav" aria-label="Pied de page" data-label="footer">
+          <div>
+            <h2 class="eyebrow" data-i18n="product">Produit</h2>
+            <ul>
+              <li><a href="#demo" data-i18n="interactive">Démo interactive</a></li>
+              <li><a href="#compatibility" data-i18n="compatibility">Compatibilité</a></li>
+              <li><a href="#installation" data-i18n="setup">Installation</a></li>
+            </ul>
+          </div>
+          <div>
+            <h2 class="eyebrow" data-i18n="resources">Ressources</h2>
+            <ul>
+              <li><a href="#cost" data-i18n="estimate">Calcul des tokens</a></li>
+              <li><a href="#extensions" data-i18n="extensions">Extensions web</a></li>
+              <li><a href="#mcp-tools" data-i18n="fiveTools">Les 5 outils MCP</a></li>
+            </ul>
+          </div>
+        </nav>
+      </div>
+      <div class="footer-base">
+        <small>© 2026 Skeel</small>
+        <a href="https://github.com/azksama/Skeel">
+          <svg class="github-mark" aria-hidden="true" viewBox="0 0 24 24"><path fill-rule="evenodd" d="M12 0c6.63 0 12 5.276 12 11.79-.001 5.067-3.29 9.567-8.175 11.187-.6.118-.825-.25-.825-.56 0-.398.015-1.665.015-3.242 0-1.105-.375-1.813-.81-2.181 2.67-.295 5.475-1.297 5.475-5.822 0-1.297-.465-2.344-1.23-3.169.12-.295.54-1.503-.12-3.125 0 0-1.005-.324-3.3 1.209a11.32 11.32 0 00-3-.398c-1.02 0-2.04.133-3 .398-2.295-1.518-3.3-1.209-3.3-1.209-.66 1.622-.24 2.83-.12 3.125-.765.825-1.23 1.887-1.23 3.169 0 4.51 2.79 5.527 5.46 5.822-.345.294-.66.81-.765 1.577-.69.31-2.415.81-3.495-.973-.225-.354-.9-1.223-1.845-1.209-1.005.015-.405.56.015.781.51.28 1.095 1.327 1.23 1.666.24.663 1.02 1.93 4.035 1.385 0 .988.015 1.916.015 2.196 0 .31-.225.664-.825.56C3.303 21.374-.003 16.867 0 11.791 0 5.276 5.37 0 12 0z"/></svg>
+          GitHub
+          <svg class="external" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg>
+        </a>
+        <a class="back-top" href="#top">
+          <span data-i18n="backTop">Haut de page</span>
+          <svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 22V2m-9 9 9-9 9 9"/></svg>
+        </a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

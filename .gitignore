@@ -1,6 +1,9 @@
 node_modules/
 dist/
 dist-velopack/
+dist-extensions/
+test-results/
+playwright-report/
 .tools/
 src-tauri/target/
 *.bak

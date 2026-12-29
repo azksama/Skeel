@@ -3,6 +3,8 @@ import { Terminal } from "lucide-react";
 import { CopyButton } from "./ui";
 
 // Conserver les balises, les liens et les images du fichier en texte inerte.
+import { useI18n } from "../lib/i18n";
+
 function inline(text: string) {
   return text.split(/(`[^`\n]+`|\*\*[^*\n]+\*\*)/g).map((part, i) => {
     if (i % 2 === 0) return part;
@@ -12,13 +14,14 @@ function inline(text: string) {
 }
 
 export default function Markdown({ source, fallbackTitle }: { source: string; fallbackTitle: string }) {
+  const { t }=useI18n();
   const lines = source.replace(/^\uFEFF/, "").split(/\r?\n/);
   const blocks: ReactNode[] = [];
   if (lines[0] === "---") {
     const end = lines.indexOf("---", 1);
     if (end > 0) {
       const meta = lines.splice(0, end + 1);
-      blocks.push(<details key="meta"><summary>Front matter</summary><pre>{meta.join("\n")}</pre></details>);
+      blocks.push(<details key="meta"><summary>{t("Métadonnées","Front matter")}</summary><pre>{meta.join("\n")}</pre></details>);
     }
   }
   if (!lines.find((l) => l.trim())?.startsWith("# ")) blocks.unshift(<h1 key="title">{fallbackTitle}</h1>);

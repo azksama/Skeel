@@ -8,6 +8,8 @@ import { displayPath, editorName, useWorkspace } from "../lib/workspace";
 import type { HarnessStatus, McpInstallResult } from "../types";
 import { Choices, CopyButton, SearchBox, Transport } from "./ui";
 
+import EditorIcon from "./EditorIcon";
+
 type Filter = "detected" | "others";
 type Instruction = "prompt" | "t3Prompt" | "manual";
 
@@ -70,7 +72,7 @@ export default function McpInstallView() {
         <Choices<Instruction> variant="tabs" label={t("Instructions", "Instructions")} value={instruction}
           options={[["prompt", t("Prompt complet", "Full prompt")], ["t3Prompt", "T3 Code"], ["manual", "JSON / CLI"]]}
           onChange={setInstruction} />
-        <pre className="instructions" key={instruction + transport}>{text}</pre>
+        <pre className="instructions" tabIndex={0} key={instruction + transport}>{text}</pre>
         {instruction === "manual" ? (
           <div className="actions">
             <CopyButton value={instructions.json} label={t("Copier JSON", "Copy JSON")} />
@@ -92,11 +94,11 @@ export default function McpInstallView() {
           <small>{connected}/{detected.length} {t("connectés", "connected")}</small>
         </div>
         {results.length > 0 && <details className="report" open={results.some((r) => !r.installed)}>
-          <summary>{results.length === 1 ? results[0].message
+          <summary>{results.length === 1 ? errorMessage(results[0].message)
             : t("Configurations installées", "Installed configurations") + ` · ${results.filter((r) => r.installed).length}/${results.length}`}</summary>
           {results.map((r) => (
             <div key={r.harnessId}>
-              <strong>{r.harnessName}</strong> · {r.message}
+              <strong>{r.harnessName}</strong> · {errorMessage(r.message)}
               <code>{r.backupPath ?? r.configPath}</code>
             </div>
           ))}
@@ -108,6 +110,7 @@ export default function McpInstallView() {
             <section className="editor-item" key={h.id}>
               <div className="editor-row">
                 <span className={h.mcpInstalled ? "dot active" : "dot"} />
+                <EditorIcon id={h.id} />
                 <strong className="ellipsis" title={h.name}>{editorName(h)}</strong>
                 <code className="ellipsis" title={h.mcpConfigPath}>{displayPath(h.mcpConfigPath)}</code>
                 <span className="tag" title={formatMcpFormat(h.mcpConfigFormat)}>{formatTag(h)}</span>

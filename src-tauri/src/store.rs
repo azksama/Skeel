@@ -732,6 +732,7 @@ impl SkillStore {
         let raw = std::fs::read(&markdown_path)?;
         let text = String::from_utf8_lossy(&raw);
         let parsed = parse_frontmatter(text.as_ref());
+        let inferred_tags = crate::tagger::classify(slug, &parsed, &raw);
 
         let name = parsed
             .name
@@ -742,7 +743,8 @@ impl SkillStore {
             .description
             .map(|d| d.trim().to_string())
             .unwrap_or_default();
-        let tags = parsed.tags;
+        let mut tags = parsed.tags;
+        tags.extend(inferred_tags.iter().cloned());
 
         let files = Self::files_in_dir(&dir);
         let scripts = files
@@ -763,6 +765,7 @@ impl SkillStore {
             name,
             description,
             tags,
+            inferred_tags,
             path: self.root.join(slug).to_string_lossy().into_owned(),
             files,
             scripts,

@@ -1,7 +1,9 @@
 import { createContext, useContext } from "react";
 import type { AppSettings, HarnessStatus, ServerStatus, SkillMeta } from "../types";
 
-export type View = "skills" | "import" | "editors" | "playground" | "activity";
+import type { useMaintenance } from "./maintenance";
+
+export type View = "home" | "skills" | "catalog" | "updates" | "copies" | "import" | "editors" | "playground" | "activity";
 
 export interface Workspace {
   settings: AppSettings;
@@ -13,6 +15,8 @@ export interface Workspace {
   selectSkill: (slug: string | null) => void;
   navigate: (view: View) => void;
   showSettings: () => void;
+  maintenance: ReturnType<typeof useMaintenance>;
+  libraryReady: boolean;
   refresh: () => Promise<void>;
   refreshStatus: () => Promise<void>;
   save: (patch: Partial<AppSettings>) => Promise<void>;
@@ -49,5 +53,5 @@ export function skillFiles(skill: SkillMeta) {
 }
 
 export function displayPath(path: string) {
-  return path.replace(/\\/g, "/").replace(/^(?:[A-Za-z]:\/Users|\/Users|\/home)\/[^/]+(?=\/)/i, "~");
+  return path.replace(/\\/g, "/").replace(/^\/\/\?\//, "").replace(/^(?:[A-Za-z]:\/Users|\/Users|\/home)\/[^/]+(?=\/)/i, "~");
 }

@@ -16,6 +16,8 @@ pub struct SkillMeta {
     pub name: String,
     pub description: String,
     pub tags: Vec<String>,
+    #[serde(default)]
+    pub inferred_tags: Vec<String>,
     pub path: String,
     pub files: Vec<String>,
     pub scripts: Vec<String>,
@@ -105,6 +107,8 @@ pub struct DiscoveredSkill {
     pub harness_name: String,
     pub is_directory: bool,
     pub already_in_store: bool,
+    pub copy_state: Option<String>,
+    pub stored_slug: Option<String>,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -117,6 +121,7 @@ pub struct HarnessStatus {
     pub mcp_config_path: String,
     pub mcp_config_format: String,
     pub mcp_installed: bool,
+    pub guide_status: String,
     pub mcp_transport: Option<McpTransport>,
     pub discovered_skills: Vec<DiscoveredSkill>,
 }
@@ -198,8 +203,17 @@ pub struct AppSettings {
     pub onboarding_completed: bool,
     #[serde(default)]
     pub delete_sources_on_import: bool,
+    #[serde(default)]
+    pub update_channel: crate::updater::Channel,
+    #[serde(default = "enabled")]
+    pub check_app_updates: bool,
+    #[serde(default = "enabled")]
+    pub check_skill_updates: bool,
 }
 
+fn enabled() -> bool {
+    true
+}
 fn default_language() -> String {
     "fr".into()
 }
@@ -213,6 +227,9 @@ impl Default for AppSettings {
             language: default_language(),
             onboarding_completed: false,
             delete_sources_on_import: false,
+            update_channel: Default::default(),
+            check_app_updates: true,
+            check_skill_updates: true,
         }
     }
 }

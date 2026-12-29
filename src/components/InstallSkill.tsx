@@ -80,7 +80,7 @@ export default function InstallSkill({ onClose, onInstalled }: {
         <p>{t("Choisissez un dossier, un fichier Markdown (.md) ou une archive ZIP. Vous pouvez aussi coller une URL.",
           "Choose a folder, a Markdown file (.md), a ZIP archive or paste a URL.")}</p>
         <InstallFields value={request} onChange={setRequest} disabled={busy} />
-        <p>Destination · <code title={status.storePath}>{displayPath(status.storePath)}</code></p>
+        <p>{t("Destination","Destination")} · <code title={status.storePath}>{displayPath(status.storePath)}</code></p>
         {error && <p role="alert">{error}</p>}
         <footer className="row">
           <button type="button" className="text-button" disabled={busy} onClick={onClose}>{t("Annuler", "Cancel")}</button>

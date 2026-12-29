@@ -1,0 +1,60 @@
+android	Build native Android Kotlin Jetpack Compose screens for phones tablets wear OS and Android Studio Gradle APK adb emulator.
+android	Développer une application mobile Android avec Kotlin, CameraX, Material Compose, SDK, Play Store et Jetpack.
+ios	Create native iOS iPhone and iPad experiences in Swift with SwiftUI UIKit Xcode and Apple frameworks.
+ios	Construire une application iOS pour iPhone dans Xcode, composer des vues SwiftUI avec Swift et UIKit.
+mobile	Responsive native mobile application for foldable devices, Android iOS tablet phone touch gestures layout app.
+mobile	Adapter une interface mobile tactile aux écrans de téléphone, de tablette et aux gestes de navigation.
+design	Design accessible visual interfaces, typography, color palettes, layouts, components, UI UX, figma, mockups and wireframes.
+design	Concevoir une interface graphique, une maquette, des composants, la mise en page, les couleurs et la typographie.
+animation	Motion design choreograph gestures animations spring easing transitions timing keyframes interactive smooth microinteractions.
+animation	Animer les gestes et transitions, régler la durée et les courbes des animations, mouvements et rebonds.
+web	Build responsive websites, frontend HTML CSS pages, javascript layouts, browser and web user interfaces.
+web	Créer un site web avec des pages HTML, du style CSS, des composants frontend et du JavaScript.
+react	React components hooks JSX react native typescript state rendering ReactDOM next Nextjs React server hydration.
+react	Développer des composants React avec Next et TypeScript, gérer le rendu, les hooks et le state.
+accessibility	Audit accessibility keyboard focus order screen readers semantic contrast WCAG accessible aria a11y.
+accessibility	Vérifier accessibilité clavier, contraste, lecteurs écran, conformité WCAG, navigation au clavier et attributs ARIA.
+github	Pull requests GitHub Actions branches merge git commits repository PR review workflows issues CI.
+github	Relire une pull request, résoudre les conflits Git, automatiser GitHub Actions et vérifier les dépôts.
+devops	Deploy cloud services with Docker containers kubernetes CI pipeline server hosting cloudflare deployment release.
+devops	Déployer des conteneurs Docker, automatiser la livraison continue CI CD, les serveurs et le cloud.
+security	Security authentication permissions secrets secure authorization vulnerabilities audit oauth privacy data protection.
+security	Audit de sécurité, protection des données, permissions, autorisations, authentification, secrets et confidentialité.
+tests	Test driven development testing regression unit integration e2e validation tests pytest playwright coverage.
+tests	Tester les parcours avec Playwright, écrire des tests unitaires et des assertions de non régression.
+debug	Debugging root cause trace stack error logs debug failed errors bug reproduce failure troubleshooting fix.
+debug	Corriger un bug, reproduire une panne, diagnostiquer les erreurs avec les journaux et la trace.
+performance	Optimize performance benchmark metrics FPS memory profiling profiler traces perfetto latency rendering bottlenecks.
+performance	Mesurer la latence et la performance, analyser la mémoire, les traces et les temps de chargement.
+data	Analyze datasets with pandas visualization metrics analytics dashboard chart statistics spreadsheet reports data.
+data	Analyse statistique de données, tableaux de bord, graphiques et indicateurs dans un tableur Excel.
+sql	Write SQL queries joins schema database postgres sqlite indexes query tables migrations transactions.
+sql	Écrire des requêtes SQL, joindre les tables, migrer la base de données PostgreSQL et créer des index.
+python	Python scripts jupyter notebooks packages pip virtual environments numpy pandas python programming.
+python	Écrire du code Python, créer des notebooks Jupyter et installer des bibliothèques pip.
+rust	Rust cargo crates tauri tokio structs serialization borrowing lifetimes rustfmt ownership.
+rust	Compiler une application Rust Tauri avec cargo, gérer les crates et les emprunts.
+api	Design API REST GraphQL routes backend http requests endpoints json openapi server webhook.
+api	Développer une API HTTP, décrire les routes REST et les réponses JSON avec OpenAPI.
+mcp	Implement model context protocol MCP server transport stdio tools clients MCP resources.
+mcp	Configurer les serveurs MCP et les outils du protocole MCP en transport stdio.
+ai	Train machine learning models neural inference models LLM agents prompts embeddings generative AI chatbot.
+ai	Modèles intelligence artificielle IA, agents LLM, entraînement, inférence et assistants conversationnels.
+docs	Write documentation README markdown guides examples tutorials technical documents collaborative writing.
+docs	Rédiger une documentation, un guide technique, des documents Word et un tutoriel Markdown.
+pdf	Extract PDF text merge PDFs fill PDF forms split pages OCR scan.
+pdf	Assembler des fichiers PDF, extraire le texte et remplir un formulaire PDF.
+office	PowerPoint slides presentations Microsoft Word Excel spreadsheet DOCX XLSX PPTX workbook formulas.
+office	Créer des présentations PowerPoint, des diapositives, des classeurs Excel et des documents Word.
+games	Develop games player gameplay combat levels mechanics game balancing Unity Unreal game design.
+games	Concevoir un jeu vidéo, les niveaux, équilibrer la progression et les mécaniques de gameplay dans Unity.
+3d	Render 3D meshes game assets materials ThreeJS Blender shaders models lighting rig textures WebGL.
+3d	Modéliser en 3D, créer des textures, des maillages, des personnages et un éclairage dans Blender.
+audio	Audio sounds music SFX sound effects recording voice mixing ambient soundtrack.
+audio	Mixer les sons, la musique, les bruitages et les effets sonores audio.
+video	Edit video clips ffmpeg frame timeline subtitles footage transitions export rendering.
+video	Montage vidéo, clips, sous titres, séquences et encodage FFmpeg.
+images	Image processing graphics photos illustration art drawing vector canvas SVG images PNG icons.
+images	Créer des illustrations, dessiner des icônes SVG et retoucher des images ou des photos.
+product	Product planning specifications roadmap project management requirements strategy market research prioritization.
+product	Planifier un projet, rédiger des spécifications produit, prioriser les besoins et les objectifs.

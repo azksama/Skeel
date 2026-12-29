@@ -5,6 +5,7 @@ export interface SkillMeta {
   name: string;
   description: string;
   tags: string[];
+  inferredTags?: string[];
   path: string;
   files: string[];
   scripts: string[];
@@ -74,6 +75,8 @@ export interface DiscoveredSkill {
   harnessName: string;
   isDirectory: boolean;
   alreadyInStore: boolean;
+  storedSlug?: string | null;
+  copyState?: "identical" | "changed" | "nameOnly" | null;
 }
 
 export interface HarnessStatus {
@@ -84,6 +87,7 @@ export interface HarnessStatus {
   mcpConfigPath: string;
   mcpConfigFormat: string;
   mcpInstalled: boolean;
+  guideStatus?: "installed" | "conflict" | "missing" | "mcp";
   mcpTransport: McpTransport | null;
   discoveredSkills: DiscoveredSkill[];
 }
@@ -137,9 +141,34 @@ export interface AppSettings {
   port: number;
   preferredTransport: McpTransport;
   customScanDirs: string[];
-  language: "fr" | "en";
+  language: "fr" | "en" | "de" | "zh-Hans" | "zh-Hant" | "ja" | "ko";
   onboardingCompleted: boolean;
   deleteSourcesOnImport: boolean;
+  updateChannel: "stable" | "beta";
+  checkAppUpdates: boolean;
+  checkSkillUpdates: boolean;
+}
+
+export interface RepoSource { repo: string; branch: string; path: string }
+export interface SkillVersion {
+  slug: string;
+  source: RepoSource | null;
+  kind: "verified" | "tracked" | "github" | "catalog" | "partial" | "metadata" | "git" | "unknown";
+  state: "current" | "updated" | "modified" | "removed" | "unchecked" | "unlinked" | "update" | "candidate" | "error";
+  revision: string | null;
+  latest: string | null;
+  digest: string;
+  automatic: boolean;
+  backup: string | null;
+  message: string | null;
+}
+
+export interface UpdateStatus {
+  current: string;
+  latest: string | null;
+  size: number;
+  channel: "stable" | "beta";
+  canInstall: boolean;
 }
 
 export interface TokenMetrics {

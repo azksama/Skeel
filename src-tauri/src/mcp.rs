@@ -32,7 +32,8 @@ const LOCAL_ORIGINS: &[&str] = &[
     "http://tauri.localhost",
     "https://tauri.localhost",
 ];
-const INSTRUCTIONS: &str = "Skeel exposes local skills through a Code Mode workflow: (1) call `search` to discover installed skills by keyword or tag, (2) call `read` to load a skill's SKILL.md and supporting files, (3) call `execute` to run JavaScript in the sandbox where the `skills` API (skills.search, skills.read, skills.list, skills.listFiles, skills.runScript) lets you compose skills programmatically. Use `install` to add a skill from a .md file, .zip archive, local folder, or HTTP/GitHub URL, and `uninstall` to remove one by slug.";
+const INSTRUCTIONS: &str =
+    "Skills: search → read by slug. Batch with execute. Use install/uninstall only on request.";
 
 #[derive(Debug, Clone)]
 pub struct McpServerState {
@@ -99,114 +100,22 @@ fn initialize_result(params: &Value) -> Value {
 }
 
 fn tools_catalog() -> Vec<Value> {
+    let text = json!({"type":"string"});
+    let positive = json!({"type":"integer","minimum":1});
     vec![
-        json!({
-            "name": "search",
-            "description": "Search installed skills by keywords and/or tag. Returns ranked matches with slug, name, description, tags and a snippet. Start here to find a skill before reading or executing it.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "query": {
-                        "type": "string",
-                        "description": "Search keywords. An empty string lists all skills.",
-                        "default": ""
-                    },
-                    "limit": {
-                        "type": "integer",
-                        "description": "Maximum number of results to return.",
-                        "minimum": 1
-                    },
-                    "tag": {
-                        "type": "string",
-                        "description": "Only return skills carrying this tag."
-                    }
-                }
-            }
-        }),
-        json!({
-            "name": "read",
-            "description": "Read a file inside an installed skill (defaults to SKILL.md). Returns the raw file content as text.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "skill": {
-                        "type": "string",
-                        "description": "Skill slug."
-                    },
-                    "path": {
-                        "type": "string",
-                        "description": "Relative path inside the skill folder.",
-                        "default": "SKILL.md"
-                    }
-                },
-                "required": ["skill"]
-            }
-        }),
-        json!({
-            "name": "execute",
-            "description": "Execute JavaScript in the sandbox with access to the skills API (skills.search, skills.read, skills.list, skills.listFiles, skills.runScript) and console.log. The last expression is returned as the result.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "code": {
-                        "type": "string",
-                        "description": "JavaScript source code to execute."
-                    },
-                    "skill": {
-                        "type": "string",
-                        "description": "Optional skill slug exposed as the SKILL global."
-                    },
-                    "timeout_ms": {
-                        "type": "integer",
-                        "description": "Execution timeout in milliseconds.",
-                        "minimum": 1
-                    },
-                    "timeoutMs": {
-                        "type": "integer",
-                        "description": "CamelCase alias for timeout_ms.",
-                        "minimum": 1
-                    }
-                },
-                "required": ["code"]
-            }
-        }),
-        json!({
-            "name": "install",
-            "description": "Install a skill from a local Markdown file (.md), ZIP archive, local folder, or an HTTP/GitHub URL.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "source": {
-                        "type": "string",
-                        "description": "Path to a .md file, .zip archive or local folder, or an HTTP/GitHub URL."
-                    },
-                    "name": {
-                        "type": "string",
-                        "description": "Optional skill name override."
-                    },
-                    "overwrite": {
-                        "type": "boolean",
-                        "description": "Overwrite an existing skill with the same slug.",
-                        "default": false
-                    }
-                },
-                "required": ["source"]
-            }
-        }),
-        json!({
-            "name": "uninstall",
-            "description": "Uninstall (remove) an installed skill by its slug.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "skill": {
-                        "type": "string",
-                        "description": "Slug of the skill to remove."
-                    }
-                },
-                "required": ["skill"]
-            }
-        }),
+        json!({"name":"search","description":"Find skills (top 5, blank lists all). detail includes files.",
+        "inputSchema":{"type":"object","properties":{
+            "query":{"type":"string","default":""},"limit":positive,"tag":text,"detail":{"type":"boolean"}
+        }}}),
+        json!({"name":"read","description":"Read skill file. Optional character offset and length.",
+            "inputSchema":{"type":"object","properties":{"skill":text,"path":{"type":"string","default":"SKILL.md"},
+            "offset":{"type":"integer","minimum":0},"length":positive},"required":["skill"]}}),
+        json!({"name":"execute","description":"JS, returns last expression. skills.list/search/read/listFiles/runScript; SKILL is the slug. Scripts run locally.",
+            "inputSchema":{"type":"object","properties":{"code":text,"skill":text,"timeout_ms":positive,"timeoutMs":positive},"required":["code"]}}),
+        json!({"name":"install","description":"Install from Markdown, ZIP, folder or URL.",
+            "inputSchema":{"type":"object","properties":{"source":text,"name":text,"overwrite":{"type":"boolean","default":false}},"required":["source"]}}),
+        json!({"name":"uninstall","description":"Delete a shared skill by slug.",
+            "inputSchema":{"type":"object","properties":{"skill":text},"required":["skill"]}}),
     ]
 }
 
@@ -218,7 +127,7 @@ fn tool_text_result(text: impl Into<String>, is_error: bool) -> Value {
 }
 
 fn tool_json_result<T: serde::Serialize>(value: &T, is_error: bool) -> Value {
-    match serde_json::to_string_pretty(value) {
+    match serde_json::to_string(value) {
         Ok(text) => tool_text_result(text, is_error),
         Err(err) => tool_text_result(format!("Serialization error: {err}"), true),
     }
@@ -273,12 +182,49 @@ fn optional_u64(args: &Value, key: &str) -> Option<u64> {
     }
 }
 
+pub(crate) fn compact_index(
+    hits: &[crate::models::SkillSearchResult],
+) -> serde_json::Result<String> {
+    let rows = hits
+        .iter()
+        .map(|hit| {
+            let mut row = json!({"slug":hit.slug});
+            if !hit.description.is_empty() {
+                let desc = hit
+                    .description
+                    .split_whitespace()
+                    .collect::<Vec<_>>()
+                    .join(" ");
+                let mut short = desc.chars().take(144).collect::<String>();
+                if short.len() < desc.len() {
+                    short.push('…');
+                }
+                row["description"] = short.into();
+            } else if hit.name != hit.slug {
+                row["name"] = json!(hit.name);
+            }
+            if !hit.tags.is_empty() {
+                row["tags"] = json!(hit.tags);
+            }
+            row
+        })
+        .collect::<Vec<_>>();
+    serde_json::to_string(&rows)
+}
+
 fn tool_search(state: &McpServerState, args: &Value) -> Value {
     let query = args.get("query").and_then(Value::as_str).unwrap_or("");
-    let limit = optional_u64(args, "limit").map(|value| value as usize);
+    let detail = args.get("detail").and_then(Value::as_bool).unwrap_or(false);
     let tag = optional_string(args, "tag");
+    let limit = optional_u64(args, "limit")
+        .map(|v| v as usize)
+        .or_else(|| (!detail && !query.trim().is_empty()).then_some(5));
     match state.store.search(query, limit, tag.as_deref()) {
-        Ok(results) => tool_json_result(&results, false),
+        Ok(results) if detail => tool_json_result(&results, false),
+        Ok(results) => match compact_index(&results) {
+            Ok(raw) => tool_text_result(raw, false),
+            Err(err) => tool_text_result(err.to_string(), true),
+        },
         Err(err) => tool_text_result(err.to_string(), true),
     }
 }
@@ -288,7 +234,14 @@ fn tool_read(state: &McpServerState, args: &Value) -> Value {
         let skill = required_string(args, "skill")?;
         let path = optional_string(args, "path");
         let read = state.store.read_file(&skill, path.as_deref())?;
-        Ok(tool_text_result(read.content, false))
+        let offset = optional_u64(args, "offset").unwrap_or(0) as usize;
+        let length = optional_u64(args, "length").unwrap_or(u64::MAX) as usize;
+        let text = if offset == 0 && length == usize::MAX {
+            read.content
+        } else {
+            read.content.chars().skip(offset).take(length).collect()
+        };
+        Ok(tool_text_result(text, false))
     })();
     match result {
         Ok(value) => value,
@@ -375,11 +328,8 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
     let store = state.store.clone();
     let name = name.to_owned();
     let recorded = tokio::task::spawn_blocking(move || {
-        let baseline = match name.as_str() {
-            "search" | "read" | "execute" => compute_store_full_load_tokens(&store).max(consumed),
-            _ => consumed,
-        };
-        MetricsStore::for_store(&store).record_tool_call(&store, &name, consumed, baseline)
+        let full_load = compute_store_full_load_tokens(&store);
+        MetricsStore::for_store(&store).record_tool_call(&name, consumed, full_load)
     })
     .await;
     // Une erreur de comptage ne doit pas faire rejouer une installation réussie.
@@ -630,6 +580,43 @@ mod tests {
 
     fn parse_tool_json(result: &Value) -> Value {
         serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn compact_search_retains_full_detail_and_read_pages_unicode() {
+        let (_tmp, state) = make_state();
+        let description = "café 編輯器 🔎 ".repeat(24);
+        for n in 0..7 {
+            let dir = state.store.skill_dir(&format!("alpha-{n}")).unwrap();
+            std::fs::create_dir(&dir).unwrap();
+            std::fs::write(
+                dir.join("SKILL.md"),
+                format!("---\nname: alpha-{n}\ndescription: {description}\n---\nHello"),
+            )
+            .unwrap();
+            std::fs::write(dir.join("note.txt"), "aé日🔎xyz").unwrap();
+        }
+        let compact =
+            parse_tool_json(&tool_call(&state, 1, "search", json!({"query":"alpha"})).await);
+        assert_eq!(compact.as_array().unwrap().len(), 5);
+        assert!(compact[0].get("files").is_none());
+        assert!(compact[0]["description"].as_str().unwrap().chars().count() <= 145);
+        let full = parse_tool_json(
+            &tool_call(&state, 2, "search", json!({"query":"alpha","detail":true})).await,
+        );
+        assert_eq!(full.as_array().unwrap().len(), 7);
+        assert!(full[0]["files"].is_array());
+        assert_eq!(full[0]["description"], description.trim());
+        let index = parse_tool_json(&tool_call(&state, 3, "search", json!({"query":""})).await);
+        assert_eq!(index.as_array().unwrap().len(), 7);
+        let read = tool_call(
+            &state,
+            4,
+            "read",
+            json!({"skill":"alpha-0","path":"note.txt","offset":1,"length":3}),
+        )
+        .await;
+        assert_eq!(read["content"][0]["text"], "é日🔎");
     }
 
     #[tokio::test]

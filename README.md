@@ -1,13 +1,39 @@
 # Skeel
 
-Skeel réunit une application de bureau **Rust / Tauri v2** et un serveur **MCP « Code Mode »**. Vos éditeurs partagent une bibliothèque locale d’Agent Skills. Un agent peut chercher des skills, lire leurs instructions et combiner plusieurs résultats en un seul appel JavaScript.
+**Une bibliothèque de skills pour tous vos éditeurs.** Au lieu de charger toutes les instructions à chaque tâche, votre agent recherche les skills utiles via MCP puis lit uniquement ceux dont il a besoin. L’accueil montre les tokens utilisés et économisés, avec le détail du calcul dans [Activité](#activité-et-estimation-des-tokens).
+
+[Installer pour Windows x64](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe) · [Version portable](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip) · [Chrome et Firefox](#extensions-chrome-et-firefox) · [Toutes les versions](https://github.com/azksama/Skeel/releases)
+
+## Installation
+
+Téléchargez et lancez [Skeel-win-Setup.exe](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe). L’installation Velopack pour Windows x64 utilise WebView2. Les exécutables de cette première publication ne portent pas de signature Authenticode. Vous pouvez comparer leur empreinte avec [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt) via `Get-FileHash .\Skeel-win-Setup.exe -Algorithm SHA256` dans PowerShell. Si vous utilisiez la version 0.1.0, quittez-la depuis la zone de notification avant de lancer cet installateur.
+
+Pour la version portable, extrayez le ZIP complet et lancez `Skeel.exe` à la racine. Elle utilise la même bibliothèque locale. Gardez le dossier à un emplacement stable si des éditeurs utilisent son exécutable. Pour associer les liens du navigateur, ouvrez **Réglages → Mises à jour**.
+
+L’[accueil](design/skillmode-redesign.ads) donne accès à l’import, au catalogue, aux mises à jour et aux copies locales. Cliquez sur les statistiques pour ouvrir Activité. Survolez le point à côté de Réduire ou placez-y le focus pour vérifier l’état et le port du serveur HTTP MCP. Cliquez dessus pour ouvrir les réglages.
+
+### Mettre à jour Skeel
+
+Dans **Réglages → Mises à jour**, choisissez **Stable** ou **Bêta**. Le canal Bêta inclut les versions stables plus récentes. Après la configuration initiale, Skeel consulte les publications GitHub au démarrage puis toutes les six heures. Vous pouvez désactiver ce contrôle ou le lancer manuellement.
+
+Skeel vérifie la signature Ed25519 du manifeste avec la clé publique intégrée. Seul **Installer et redémarrer** autorise le téléchargement du paquet et son application après contrôle SHA-256. **Plus tard** conserve la version en cours. Terminez les tâches qui utilisent le MCP avant le redémarrage.
+
+## Extensions Chrome et Firefox
+
+1. Lancez Skeel une fois sur Windows. Dans **Réglages → Mises à jour**, vérifiez que les liens `skeel://` sont activés.
+2. Téléchargez puis extrayez le ZIP du navigateur.
+   - Dans [Chrome](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Chrome.zip), ouvrez `chrome://extensions`, activez le mode développeur, puis **Charger l’extension non empaquetée** et choisissez le dossier contenant `manifest.json`.
+   - Dans [Firefox](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Firefox.zip), ouvrez `about:debugging#/runtime/this-firefox`, cliquez sur **Charger un module complémentaire temporaire** et choisissez `manifest.json`. L’extension non signée doit être [rechargée après redémarrage](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
+3. Ouvrez un [dépôt public de skills](https://github.com/anthropics/skills), un dossier ou son `SKILL.md`. Cliquez sur **Ajouter à Skeel** et acceptez l’ouverture de l’application. À la racine, cliquez sur **Voir les skills** pour choisir un dossier. Vérifiez le dépôt et confirmez l’ajout.
+
+Le bouton est injecté uniquement sur GitHub. L’extension transmet une URL à Skeel, sans accès à vos fichiers ni au serveur MCP. La détection repose sur le nom du dépôt et les liens de la page. Pour un dépôt non détecté, collez son URL depuis **Mes skills → Installer**. Les deux archives sont fournies pour chargement manuel, sans publication sur les boutiques.
 
 ## Premier démarrage en quatre étapes
 
-1. **Langue** — Choisissez le français, proposé par défaut, ou l’anglais.
+1. **Langue** — Choisissez le français, l’anglais, l’allemand, le chinois simplifié ou traditionnel, le japonais ou le coréen.
 2. **Connexion MCP** — Sélectionnez les éditeurs à connecter parmi les [21 clients pris en charge](#les-21-clients-mcp) et choisissez Stdio ou HTTP local.
 3. **Import** — Vérifiez les chemins et sélectionnez les skills à copier. Skeel conserve les originaux par défaut.
-4. **Bilan** — Comparez le coût estimé de tous les skills importés à celui d’une recherche suivie de la lecture du seul exemple indiqué. Ouvrez ensuite la bibliothèque.
+4. **Bilan** — Comparez le coût estimé de tous les skills importés à celui d’une recherche suivie de la lecture du seul exemple indiqué. Ouvrez ensuite l’accueil.
 
 Vous pouvez passer la configuration et la relancer depuis les réglages. L’icône du bureau, les trois lames blanches de la zone de notification et l’écran d’installation Windows utilisent le [Logo 5 d’Argos Design](design/skeel-interfaces.md#identité).
 
@@ -19,7 +45,7 @@ Skeel choisit le premier dossier configuré par `SKEEL_HOME`, puis `SKILLMODE_HO
 
 ## Importer ses skills
 
-1. Ouvrez **Importer** et vérifiez les chemins détectés. Laissez **Supprimer les sources après copie vérifiée** désactivé pour conserver les originaux.
+1. Ouvrez **Accueil → Importer des skills** et vérifiez les chemins détectés. Laissez **Supprimer les sources après copie vérifiée** désactivé pour conserver les originaux.
 2. Sélectionnez les skills à copier, cliquez sur **Importer** et consultez le rapport. Les doublons sont ignorés par défaut.
 3. Ouvrez **Mes skills** pour lire les fichiers copiés. Pour un ajout individuel, cliquez sur **Installer** et indiquez un fichier Markdown, une archive ZIP, un dossier ou une URL.
 
@@ -51,9 +77,24 @@ Les chemins commençant par `~` partent du dossier personnel, soit `%USERPROFILE
 
 **+ Dossier projet** ajoute la racine choisie et ses sous-dossiers `.agents/skills`, `.claude/skills`, `.cursor/skills`, `.opencode/skills`, `.codex/skills` et `skills`. Dans chaque emplacement, Skeel propose les sous-dossiers contenant `SKILL.md` et les fichiers `.md` directs, sauf `README.md`. Vérifiez notamment les documents à la racine du projet.
 
+## Catalogue, sources et mises à jour des skills
+
+Depuis **Accueil → Parcourir le catalogue**, cherchez un des [46 skills sélectionnés](src/catalog.json) et cliquez sur **Installer**. Skeel télécharge le dossier complet de la révision GitHub vérifiée, y compris les références et les scripts. Il ne lance aucun script pendant l’installation. Vérifiez la provenance et les instructions avant de les confier à un agent.
+
+Un petit classifieur local attribue des tags à partir du texte, en complément des tags de l’auteur. Ses 30 catégories sont apprises à la compilation sur des [exemples français et anglais](src-tauri/data/training.tsv) avec des vecteurs TF-IDF et des centroïdes de classe. Les suggestions peuvent être imparfaites, surtout dans d’autres langues. Le contenu ne quitte pas la machine pour ce classement et les fichiers d’origine restent intacts.
+
+**Accueil → Mises à jour** montre la source, la révision connue et les changements disponibles. Skeel reconnaît les liens GitHub publics, les métadonnées Git, les fichiers de verrouillage et les déclarations du `SKILL.md`. Il compare aussi les fichiers à un [index local](src-tauri/data/sources.tsv) de 2 616 versions historiques de dix dépôts publics. Les indices partiels sont à confirmer. Un nom seul ne donne jamais l’autorisation d’installer une mise à jour. Pour une source inconnue ou déplacée, utilisez **Associer** ou **Source** et indiquez le dossier GitHub exact.
+
+- **Vérifier** compare les fichiers du skill à la révision du dépôt. Un changement ailleurs dans le dépôt ne déclenche pas de mise à jour. Les contrôles utilisent l’API publique de GitHub, sans identifiant. Les quotas GitHub et les dépôts privés peuvent empêcher la vérification.
+- **Mettre à jour** installe la version proposée. La vérification périodique est indépendante du choix **Mise à jour automatique**, désactivé par défaut pour chaque skill. Activez cette dernière option uniquement pour les auteurs auxquels vous faites confiance.
+- Une modification locale d’un skill suivi suspend les mises à jour. La disparition du dossier distant préserve la copie locale. Avant chaque remplacement, la version existante est mise de côté dans `~/.skeel/backups/<slug>/`. **Restaurer** récupère la copie précédente et suspend l’automatisation.
+- **Accueil → Copies locales** distingue les copies identiques, les contenus divergents et les homonymes dans les dossiers des éditeurs. Vous pouvez copier le chemin et comparer les fichiers. Cette vue ne supprime rien.
+
 ## Connecter un éditeur
 
 Dans **Éditeurs**, choisissez le transport, puis cliquez sur **Installer** pour un éditeur ou sur **Installer sur les éditeurs détectés**. Relancez le client si nécessaire et vérifiez que le serveur `skeel` expose les cinq outils.
+
+À la connexion, Skeel ajoute un [court guide en anglais](src-tauri/data/guide.md) dans `skeel/SKILL.md` du premier dossier de skills pris en charge. T3 Code utilise le dossier partagé `~/.agents/skills`. Si le client ne propose pas de dossier, le serveur transmet l’instruction à l’initialisation MCP. Pour les éditeurs déjà connectés, **Réglages → Mises à jour → Installer le guide** complète les guides manquants. Les fichiers personnels sont préservés. Un guide partagé reste en place tant qu’un client connecté l’utilise.
 
 - **Stdio (recommandé)** — L’éditeur lance l’exécutable Skeel avec l’argument `--mcp-stdio`. L’application graphique peut rester fermée. Chaque ligne sur les flux standard contient un message JSON-RPC.
 - **HTTP local** — Envoyez les appels `POST` à `http://127.0.0.1:4123/mcp` par défaut. Vérifiez l’état avec `GET /health`. Sans flux SSE, `GET /mcp` renvoie `405` avec `Allow: POST`. Si le nouveau port est occupé, l’ancien reste actif. Après un changement de port, réinstallez la configuration HTTP des clients concernés.
@@ -120,8 +161,8 @@ Passez les paramètres par nom dans `params.arguments` de `tools/call`. Les para
 
 | Outil | Obligatoire | Facultatif | Effet |
 | --- | --- | --- | --- |
-| `search` | Aucun | `query` (défaut `""`), `limit` (entier ≥ 1), `tag` | Classe les résultats par pertinence. Une requête vide liste les skills par nom. |
-| `read` | `skill` | `path` (relatif, défaut `SKILL.md`) | Renvoie le texte du fichier, limité à 2 Mio. |
+| `search` | Aucun | `query` (défaut `""`), `limit` (entier ≥ 1), `tag`, `detail` | Par défaut, renvoie les cinq premiers résultats d’une recherche en format compact. Sans requête, liste tout l’index. `detail: true` donne les métadonnées complètes. |
+| `read` | `skill` | `path` (relatif, défaut `SKILL.md`), `offset` (≥ 0), `length` (≥ 1) | Renvoie tout le fichier ou un extrait en caractères Unicode. Le fichier est limité à 2 Mio. |
 | `execute` | `code` | `skill`, `timeout_ms` (alias `timeoutMs`, entier ≥ 1) | Évalue le JavaScript. Le délai par défaut est de 5 000 ms, ajusté entre 100 et 30 000 ms. |
 | `install` | `source` | `name`, `overwrite` (booléen, défaut `false`) | Accepte un chemin local, une URL HTTP(S) directe ou un lien GitHub vers un dépôt, un dossier (`tree`) ou un fichier (`blob`). Le nom fourni sert à calculer le slug. |
 | `uninstall` | `skill` | Aucun | Supprime le skill de la bibliothèque centrale pour tous les clients. |
@@ -157,9 +198,11 @@ Depuis la racine du dépôt, les commandes sont identiques dans PowerShell sous 
 npm install
 npm run tauri dev
 
-# Exécuter les tests Rust, vérifier TypeScript et compiler l’interface
-cargo test --manifest-path src-tauri/Cargo.toml
+# Vérifier Rust, TypeScript, les traductions et l’interface en mémoire
+cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run build
+npx playwright install chromium
+npm run test:ui
 
 # Produire les paquets Tauri pour le système courant
 npm run tauri build
@@ -172,11 +215,18 @@ Les paquets se trouvent par défaut dans `src-tauri/target/release/bundle/`. La 
 Depuis la racine du dépôt, utilisez Windows PowerShell 5.1 ou ultérieur avec la commande `vpk` dans le PATH ou le runtime .NET 8. En l’absence de `vpk`, le script télécharge la dernière version stable depuis NuGet et la réutilise depuis `.tools/vpk/`.
 
 ```powershell
-# Compiler l’interface et skeel.exe puis créer l’installateur 0.1.0
 npm run pack:velopack
-
-# Réutiliser un exécutable release déjà compilé et préciser la version
-npm run pack:velopack -- -SkipBuild -Version 0.1.1
+npm run pack:extensions
+npm run test:desktop
 ```
 
-Le script prépare `src-tauri/target/release/skeel.exe` dans `dist-velopack/stage/`, détecte son architecture Windows et utilise l’icône multi-résolution ainsi que [le splash 520 × 300](design/skeel-splash.png). Il affiche le chemin absolu et la taille de **`dist-velopack/releases/Skeel-win-Setup.exe`**. Les paquets restent locaux et non signés. Les modes `--mcp-stdio` et `mcp` démarrent directement le serveur, avant l’initialisation de Velopack et de Tauri.
+Le script utilise la version du projet, le [visuel Argos de 520 × 300](design/skeel-splash.png) et l’icône Windows. Les sorties sont dans `dist-velopack/<version>/releases/` et `dist-extensions/`. Les modes `--mcp-stdio` et `mcp` démarrent le serveur avant Velopack et Tauri.
+
+Pour la publication officielle, `npm run pack:velopack -- -SignFeed` requiert la clé privée du responsable de publication, protégée par DPAPI hors du dépôt. Publiez le paquet complet, le manifeste et sa signature sous le tag correspondant, par exemple `v0.2.0` pour `releases.win.json`. Les versions `X.Y.Z-beta.N` utilisent `releases.win-beta.json` et une préversion GitHub. La clé publique est dans [update-key.hex](src-tauri/data/update-key.hex). Le contrôle `.\scripts\sign-update.ps1 -Feed <chemin> -VerifyOnly` vérifie la signature et les paquets sans clé privée.
+
+### Vérifications supplémentaires
+
+- `npm run test:desktop` lance le binaire Windows dans un profil de test temporaire, avec une bibliothèque isolée et des ports libres. La variable `SKEEL_LIVE_GITHUB=1` ajoute le téléchargement de skills publics.
+- `npm run test:extensions` utilise les deux dossiers générés par `pack:extensions`. Installez les moteurs avec `npx playwright install chromium firefox` et fournissez le chemin du module `web-ext` 10 via `SKEEL_WEB_EXT`. Utilisez `SKEEL_LIVE_GITHUB=1` pour tester les pages GitHub réelles.
+- Pour régénérer les empreintes, clonez sans checkout les six dépôts du catalogue dans un même dossier, sous la forme `auteur_depot`. Conservez l’URL HTTPS d’origine avec le suffixe `.git`, puis exécutez `node scripts/index-sources.mjs <dossier>`.
+- Le [site vitrine](site/index.html) est un site statique séparé. Les [maquettes de l’application](design/skillmode-redesign.ads) et du [site](design/skeel-site.ads) sont modifiables dans Argos Design. Après compilation du binaire Windows, `npm run test:site` télécharge les 20 fichiers publics épinglés et reproduit les recherches et les lectures via Stdio dans un dossier temporaire.

@@ -90,7 +90,7 @@ export default function ImportView() {
       </aside>
       <section className="reading import-list">
         <header className="row">
-          <h2>Sources</h2>
+          <h2>{t("Sources","Sources")}</h2>
           <p>{count(sources.groups.length, "dossier", "folder")} · {count(sources.all.length, "skill")}</p>
         </header>
         {report && <Report report={report} />}

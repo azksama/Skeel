@@ -2,15 +2,26 @@
 [CmdletBinding()]
 param(
     [switch]$SkipBuild,
-    [ValidateNotNullOrEmpty()]
-    [string]$Version = '0.1.0'
+    [switch]$SignFeed,
+    [ValidatePattern('^\d+\.\d+\.\d+(-beta\.\d+)?$')]
+    [string]$Version,
+    [string]$OutputDir
 )
 
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 $root = Split-Path -Parent $PSScriptRoot
-$stage = Join-Path $root 'dist-velopack\stage'
-$releases = Join-Path $root 'dist-velopack\releases'
+$declared = (Get-Content -LiteralPath (Join-Path $root 'package.json') -Raw | ConvertFrom-Json).version
+if (-not $Version) { $Version = $declared }
+if ($Version -ne $declared -or $Version -notmatch '^\d+\.\d+\.\d+(-beta\.\d+)?$' -or
+    $Version -ne (Get-Content -LiteralPath (Join-Path $root 'src-tauri\tauri.conf.json') -Raw | ConvertFrom-Json).version) {
+    throw 'Package, Tauri and release versions must match (X.Y.Z or X.Y.Z-beta.N).'
+}
+$channel = if ($Version.Contains('-beta.')) { 'win-beta' } else { 'win' }
+if (-not $OutputDir) { $OutputDir = Join-Path $root "dist-velopack\$Version" }
+$OutputDir = [IO.Path]::GetFullPath($OutputDir)
+$stage = Join-Path $OutputDir 'stage'
+$releases = Join-Path $OutputDir 'releases'
 $exe = Join-Path $root 'src-tauri\target\release\skeel.exe'
 $icon = Join-Path $root 'src-tauri\icons\icon.ico'
 $splash = Join-Path $root 'design\skeel-splash.png'
@@ -81,24 +92,30 @@ try {
     Copy-Item -LiteralPath $exe -Destination (Join-Path $stage 'skeel.exe') -Force
 
     $runtime = Get-SkeelRuntime $exe
-    $vpk = Get-Command vpk -CommandType Application -ErrorAction SilentlyContinue
+    $vpk = Get-Command vpk -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
     $packArgs = @(
         'pack', '--packId', 'Skeel', '--packVersion', $Version,
         '--packDir', $stage, '--mainExe', 'skeel.exe', '--runtime', $runtime,
         '--packTitle', 'Skeel', '--packAuthors', 'Skeel',
-        '--icon', $icon, '--splashImage', $splash, '--outputDir', $releases
+        '--icon', $icon, '--splashImage', $splash, '--splashProgressColor', '#34D399',
+        '--channel', $channel, '--outputDir', $releases
     )
     if ($vpk) {
         & $vpk.Source @packArgs
     } else {
-        $dotnet = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue
+        $dotnet = Get-Command dotnet -CommandType Application -ErrorAction SilentlyContinue | Select-Object -First 1
         if (-not $dotnet) { throw 'Installez le runtime .NET 8 ou la commande vpk.' }
         $dll = Get-SkeelVpkDll
         & $dotnet.Source $dll @packArgs
     }
     if ($LASTEXITCODE -ne 0) { throw "Echec de vpk pack ($LASTEXITCODE)." }
 
-    $setup = Get-Item -LiteralPath (Join-Path $releases 'Skeel-win-Setup.exe')
+    $feed = Join-Path $releases "releases.$channel.json"
+    if ($SignFeed) {
+        & (Join-Path $PSScriptRoot 'sign-update.ps1') -Feed $feed
+        & (Join-Path $PSScriptRoot 'sign-update.ps1') -Feed $feed -VerifyOnly
+    }
+    $setup = Get-Item -LiteralPath (Join-Path $releases "Skeel-$channel-Setup.exe")
     if ($setup.Length -eq 0) { throw 'Installateur vide.' }
     Write-Host ("{0} ({1} octets, {2:N2} Mio)" -f $setup.FullName, $setup.Length, ($setup.Length / 1MB))
 } finally {

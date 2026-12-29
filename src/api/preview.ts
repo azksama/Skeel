@@ -1,4 +1,3 @@
-import { errorMessage } from "../lib/format";
 import type { ExecuteRequest, ExecuteResult, SkillMeta, SkillReadResult, SkillSearchResult } from "../types";
 
 export interface MockSkillRecord {
@@ -161,7 +160,7 @@ export async function executePreview(state: PreviewLibrary, request: ExecuteRequ
       result: null,
       logs,
       durationMs: Math.round(performance.now() - started),
-      error: errorMessage(err),
+      error: err instanceof Error ? err.message : String(err),
     };
   }
 }

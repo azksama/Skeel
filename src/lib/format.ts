@@ -1,6 +1,76 @@
 import type { McpTransport } from "../types";
+import { translator, type Language } from "./i18n";
 
+// Keep unrecognized diagnostics and user data intact. The same native operation can
+// also be invoked outside the UI by an MCP client.
 export function errorMessage(err: unknown): string {
+  const raw = diagnostic(err);
+  const language =
+    typeof document === "undefined" ? "fr" : ((document.documentElement.lang || "fr") as Language);
+  if (language === "fr") return raw;
+  const t = translator(language);
+  const status = raw.match(/ \(\d{3} [^()]+\)$/)?.[0] ?? "";
+  const message = (status ? raw.slice(0, -status.length) : raw).replace(
+    /^(?:Ressource introuvable|Opération non autorisée|Conflit|Argument invalide|Erreur interne) : /,
+    "",
+  );
+  switch (message) {
+    case "Import réussi.":
+      return t(message, "Import successful.") + status;
+    case "Importé, mais source non supprimée (lien symbolique)":
+      return t(message, "Imported. The symbolic link was kept.") + status;
+    case "Limite GitHub atteinte ou accès refusé. Réessayez plus tard.":
+      return t(message, "GitHub rate limit reached or access denied. Try again later.") + status;
+    case "Dépôt, version ou fichier introuvable sur GitHub.":
+      return t(message, "GitHub could not find this repository, revision or file.") + status;
+    case "Impossible de télécharger depuis GitHub.":
+      return t(message, "Download from GitHub failed.") + status;
+    case "Ce dépôt contient plusieurs skills. Choisissez le dossier du skill.":
+      return t(message, "This repository contains several skills. Select a skill folder.") + status;
+    case "Aucun SKILL.md dans ce dossier GitHub.":
+      return t(message, "No SKILL.md in this GitHub folder.") + status;
+    case "SKILL.md absent de cette version du dépôt.":
+      return t(message, "This revision does not contain SKILL.md.") + status;
+    case "Utilisez l’URL HTTPS du dépôt GitHub, du dossier ou du fichier SKILL.md.":
+      return t(message, "Enter the HTTPS URL of a GitHub repository, folder or SKILL.md.") + status;
+    case "Le contenu local a changé. Vérifiez à nouveau les versions.":
+      return t(message, "Local files changed. Check for updates again.") + status;
+    case "Une autre version est parue. Relancez la vérification.":
+      return t(message, "A newer version is available. Check for updates again.") + status;
+    case "Signature de mise à jour non valide.":
+      return t(message, "Invalid update signature.") + status;
+    case "L’empreinte SHA-256 du paquet ne correspond pas.":
+      return t(message, "The package does not match its SHA-256 checksum.") + status;
+    case "Le port doit être compris entre 1024 et 65535.":
+      return t(message, "The port must be between 1024 and 65535.") + status;
+    case "Relancez la recherche de mises à jour.":
+      return t(message, "Check for updates again.") + status;
+    case "Guide personnel existant conservé.":
+      return t(message, "Your existing guide was kept.") + status;
+    case "La copie locale a changé.":
+      return t(message, "The local copy changed.") + status;
+  }
+  const duplicate = message.match(/^Skill déjà installé · (.+)$/);
+  if (duplicate) return t("Skill déjà installé", "Skill already installed") + " · " + duplicate[1];
+  const connection = message.match(
+    /^Serveur MCP 'skeel' (installé pour|désinstallé de|non installé pour) (.+?)\.(?: Guide Skeel : (.*))?$/,
+  );
+  if (connection) {
+    const params = { editor: connection[2] };
+    const result =
+      connection[1] === "installé pour"
+        ? t("MCP installé pour {editor}.", "MCP installed for {editor}.", params)
+        : connection[1] === "désinstallé de"
+          ? t("MCP désinstallé de {editor}.", "MCP removed from {editor}.", params)
+          : t("MCP non installé pour {editor}.", "MCP is not installed for {editor}.", params);
+    return connection[3]
+      ? result + " " + t("Guide des agents", "Agent guide") + " · " + errorMessage(connection[3])
+      : result;
+  }
+  return raw;
+}
+
+function diagnostic(err: unknown): string {
   if (err instanceof Error) return err.message;
   if (typeof err === "string") return err;
   if (err && typeof err === "object") {
@@ -24,7 +94,7 @@ export function platformLabel(platform: string | null | undefined): string {
   return platform ? platform : "Système";
 }
 
-export function formatBytes(bytes: number, language: "fr" | "en" = "fr"): string {
+export function formatBytes(bytes: number, language: string = "fr"): string {
   if (!Number.isFinite(bytes) || bytes <= 0) return language === "fr" ? "0 o" : "0 B";
   const units = language === "fr" ? ["o", "Ko", "Mo", "Go"] : ["B", "KB", "MB", "GB"];
   let value = bytes;
@@ -33,7 +103,10 @@ export function formatBytes(bytes: number, language: "fr" | "en" = "fr"): string
     value /= 1024;
     index += 1;
   }
-  const rounded = index === 0 || value >= 10 ? Math.round(value) : value.toLocaleString(language, { maximumFractionDigits: 1 });
+  const rounded =
+    index === 0 || value >= 10
+      ? Math.round(value)
+      : value.toLocaleString(language, { maximumFractionDigits: 1 });
   return `${rounded} ${units[index]}`;
 }
 

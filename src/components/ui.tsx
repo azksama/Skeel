@@ -67,13 +67,13 @@ export function Autostart({ mode = "settings" }: { mode?: "settings" | "welcome"
     <div>
       <Switch disabled={autostartBusy} checked={status.autostartEnabled}
         label={mode === "welcome"
-          ? t(`Lancer Skeel au démarrage de ${platform}`, `Start Skeel when ${platform} starts`)
+          ? t("Lancer Skeel au démarrage de {platform}", "Start Skeel when {platform} starts",{platform})
           : t("Lancer au démarrage", "Launch at startup")}
         onChange={() => { setError(""); void toggleAutostart().catch((e) => setError(errorMessage(e))); }}
         description={mode === "welcome"
           ? t("Skeel restera disponible dans la zone de notification.", "Skeel will stay available in the system tray.")
-          : mode === "settings" && t(`Ouvrir Skeel en arrière-plan au démarrage de ${platform}.`,
-            `Run Skeel in the background when ${platform} starts.`)}
+          : mode === "settings" && t("Ouvrir Skeel en arrière-plan au démarrage de {platform}.",
+            "Run Skeel in the background when {platform} starts.",{platform})}
       />
       {error && <p role="alert">{error}</p>}
     </div>

@@ -1,19 +1,28 @@
-import { useState } from "react";
-import { RotateCcw, SlidersHorizontal } from "lucide-react";
+import { useEffect, useState } from "react";
+import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { errorMessage } from "../lib/format";
 import { useI18n, type Language } from "../lib/i18n";
 import { displayPath, useWorkspace } from "../lib/workspace";
-import { Autostart, Choices, Connections, CopyLine, Modal, Transport } from "./ui";
+import { Autostart, Choices, Connections, CopyLine, Transport } from "./ui";
+import { MaintenanceSettings } from "./Maintenance";
+import LanguagePicker from "./LanguagePicker";
 
 export default function SettingsModal({ onClose, onReplay }: { onClose: () => void; onReplay: () => void }) {
-  const { t, language } = useI18n();
+  const { t } = useI18n();
   const { settings, status, save, navigate, notify } = useWorkspace();
   const [port, setPort] = useState(String(settings.port));
   const [transport, setTransport] = useState(settings.preferredTransport);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const title = t("Réglages", "Settings");
-  const label = t("Langue de l’application", "App language");
+  const [panel,setPanel]=useState<"server" | "updates">("server");
+  useEffect(()=>{
+    const key=(e:KeyboardEvent)=>{
+      if(e.key==="Escape" && !busy && !document.querySelector("dialog[open]")) onClose();
+    };
+    window.addEventListener("keydown",key);
+    return ()=>window.removeEventListener("keydown",key);
+  },[busy,onClose]);
 
   async function persist(nextLanguage?: Language) {
     setBusy(true);
@@ -34,15 +43,15 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
   }
 
   return (
-    <Modal title={title} onClose={onClose} busy={busy} className="settings-modal">
+    <section aria-label={title} className="settings-modal">
+      <button className="icon-btn dialog-close" onClick={onClose} disabled={busy} aria-label={t("Fermer les réglages","Close settings")}><X size={18}/></button>
       <div className="split">
         <aside className="rail preferences">
           <h1>{title}</h1>
-          <section>
-            <h4>{label}</h4>
-            <Choices<Language> label={label} options={[["fr", "Français"], ["en", "English"]]}
-              value={language} onChange={(lang) => void persist(lang)} disabled={busy} />
-          </section>
+          <Choices<"server" | "updates"> label={title} options={[["server",t("Serveur MCP","MCP server")],["updates",t("Mises à jour","Updates")]]}
+            value={panel} onChange={setPanel}/>
+          <LanguagePicker compact onChange={lang => void persist(lang)} disabled={busy} />
+          {error && <p role="alert">{error}</p>}
           <Autostart />
           <section>
             <h4>{t("Dossier des skills", "Skills folder")}</h4>
@@ -55,7 +64,7 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
             </button>
           </div>
         </aside>
-        <section className="reading settings-main">
+        {panel==="updates" ? <MaintenanceSettings/> : <section className="reading settings-main">
           <header className="row">
             <h2>{t("Serveur MCP", "MCP server")}</h2>
             <code className="server-address"><span className={status.running ? "dot active" : "dot"} />
@@ -73,7 +82,6 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
                 <Transport compact value={transport} onChange={setTransport} />
               </div>
             </div>
-            {error && <p role="alert">{error}</p>}
             <div className="row">
               <button type="button" className="btn" onClick={() => navigate("editors")} disabled={busy}>
                 <SlidersHorizontal size={16} />{t("Gérer les éditeurs", "Manage editors")}
@@ -81,8 +89,8 @@ export default function SettingsModal({ onClose, onReplay }: { onClose: () => vo
               <button type="submit" className="btn primary" disabled={busy}>{t("Enregistrer", "Save")}</button>
             </div>
           </form>
-        </section>
+        </section>}
       </div>
-    </Modal>
+    </section>
   );
 }

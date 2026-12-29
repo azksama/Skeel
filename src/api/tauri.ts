@@ -250,6 +250,7 @@ function getMock(): MockState {
     customScanDirs: [],
     language: "fr",
     onboardingCompleted: false,
+    updateChannel: "stable", checkAppUpdates: true, checkSkillUpdates: true,
     deleteSourcesOnImport: false,
   };
   const skills = new Map<string, MockSkillRecord>();
@@ -579,8 +580,8 @@ function mockImportImpl(state: MockState, request: ImportRequest): ImportReport 
 /*                              API publique                                  */
 /* -------------------------------------------------------------------------- */
 
-export async function getTokenMetrics(): Promise<TokenMetrics> {
-  if (isTauriRuntime()) return invoke<TokenMetrics>("get_token_metrics");
+export async function getTokenMetrics(summaryOnly = false): Promise<TokenMetrics> {
+  if (isTauriRuntime()) return invoke<TokenMetrics>("get_token_metrics", {summaryOnly});
   const state = getMock();
   return { ...state.metrics, storeFullLoadTokens: fullLoad(state.skills.values()) };
 }
@@ -603,7 +604,11 @@ export async function estimateOnboardingSavings(slugs?: string[]): Promise<Onboa
   const fullLoadTokens = fullLoad(records);
   const index = mockSearchImpl(state, "").filter((hit) => selected.has(hit.slug));
   const filteredTokens = example ? estimateTokens(example.files["SKILL.md"])
-    + estimateTokens(JSON.stringify(index, null, 2)) : 0;
+    + estimateTokens(JSON.stringify(index.map(({slug,name,description,tags}) => {
+      const excerpt = [...description.trim().replace(/\s+/g," ")];
+      return { slug, ...(excerpt.length ? { description: excerpt.slice(0,144).join("") + (excerpt.length > 144 ? "…" : "") } : name!==slug ? {name} : {}),
+        ...(tags.length ? {tags} : {}) };
+    }))) : 0;
   const savedTokens = Math.max(0, fullLoadTokens - filteredTokens);
   return {
     skillsCount: records.length, fullLoadTokens, filteredTokens, savedTokens,
@@ -636,6 +641,9 @@ export async function saveSettings(settings: AppSettings): Promise<AppSettings> 
       customScanDirs: [...(settings.customScanDirs ?? [])],
       language: settings.language,
       onboardingCompleted: settings.onboardingCompleted,
+      updateChannel: settings.updateChannel ?? "stable",
+      checkAppUpdates: settings.checkAppUpdates ?? true,
+      checkSkillUpdates: settings.checkSkillUpdates ?? true,
       deleteSourcesOnImport: settings.deleteSourcesOnImport,
     };
     state.status.port = port;

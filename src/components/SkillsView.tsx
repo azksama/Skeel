@@ -9,11 +9,13 @@ import { useI18n } from "../lib/i18n";
 import { displayPath, skillFiles, useWorkspace } from "../lib/workspace";
 import type { SkillMeta, SkillReadResult } from "../types";
 import InstallSkill from "./InstallSkill";
+import { LibraryLinks } from "./VersionsView";
+import { copiesIn } from "../lib/maintenance";
 import Markdown from "./Markdown";
 import { Choices, CopyButton, SearchBox } from "./ui";
 import { EmptyIllustration } from "./SkeelLogo";
 
-function skillIcon(slug: string) {
+export function skillIcon(slug: string) {
   if (/accessib|a11y/.test(slug)) return Accessibility;
   if (/api|json|code/.test(slug)) return Braces;
   if (/docker|container/.test(slug)) return FileBox;
@@ -25,7 +27,10 @@ function skillIcon(slug: string) {
 
 function SkillReader({ skill }: { skill: SkillMeta }) {
   const { t, language, count } = useI18n();
-  const { refresh, selectSkill, notify } = useWorkspace();
+  const { refresh, selectSkill, notify, navigate, maintenance, harnesses } = useWorkspace();
+  const version = maintenance.versions.find(v => v.slug === skill.slug);
+  const copies = copiesIn(harnesses).filter(s=>s.storedSlug===skill.slug && s.copyState!=="nameOnly");
+  const inferred = new Set(skill.inferredTags ?? []);
   const files = skillFiles(skill);
   const [path, setPath] = useState(files[0]);
   const [file, setFile] = useState<SkillReadResult>();
@@ -82,8 +87,21 @@ function SkillReader({ skill }: { skill: SkillMeta }) {
           <CopyButton value={overview ? siblings.join("\n") : content ?? ""} disabled={!overview && content === undefined} />
         </div>
       </header>
+      <div className="reader-meta">
+        <button className="text-button" title={version?.source?.repo}
+          onClick={() => {selectSkill(skill.slug);navigate("updates");}}>
+          {version?.state==="update" ? t("Nouvelle version","Update available") : t("Source et version","Source and version")}
+          <ArrowUpRight size={14}/>
+        </button>
+        {!!copies.length && <button className="text-button" onClick={()=>{selectSkill(skill.slug);navigate("copies")}}>
+          {t("Copies locales","Local copies")} · {copies.length}</button>}
+        {skill.tags.filter(tag => !inferred.has(tag)).map(tag => <span className="tag" key={tag}>{tag}</span>)}
+        {!!inferred.size && <span className="inferred" title={t("Tags proposés par le modèle local","Suggested by the local model")}>
+          {t("IA locale","Local AI")} · {[...inferred].join(" · ")}
+        </span>}
+      </div>
       {confirm && <div className="notice inline-confirm">
-        <strong>{t(`Supprimer « ${skill.slug} » et tous ses fichiers de Skeel ?`, `Delete “${skill.slug}” and its files from Skeel?`)}</strong>
+        <strong>{t("Supprimer « {slug} » et tous ses fichiers de Skeel ?", "Delete “{slug}” and its files from Skeel?",{slug:skill.slug})}</strong>
         <div className="actions">
           <button type="button" className="text-button" disabled={busy} onClick={() => setConfirm(false)}>{t("Annuler", "Cancel")}</button>
           <button type="button" className="btn destructive" disabled={busy} onClick={() => void remove()}>{t("Confirmer", "Confirm")}</button>
@@ -163,6 +181,7 @@ export default function SkillsView() {
             <Plus size={16} />{t("Installer", "Install")}
           </button>}
         </header>
+        {skills.length > 0 && <LibraryLinks />}
         {skills.length ? <>
           <SearchBox value={query} onChange={setQuery} inputRef={search} shortcut="Ctrl K"
             placeholder={t("Rechercher un skill", "Search skills")} />

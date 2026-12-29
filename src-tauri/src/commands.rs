@@ -4,7 +4,7 @@ use std::collections::HashSet;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex, PoisonError, RwLock, RwLockReadGuard};
 
-use tauri::{AppHandle, State};
+use tauri::{AppHandle, Manager, State};
 use tauri_plugin_autostart::ManagerExt;
 use tokio::sync::oneshot;
 
@@ -167,19 +167,31 @@ pub fn get_server_status(app: AppHandle, state: State<'_, AppState>) -> AppResul
         stdio_args: endpoint.stdio_args,
         store_path: state.store.root().to_string_lossy().into_owned(),
         skills_count: state.store.skill_markdowns()?.len(),
-        tool_calls_count: state.tool_calls_count.load(Ordering::Relaxed).max(
-            MetricsStore::for_store(&state.store)
-                .load(&state.store)
-                .total_calls,
-        ),
+        tool_calls_count: state
+            .tool_calls_count
+            .load(Ordering::Relaxed)
+            .max(MetricsStore::for_store(&state.store).summary().total_calls),
         autostart_enabled: app.autolaunch().is_enabled().unwrap_or(false),
         platform: std::env::consts::OS.to_string(),
     })
 }
 
 #[tauri::command]
-pub fn get_token_metrics(state: State<'_, AppState>) -> AppResult<TokenMetrics> {
-    Ok(MetricsStore::for_store(&state.store).load(&state.store))
+pub async fn get_token_metrics(
+    state: State<'_, AppState>,
+    summary_only: Option<bool>,
+) -> AppResult<TokenMetrics> {
+    let store = state.store.clone();
+    tokio::task::spawn_blocking(move || {
+        let metrics = MetricsStore::for_store(&store);
+        if summary_only.unwrap_or(false) {
+            metrics.summary()
+        } else {
+            metrics.load(&store)
+        }
+    })
+    .await
+    .map_err(|error| AppError::internal(error.to_string()))
 }
 
 #[tauri::command]
@@ -203,7 +215,11 @@ pub fn get_settings(state: State<'_, AppState>) -> AppResult<AppSettings> {
 }
 
 #[tauri::command]
-pub fn save_settings(state: State<'_, AppState>, settings: AppSettings) -> AppResult<AppSettings> {
+pub fn save_settings(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    settings: AppSettings,
+) -> AppResult<AppSettings> {
     if settings.port < 1024 {
         return Err(AppError::invalid(
             "Le port doit être compris entre 1024 et 65535.",
@@ -214,13 +230,23 @@ pub fn save_settings(state: State<'_, AppState>, settings: AppSettings) -> AppRe
         .write()
         .unwrap_or_else(PoisonError::into_inner);
     state.try_start_http_server(settings.port, || SkillStore::save_settings(&settings))?;
+    let update_tray = current.language != settings.language;
     *current = settings.clone();
+    drop(current);
+    if update_tray {
+        if let Some(tray) = app.try_state::<crate::TrayItems>() {
+            tray.set_language(&settings.language);
+        }
+    }
     Ok(settings)
 }
 
 #[tauri::command]
-pub fn list_skills(state: State<'_, AppState>) -> AppResult<Vec<SkillMeta>> {
-    state.store.list_skills()
+pub async fn list_skills(state: State<'_, AppState>) -> AppResult<Vec<SkillMeta>> {
+    let store = state.store.clone();
+    tokio::task::spawn_blocking(move || store.list_skills())
+        .await
+        .map_err(|error| AppError::internal(error.to_string()))?
 }
 
 #[tauri::command]
@@ -267,7 +293,7 @@ pub async fn execute_code(
 }
 
 #[tauri::command]
-pub fn scan_harnesses(
+pub async fn scan_harnesses(
     state: State<'_, AppState>,
     extra_dirs: Option<Vec<String>>,
 ) -> AppResult<Vec<HarnessStatus>> {
@@ -275,7 +301,10 @@ pub fn scan_harnesses(
     dirs.extend(extra_dirs.unwrap_or_default());
     let mut seen = HashSet::new();
     dirs.retain(|dir| seen.insert(dir.clone()));
-    harnesses::scan_harnesses(&state.store, &dirs)
+    let store = state.store.clone();
+    tokio::task::spawn_blocking(move || harnesses::scan_harnesses(&store, &dirs))
+        .await
+        .map_err(|error| AppError::internal(error.to_string()))?
 }
 
 #[tauri::command]
@@ -293,6 +322,11 @@ pub fn install_mcp(
     transport: McpTransport,
 ) -> AppResult<McpInstallResult> {
     harnesses::install_mcp_to_harness(&harness_id, transport, &state.endpoint_config())
+}
+
+#[tauri::command]
+pub fn install_guides() -> Vec<String> {
+    harnesses::install_guides()
 }
 
 #[tauri::command]

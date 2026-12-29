@@ -3,6 +3,7 @@ import { Check, ChevronDown, ChevronRight, Minus } from "lucide-react";
 import { errorMessage } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { displayPath, editorName, useWorkspace } from "../lib/workspace";
+import EditorIcon from "./EditorIcon";
 import type { ImportReport } from "../types";
 import { Switch } from "./ui";
 
@@ -89,6 +90,7 @@ export function SourceGroups({ sources, compact = false, disabled }: {
                 onChange={() => choose(paths, n < paths.length)} />
               <button type="button" className="source-expand" aria-expanded={open}
                 onClick={() => setExpanded(open ? expanded.filter((id) => id !== group.id) : [...expanded, group.id])}>
+                <EditorIcon id={group.id} />
                 <span className="source-info"><strong className="ellipsis">{group.name}</strong>
                   {!compact && <code title={group.path} className="ellipsis">{group.path}</code>}
                 </span>
@@ -147,7 +149,7 @@ export function Report({ report }: { report: ImportReport }) {
       {report.items.map((item) => (
         <div key={item.sourcePath}>
           <code>{item.sourcePath}</code>
-          <p>{item.message} {item.deletedSource && t("Source supprimée.", "Source deleted.")}</p>
+          <p>{errorMessage(item.message)} {item.deletedSource && t("Source supprimée.", "Source deleted.")}</p>
         </div>
       ))}
     </details>

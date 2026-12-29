@@ -68,6 +68,13 @@ impl MetricsStore {
         metrics
     }
 
+    /// Home and the title bar only need the counters. Never reopen the whole library on a timer.
+    pub fn summary(&self) -> TokenMetrics {
+        let metrics = self.read().unwrap_or_default();
+        let last_known = metrics.store_full_load_tokens;
+        Self::refresh(metrics, last_known)
+    }
+
     pub fn load(&self, store: &SkillStore) -> TokenMetrics {
         Self::refresh(
             self.read().unwrap_or_default(),
@@ -104,12 +111,15 @@ impl MetricsStore {
 
     pub fn record_tool_call(
         &self,
-        store: &SkillStore,
         tool_name: &str,
         consumed_tokens: u64,
-        baseline_tokens: u64,
+        full_load: u64,
     ) -> AppResult<TokenMetrics> {
-        self.update(compute_store_full_load_tokens(store), |metrics| {
+        let baseline_tokens = match tool_name {
+            "search" | "read" | "execute" => full_load,
+            _ => consumed_tokens,
+        };
+        self.update(full_load, |metrics| {
             metrics.total_calls = metrics.total_calls.saturating_add(1);
             let counter = match tool_name {
                 "search" => Some(&mut metrics.search_calls),
@@ -170,7 +180,7 @@ pub fn estimate_onboarding_savings(
         .iter()
         .find(|skill| &skill.slug == example)
         .map(|s| s.name.clone());
-    let summary = serde_json::to_string_pretty(&index)?;
+    let summary = crate::mcp::compact_index(&index)?;
     estimate.filtered_tokens = estimate_tokens(&summary).saturating_add(example_tokens);
     (estimate.saved_tokens, estimate.savings_percent) =
         savings(estimate.full_load_tokens, estimate.filtered_tokens);
@@ -217,11 +227,15 @@ mod tests {
         let (_tmp, store, metrics) = fixture();
         for name in ["search", "read", "execute", "install", "uninstall"] {
             MetricsStore::for_store(&store)
-                .record_tool_call(&store, name, 5, if name == "read" { 30 } else { 1 })
+                .record_tool_call(name, 5, if name == "read" { 30 } else { 1 })
                 .unwrap();
         }
         let fresh = SkillStore::new(store.root().into()).unwrap();
         add(&fresh, "new", "abcde");
+        let summary = metrics.summary();
+        assert_eq!(summary.total_calls, 5);
+        assert_eq!(summary.store_full_load_tokens, 1);
+        assert_eq!(summary.saved_tokens, 25);
         let counters = metrics.load(&fresh);
         assert_eq!(counters.total_calls, 5);
         assert_eq!(counters.search_calls, 1);
@@ -250,7 +264,7 @@ mod tests {
         add(&store, "present", "abcdefghij");
         fs::write(&metrics.path, b"{").unwrap();
         assert_eq!(metrics.load(&store).total_calls, 0);
-        let one = metrics.record_tool_call(&store, "read", 1, 10).unwrap();
+        let one = metrics.record_tool_call("read", 1, 10).unwrap();
         assert_eq!((one.total_calls, one.saved_tokens), (1, 9));
         let mut stale = one;
         stale.saved_tokens = 0;
@@ -278,7 +292,7 @@ mod tests {
                 scope.spawn(|| {
                     for _ in 0..12 {
                         MetricsStore::for_store(&store)
-                            .record_tool_call(&store, "search", 1, 3)
+                            .record_tool_call("search", 1, 3)
                             .unwrap();
                         let bytes = fs::read(&metrics.path).unwrap();
                         let sample: TokenMetrics = serde_json::from_slice(&bytes).unwrap();
@@ -314,7 +328,7 @@ mod tests {
         assert_eq!(sample.estimation_method, ESTIMATION_METHOD);
         let mut index = store.search("", None, None).unwrap();
         index.retain(|skill| skill.slug != "other");
-        let search = estimate_tokens(&serde_json::to_string_pretty(&index).unwrap());
+        let search = estimate_tokens(&crate::mcp::compact_index(&index).unwrap());
         assert_eq!(
             sample.full_load_tokens,
             estimate_tokens(&first) + estimate_tokens(&second)
@@ -322,7 +336,7 @@ mod tests {
         assert_eq!(sample.filtered_tokens, search + estimate_tokens(&first));
         assert_eq!(sample.saved_tokens, estimate_tokens(&second) - search);
         assert!(sample.savings_percent > 0.0 && sample.savings_percent < 100.0);
-        metrics.record_tool_call(&store, "execute", 11, 12).unwrap();
+        metrics.record_tool_call("execute", 11, 12).unwrap();
         let before = fs::read(&metrics.path).unwrap();
         let all = estimate_onboarding_savings(&store, None).unwrap();
         assert_eq!(all.skills_count, 3);
