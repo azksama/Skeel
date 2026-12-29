@@ -8,5 +8,6 @@ test-results/
 playwright-report/
 .tools/
 src-tauri/target/
+*.ads
 *.bak
 .DS_Store

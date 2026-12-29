@@ -1,6 +1,6 @@
 # Skeel · Repères d’intégration
 
-Ouvrir [la maquette Argos](skillmode-redesign.ads) et lancer la prévisualisation sur **Démarrage · 1 · Langue**. Le document comprend 28 planches, dont les parcours de l’application, les composants, l’identité, l’installateur Windows et l’extension GitHub. Les exemples sont locaux à la maquette. La prévisualisation ne lit ni ne modifie les skills, les éditeurs ou le serveur de la personne.
+Dans la maquette locale Argos Design, lancer la prévisualisation sur **Démarrage · 1 · Langue**. Le document comprend 28 planches, dont les parcours de l’application, les composants, l’identité, l’installateur Windows et l’extension GitHub. Les exemples sont locaux à la maquette. La prévisualisation ne lit ni ne modifie les skills, les éditeurs ou le serveur de la personne.
 
 ## Parcours à essayer
 
@@ -11,7 +11,7 @@ Ouvrir [la maquette Argos](skillmode-redesign.ads) et lancer la prévisualisatio
 5. Dans **07 · Accueil**, cliquer sur les compteurs pour accéder à **Activité**. Les trois raccourcis et le bouton de catalogue donnent accès aux versions, aux copies locales, à l’import et au catalogue.
 6. La barre supérieure conserve **Accueil**, **Mes skills**, **Éditeurs** et **Playground**, suivis de la roue dentée. Le point, placé à gauche de Réduire, affiche l’état MCP au survol ou au focus clavier. La planche **08 b** montre l’infobulle. Le clic ouvre les réglages.
 7. Dans les réglages, alterner entre **Serveur MCP** et **Mises à jour**. Le canal Stable ou Bêta, la vérification périodique, les liens d’extension et le guide des agents sont regroupés sur la planche **06 b**.
-8. Le visuel **10** est le fond réel de l’installateur Velopack. Les lames débordent volontairement du cadre du motif. La planche **11** présente le bouton GitHub des extensions Chrome et Firefox. La [maquette du site](skeel-site.ads) est séparée.
+8. Le visuel **10** est le fond réel de l’installateur Velopack. Les lames débordent volontairement du cadre du motif. La planche **11** présente le bouton GitHub des extensions Chrome et Firefox. Les [repères du site](../site/DESIGN.md) sont séparés.
 
 La sélection de langue propose sept options avec drapeaux. Pour les éditeurs, utiliser les [pictogrammes monochromes sur fond transparent](../public/editors/NOTICE.md). Les révisions et compteurs des maquettes illustrent le rendu. L’application interroge sa bibliothèque locale.
 
@@ -19,7 +19,7 @@ La sélection de langue propose sept options avec drapeaux. Pour les éditeurs, 
 
 La piste retenue est la variante 5 de la grille de neuf. Le symbole est un éventail de trois lames. Employer le [symbole vectoriel](skeel-symbol.svg) à côté du nom ou les signatures [claire](skeel-wordmark-white.svg) et [sombre](skeel-wordmark-black.svg) qui incluent déjà le lettrage. L’icône d’application existe en [SVG](skeel-icon.svg) et en [PNG de 256 px](skeel-icon-256.png). Pour la zone de notification, employer les exports [16 px](skeel-tray-16.png) et [32 px](skeel-tray-32.png).
 
-La [version précédente](archive/avant-logo-5/skillmode-redesign.ads) reste disponible avec ses icônes pour comparaison.
+Les [icônes précédentes](archive/avant-logo-5/) restent disponibles pour comparaison.
 
 ## Décisions de conception
 
