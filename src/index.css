@@ -334,6 +334,7 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .settings-main .field:nth-child(2) { width: 55%; }
 .install-modal { width: min(520px, 90vw); border-radius: 12px; border: 1px solid var(--stroke); max-height: calc(100% - 40px); }
 .install-modal form { padding: 30px 36px; display: grid; gap: 16px; }
+.github-cli { display: grid; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }
 .install-modal footer { border-top: 1px solid var(--line); padding-top: 20px; }
 .install-fields { display: grid; gap: 18px; margin: 6px 0; }
 .install-fields .actions { margin-top: -6px; gap: 12px; }
@@ -437,16 +438,46 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .saving-ratio { margin-top: 12px; font-size: 18px; min-height: 27px; }
 .metrics-comparison { margin: clamp(18px, 20vh - 110px, 42px) 0; }
 .metrics-comparison .row:first-child { color: var(--secondary); }
-.metrics-comparison .row:last-child > strong { font-size: 22px; }
+.metrics-comparison .row > strong { font-size: 22px; }
+.metrics-comparison .row:last-child { color: var(--secondary); margin-top: 6px; }
 .metrics-comparison code { font-size: 15px; }
 .divisions { display: grid; grid-template-columns: repeat(60, minmax(0, 1fr)); gap: 2px; margin: 16px 0; height: 22px; }
 .divisions span { background: var(--line); }
-.divisions .used { background: var(--text); }
+.divisions.measured span { background: var(--active); }
+.divisions.measured .used { background: var(--secondary); }
 .method { margin-bottom: 10px; }
 .metrics > p:last-of-type { margin-bottom: 24px; }
 .metrics footer { margin-top: auto; padding-top: 24px; border-top: 1px solid var(--line); }
 .activity { display: flex; flex-direction: column; }
-.activity-stats { display: grid; margin: 26px 0 18px; padding-bottom: 22px; border-bottom: 1px solid var(--line); grid-template-columns: 26% 43% 31%; }
+.savings-chart { margin-top: 16px; }
+.savings-chart .segments { flex-shrink: 0; }
+.savings-chart .segments button { padding: 0 10px; min-height: 28px; font-size: 13px; }
+.activity-stats { display: grid; margin: 20px 0 16px; grid-template-columns: 36% 34% 30%; }
+.activity-stats > div:first-child strong { color: var(--active); }
+.activity-summary { margin-bottom: 18px; }
+.chart-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 15px; font-size: 13px; color: var(--secondary); }
+.chart-detail strong { color: var(--text); min-width: 52px; }
+.chart-detail b { font-weight: 500; color: var(--text); }
+.saved-key::before, .used-key::before { content: ""; display: inline-block; vertical-align: 1px; width: 7px; height: 7px; border-radius: 2px; margin-right: 6px; background: var(--active); }
+.used-key::before { background: var(--secondary); }
+.chart-plot { display: grid; grid-template-columns: auto 1fr; gap: 6px 12px; margin: 18px 0; color: var(--quiet); font-size: 12px; }
+.chart-axis, .chart-dates { display: flex; justify-content: space-between; }
+.chart-axis { flex-direction: column; align-items: end; line-height: 1; margin-block: -6px; }
+.chart-dates { grid-column: 2; }
+.chart-bars { display: flex; height: clamp(95px, 16vh, 160px); border-block: 1px solid var(--line); background: linear-gradient(transparent calc(50% - .5px), var(--line) 50%, transparent calc(50% + .5px)); }
+.chart-bars button { display: flex; flex: 1 1 0; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; }
+.chart-bars button[aria-pressed=true] { background: #34d3990c; }
+.chart-bars button i { width: min(74%, 41px); opacity: .66; }
+.chart-bars button[aria-pressed=true] i { opacity: 1; }
+.saved-bar { background: var(--active); border-radius: 3px 3px 0 0; }
+.used-bar { background: var(--secondary); }
+.chart-empty { padding-block: 22px 10px; max-width: 58ch; }
+.chart-heading { padding-top: 14px; margin: 14px 0 8px; border-top: 1px solid var(--line); }
+.tool-breakdown { display: grid; grid-template-columns: 39% 23% 23% 15%; align-items: center; text-align: right; min-height: 30px; }
+.tool-breakdown > div { display: grid; grid-template-columns: 84px 1fr; align-items: center; text-align: left; }
+.tool-labels { color: var(--secondary); font-size: 13px; }
+.tool-track { display: block; height: 4px; background: var(--line); border-radius: 2px; }
+.tool-track i { display: block; height: 100%; border-radius: inherit; background: var(--active); }
 .activity-stats div { color: var(--secondary); }
 .activity-stats div + div { border-left: 1px solid var(--line); padding-left: 24px; }
 .activity-stats strong { color: var(--text); display: block; font-size: 22px; margin-bottom: 4px; }

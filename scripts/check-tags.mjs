@@ -59,7 +59,7 @@ const revisions = {
   "openai/skills": "49f948faa9258a0c61caceaf225e179651397431",
   "android/skills": "c3391a1fd07434c7d4e4b34838cbca26e5f569d0",
   "anthropics/skills": "719bc4d770751e89b8937629f83a2f87bcdef070",
-  "emilkowalski/skill": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
+  "emilkowalski/skills": "3ee2f065beba5b627beba0217d79d17b9c2a8423",
   "vercel-labs/agent-skills": "18e8440f8e9eebe072fe1617bf19af957e942a97",
   "obra/superpowers": "522986dabe61efd8bee711a6ffe30df679cf6195"
 };

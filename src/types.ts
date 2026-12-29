@@ -172,7 +172,13 @@ export interface UpdateStatus {
   canInstall: boolean;
 }
 
+export interface ToolTotals {
+  calls: number;
+  consumedTokens: number;
+  savedTokens: number;
+}
 export interface TokenMetrics {
+  daily?: Record<string, Record<string, ToolTotals>>;
   totalCalls: number;
   searchCalls: number;
   readCalls: number;

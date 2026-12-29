@@ -18,6 +18,8 @@ pub(super) struct TreeEntry {
 }
 #[derive(Deserialize, Debug)]
 pub(super) struct Snapshot {
+    #[serde(skip)]
+    pub canonical_repo: Option<String>,
     pub sha: String,
     pub truncated: bool,
     pub tree: Vec<TreeEntry>,
@@ -67,13 +69,15 @@ impl Snapshot {
 
     pub async fn fetch(client: &Client, source: &Source) -> AppResult<Self> {
         source.validate()?;
-        let base = format!("https://api.github.com/repos/{}", source.repo);
+        let mut base = format!("https://api.github.com/repos/{}", source.repo);
+        let mut canonical_repo = None;
         let auth = account::authorization().await?;
         // A linked GitHub CLI account may have broader permissions than Skeel needs.
         if auth.is_some() {
             #[derive(Deserialize)]
             struct Repository {
                 private: bool,
+                full_name: String,
             }
             let metadata = net::api_get(
                 client,
@@ -83,10 +87,20 @@ impl Snapshot {
                 auth.as_ref(),
             )
             .await?;
-            if serde_json::from_slice::<Repository>(&metadata)?.private {
+            let repository = serde_json::from_slice::<Repository>(&metadata)?;
+            if repository.private {
                 return Err(AppError::Forbidden(
                     "Seuls les dépôts publics sont pris en charge.".into(),
                 ));
+            }
+            if repository.full_name != source.repo {
+                let canonical = Source {
+                    repo: repository.full_name,
+                    ..source.clone()
+                };
+                canonical.validate()?;
+                base = format!("https://api.github.com/repos/{}", canonical.repo);
+                canonical_repo = Some(canonical.repo);
             }
         }
         let rev = if sha(&source.branch) {
@@ -121,7 +135,14 @@ impl Snapshot {
         }
         // A tree ID identifies content, not necessarily a commit that raw URLs can address.
         tree.sha = rev;
+        tree.canonical_repo = canonical_repo;
         Ok(tree)
+    }
+    pub fn canonical(&self, mut source: Source) -> Source {
+        if let Some(repo) = &self.canonical_repo {
+            source.repo.clone_from(repo);
+        }
+        source
     }
     pub fn choices(&self, src: &Source) -> Vec<Source> {
         let mut found = Vec::new();
@@ -233,9 +254,10 @@ impl Snapshot {
     }
     pub async fn download(&self, client: &Client, src: &Source, dest: &Path) -> AppResult<()> {
         let mut files = self.files(src)?;
+        let repo = self.canonical_repo.as_ref().unwrap_or(&src.repo);
         // Large skills use one archive. Only materialize the files selected from the Git tree.
         if files.len() > 6 {
-            let url = format!("https://codeload.github.com/{}/zip/{}", src.repo, self.sha);
+            let url = format!("https://codeload.github.com/{}/zip/{}", repo, self.sha);
             if let Ok(bytes) = net::get(client, &url, 25 * 1024 * 1024, "application/zip").await {
                 let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
                 let names: HashMap<_, _> = files
@@ -268,7 +290,7 @@ impl Snapshot {
             let mut url = url::Url::parse("https://raw.githubusercontent.com").unwrap();
             url.path_segments_mut()
                 .unwrap()
-                .extend(src.repo.split('/'))
+                .extend(repo.split('/'))
                 .push(&self.sha)
                 .extend(f.path.split('/'));
             let url = url.to_string();

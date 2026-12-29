@@ -17,6 +17,7 @@ fn setup() -> (tempfile::TempDir, SkillStore, PathBuf) {
 }
 fn tree(doc: &str) -> Snapshot {
     Snapshot {
+        canonical_repo: None,
         sha: "a".repeat(40),
         truncated: false,
         tree: vec![

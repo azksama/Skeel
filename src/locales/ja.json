@@ -431,5 +431,19 @@
   "{n} deleted": "{n} 件削除",
   "{n} fewer tokens · estimated": "推定 {n} のトークンを節約",
   "{skills} also in editors": "エディターにもある{skills}",
-  "{skills} found. Select the files to copy.": "{skills}が見つかりました。コピーするファイルを選択してください。"
+  "{skills} found. Select the files to copy.": "{skills}が見つかりました。コピーするファイルを選択してください。",
+  "Find GitHub CLI": "GitHub CLI を検索",
+  "If needed, run gh auth login in a terminal.": "必要に応じてターミナルで gh auth login を実行してください。",
+  "Searching…": "検索中…",
+  "GitHub CLI was not found in the usual locations.": "標準の場所に GitHub CLI が見つかりません。",
+  "Saved": "削減",
+  "Used": "消費",
+  "Daily savings": "日ごとの削減量",
+  "{n}d": "{n}日",
+  "Savings rate": "削減率",
+  "Saved per call": "呼び出しごとの削減量",
+  "No MCP calls during this period.": "この期間に MCP の呼び出しはありません。",
+  "The chart starts with the next MCP call. Earlier totals are preserved.": "次の MCP 呼び出しからグラフに記録されます。以前の合計は保持されます。",
+  "Since reset": "リセット以降",
+  "Calls": "呼び出し"
 }

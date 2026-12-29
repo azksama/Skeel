@@ -431,5 +431,19 @@
   "{n} deleted": "已刪除 {n} 項",
   "{n} fewer tokens · estimated": "預估節省 {n} 的 Token",
   "{skills} also in editors": "編輯器中也有 {skills}",
-  "{skills} found. Select the files to copy.": "找到 {skills}。請選擇要複製的檔案。"
+  "{skills} found. Select the files to copy.": "找到 {skills}。請選擇要複製的檔案。",
+  "Find GitHub CLI": "尋找 GitHub CLI",
+  "If needed, run gh auth login in a terminal.": "如有需要，請在終端機執行 gh auth login。",
+  "Searching…": "正在尋找…",
+  "GitHub CLI was not found in the usual locations.": "在常用位置找不到 GitHub CLI。",
+  "Saved": "節省",
+  "Used": "消耗",
+  "Daily savings": "每日節省量",
+  "{n}d": "{n} 天",
+  "Savings rate": "節省比例",
+  "Saved per call": "每次呼叫節省",
+  "No MCP calls during this period.": "此期間沒有 MCP 呼叫。",
+  "The chart starts with the next MCP call. Earlier totals are preserved.": "圖表從下次 MCP 呼叫開始記錄。先前的總數會保留。",
+  "Since reset": "自上次重設以來",
+  "Calls": "呼叫"
 }

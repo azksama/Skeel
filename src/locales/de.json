@@ -431,5 +431,19 @@
   "{n} deleted": "{n} gelöscht",
   "{n} fewer tokens · estimated": "{n} weniger Tokens · geschätzt",
   "{skills} also in editors": "{skills} auch in Editoren",
-  "{skills} found. Select the files to copy.": "{skills} gefunden. Wählen Sie die zu kopierenden Dateien."
+  "{skills} found. Select the files to copy.": "{skills} gefunden. Wählen Sie die zu kopierenden Dateien.",
+  "Find GitHub CLI": "GitHub CLI suchen",
+  "If needed, run gh auth login in a terminal.": "Bei Bedarf im Terminal gh auth login ausführen.",
+  "Searching…": "Suche läuft…",
+  "GitHub CLI was not found in the usual locations.": "GitHub CLI wurde in den üblichen Ordnern nicht gefunden.",
+  "Saved": "Gespart",
+  "Used": "Verbraucht",
+  "Daily savings": "Tägliche Einsparungen",
+  "{n}d": "{n} T.",
+  "Savings rate": "Einsparung",
+  "Saved per call": "Pro Aufruf gespart",
+  "No MCP calls during this period.": "Keine MCP-Aufrufe in diesem Zeitraum.",
+  "The chart starts with the next MCP call. Earlier totals are preserved.": "Das Diagramm beginnt mit dem nächsten MCP-Aufruf. Die bisherigen Summen bleiben erhalten.",
+  "Since reset": "Seit dem Zurücksetzen",
+  "Calls": "Aufrufe"
 }

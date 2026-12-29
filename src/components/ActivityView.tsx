@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { useWorkspace } from "../lib/workspace";
 import type { TokenMetrics } from "../types";
 import { Autostart, Connections } from "./ui";
+import SavingsChart from "./SavingsChart";
 
 export default function ActivityView() {
   const { t, language, number, percent } = useI18n();
@@ -38,13 +39,8 @@ export default function ActivityView() {
   }, []);
 
   const divisions = metrics?.baselineTokens ? Math.round(metrics.consumedTokens * 60 / metrics.baselineTokens) : 0;
-  const tools = [
-    ["search", t("Chercher un skill", "Search skills"), metrics?.searchCalls],
-    ["read", t("Lire un fichier", "Read a file"), metrics?.readCalls],
-    ["execute", t("Exécuter du JavaScript", "Run JavaScript"), metrics?.executeCalls],
-    ["install", t("Installer un skill", "Install a skill"), metrics?.installCalls],
-    ["uninstall", t("Retirer un skill", "Remove a skill"), metrics?.uninstallCalls],
-  ] as const;
+  const counter = number(metrics?.savedTokens ?? 0);
+  const condensed = counter.length > 9;
 
   return (
     <div className="split">
@@ -52,7 +48,9 @@ export default function ActivityView() {
         <h2>{t("Tokens économisés", "Tokens saved")}</h2>
         <p>{t("Estimation depuis la dernière remise à zéro", "Estimated since the last reset")}</p>
         {metrics && <>
-          <div className="big-counter">{number(metrics.savedTokens)}</div>
+          <div className="big-counter" title={counter}>
+            {condensed ? new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 2 }).format(metrics.savedTokens) : counter}
+          </div>
           <div className="saving-ratio">
             {metrics.savedTokens > 0 && <>−{percent(metrics.savingsPercent)} {t("par rapport au chargement intégral", "vs. full load")}</>}
             {!metrics.totalCalls && t("En attente du premier appel MCP", "Waiting for the first MCP call")}
@@ -62,12 +60,16 @@ export default function ActivityView() {
               <span>{t("Chargement intégral estimé", "Estimated full load")}</span>
               <code>{number(metrics.baselineTokens)}</code>
             </div>
-            <div className="divisions" aria-hidden="true">
+            <div className={metrics.baselineTokens ? "divisions measured" : "divisions"} aria-hidden="true">
               {Array.from({ length: 60 }, (_, i) => <span key={i} className={i < divisions ? "used" : ""} />)}
             </div>
             <div className="row">
               <h4>{t("Tokens consommés", "Tokens consumed")}</h4>
               <strong>{number(metrics.consumedTokens)}</strong>
+            </div>
+            <div className="row">
+              <span>{t("Appels MCP", "MCP calls")}</span>
+              <code>{number(metrics.totalCalls)}</code>
             </div>
           </div>
           <p className="method" title={metrics.estimationMethod}>
@@ -102,23 +104,14 @@ export default function ActivityView() {
           </button>
         </header>
         {error && <p role="alert">{error}</p>}
-        <div className="activity-stats">
-          <div><strong>{number(status.skillsCount)}</strong>{t("Skills","Skills")}</div>
-          <div><strong>{number(editors.filter((e) => e.mcpInstalled).length)}</strong>{t("Éditeurs connectés", "Connected editors")}</div>
-          <div><strong>{metrics ? number(metrics.totalCalls) : "—"}</strong>{t("Appels MCP", "MCP calls")}</div>
-        </div>
-        <div className="row">
-          <h3>{t("Outils MCP", "MCP tools")}</h3>
-          <button type="button" className="text-button" onClick={() => navigate("playground")}>
-            <SquareTerminal size={16} />{t("Playground","Playground")}
-          </button>
-        </div>
-        {tools.map(([name, description, total]) => (
-          <div key={name} className="tool-count">
-            <code>{name}</code><span>{description}</span><code>{total === undefined ? "—" : number(total)}</code>
-          </div>
-        ))}
+        {metrics && <SavingsChart metrics={metrics} />}
         <footer>
+          <div className="row activity-summary">
+            <small>{number(status.skillsCount)} {t("Skills", "Skills")} · {t("Éditeurs connectés", "Connected editors")} {number(editors.filter(e => e.mcpInstalled).length)}</small>
+            <button type="button" className="text-button" onClick={() => navigate("playground")}>
+              <SquareTerminal size={16} />{t("Playground","Playground")}
+            </button>
+          </div>
           <button type="button" className="row connections-link" onClick={showSettings}>
             <h3>{t("Connexions MCP et démarrage", "MCP connections and startup")}</h3><ChevronRight size={17} />
           </button>

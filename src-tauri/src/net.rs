@@ -61,25 +61,58 @@ fn api_url(raw: &str) -> AppResult<Url> {
     Ok(url)
 }
 
+// A repository rename is a 301 to the repository's permanent numeric ID.
+// Never send a credential to an arbitrary Location, even on a GitHub host.
+fn moved_repository(original: &Url, location: &str) -> Option<Url> {
+    let path = original.path().strip_prefix("/repos/")?;
+    let (owner, name) = path.split_once('/')?;
+    if owner.is_empty() || name.is_empty() || name.contains('/') || original.query().is_some() {
+        return None;
+    }
+    let id = location.strip_prefix("https://api.github.com/repositories/")?;
+    if id.is_empty() || !id.bytes().all(|b| b.is_ascii_digit()) {
+        return None;
+    }
+    Url::parse(&format!(
+        "https://api.github.com/repositories/{}",
+        id.parse::<u64>().ok()?
+    ))
+    .ok()
+}
+
 pub async fn api_request(
     url: &str,
     accept: &str,
     auth: HeaderValue,
 ) -> AppResult<reqwest::Response> {
     let url = api_url(url)?;
-    // No authenticated redirects, even to another GitHub host.
-    Client::builder()
+    let client = Client::builder()
         .user_agent(concat!("Skeel/", env!("CARGO_PKG_VERSION")))
         .connect_timeout(Duration::from_secs(8))
         .timeout(Duration::from_secs(40))
         .redirect(reqwest::redirect::Policy::none())
-        .build()?
-        .get(url)
-        .header(reqwest::header::ACCEPT, accept)
-        .header(reqwest::header::AUTHORIZATION, auth)
-        .send()
-        .await
-        .map_err(|e| AppError::Http(e.without_url()))
+        .build()?;
+    let request = |target: Url| {
+        client
+            .get(target)
+            .header(reqwest::header::ACCEPT, accept)
+            .header(reqwest::header::AUTHORIZATION, auth.clone())
+            .send()
+    };
+    let response = request(url.clone()).await.map_err(|e| e.without_url())?;
+    if response.status() == reqwest::StatusCode::MOVED_PERMANENTLY {
+        if let Some(target) = response
+            .headers()
+            .get(reqwest::header::LOCATION)
+            .and_then(|v| v.to_str().ok())
+            .and_then(|v| moved_repository(&url, v))
+        {
+            return request(target)
+                .await
+                .map_err(|e| AppError::Http(e.without_url()));
+        }
+    }
+    Ok(response)
 }
 
 pub async fn api_get(
@@ -123,6 +156,31 @@ pub async fn read_bytes(mut res: reqwest::Response, limit: usize) -> AppResult<V
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn only_a_repository_can_move_to_a_numeric_api_id() {
+        let repo = api_url("https://api.github.com/repos/a/b").unwrap();
+        let target = "https://api.github.com/repositories/1183325896";
+        assert_eq!(moved_repository(&repo, target).unwrap().as_str(), target);
+        for bad in [
+            "https://api.github.com/repositories/123?extra",
+            "https://api.github.com/repositories/123/commits",
+            "https://api.github.com/repositories/../user",
+            "https://api.github.com.evil.example/repositories/123",
+            "https://api.github.com@evil.example/repositories/123",
+            "https://github.com/repositories/123",
+            "http://api.github.com/repositories/123",
+            "https://api.github.com/user",
+        ] {
+            assert!(moved_repository(&repo, bad).is_none());
+        }
+        for other in [
+            "https://api.github.com/user",
+            "https://api.github.com/repos/a/b/commits/HEAD",
+        ] {
+            assert!(moved_repository(&api_url(other).unwrap(), target).is_none());
+        }
+    }
+
     #[test]
     fn restrict_auth_to_github_api() {
         for raw in [

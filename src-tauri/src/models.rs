@@ -239,7 +239,19 @@ impl Default for AppSettings {
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ToolTotals {
+    pub calls: u64,
+    pub consumed_tokens: u64,
+    pub saved_tokens: u64,
+}
+
+pub type DayTotals = std::collections::BTreeMap<String, ToolTotals>;
+
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct TokenMetrics {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub daily: std::collections::BTreeMap<chrono::NaiveDate, DayTotals>,
     pub total_calls: u64,
     pub search_calls: u64,
     pub read_calls: u64,

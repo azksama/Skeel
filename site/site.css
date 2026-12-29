@@ -16,7 +16,7 @@
   --width: min(86.11vw, 1240px);
   --section-pad: clamp(5rem, 8.3vw, 7.5rem);
   --focus: #00775b;
-  --portion: 5.203%;
+  --portion: 5.219%;
   --ease: cubic-bezier(.2, .75, .25, 1);
   background: var(--paper);
   color: var(--ink);
@@ -170,6 +170,10 @@ a.comparison {
   background: #0c926b;
   transition: width .36s var(--ease);
 }
+.downloads { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem }
+.downloads svg { width: 1.125rem; height: 1.125rem; fill: currentColor; flex-shrink: 0 }
+.downloads .other-platform { display: inline-flex; gap: .55rem; min-height: 2.75rem; align-items: center; font-weight: 550; letter-spacing: -.015em }
+.other-platform:hover, .portable:hover { text-decoration: underline; text-underline-offset: .25em }
 .cta {
   display: inline-flex;
   align-items: center;
@@ -185,9 +189,6 @@ a.comparison {
   transition: background .2s, transform .2s var(--ease);
 }
 a.cta { gap: .9rem }
-.cta svg { width: 1.125rem; height: 1.125rem; fill: currentColor; flex-shrink: 0 }
-.cta[aria-busy="true"] { cursor: progress }
-.cta[aria-busy="true"] svg { opacity: .6 }
 .files { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; min-width: 0 }
 .files .view-demo {
   width: 87.6%;
@@ -444,11 +445,8 @@ pre { white-space: pre-wrap; overflow-wrap: anywhere; font: .94rem/1.55 var(--mo
   text-wrap: pretty;
 }
 .guide { gap: .7em; border-bottom: 1px solid; font-size: 1.125rem; font-weight: 600; padding-block: .4rem; letter-spacing: -.02em }
-#obtenir { display: none; margin-block: 2rem; scroll-margin-block: 4rem; border-top: 1px solid var(--line); padding-top: 2rem }
-#obtenir:target { display: block }
-#obtenir p, #obtenir pre { margin-block: 1rem }
-#obtenir p { color: var(--muted) }
-#obtenir a { font-weight: 600 }
+.platform-note { color: var(--muted); max-width: 35ch; font-size: .96rem; line-height: 1.55; margin: 1.4rem 0 .6rem }
+.portable { font-weight: 550; font-size: .96rem; min-height: 2.5rem }
 .steps { border-bottom: 1px solid var(--line) }
 .steps summary { font-size: clamp(1.2rem, 1.81vw, 1.625rem); min-height: clamp(4.1rem, 5.7vw, 5.125rem); font-weight: 600; letter-spacing: -.035em }
 .steps .toggle { width: .81em; height: .81em }

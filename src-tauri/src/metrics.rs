@@ -5,7 +5,7 @@ use std::fs::{self, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
 
-use chrono::Utc;
+use chrono::{Local, NaiveDate, Utc};
 use tempfile::NamedTempFile;
 
 use crate::models::{AppResult, OnboardingSavingsEstimate, TokenMetrics};
@@ -40,6 +40,27 @@ fn savings(baseline: u64, consumed: u64) -> (u64, f64) {
     (saved, percent)
 }
 
+// Store local calendar dates and a bounded set of counters only. A tool name
+// provided by an unknown client must never end up in the activity history.
+fn record_day(metrics: &mut TokenMetrics, day: NaiveDate, tool: &str, consumed: u64, saved: u64) {
+    let name = match tool {
+        "search" | "read" | "execute" | "install" | "uninstall" => tool,
+        _ => "other",
+    };
+    let totals = metrics
+        .daily
+        .entry(day)
+        .or_default()
+        .entry(name.into())
+        .or_default();
+    totals.calls = totals.calls.saturating_add(1);
+    totals.consumed_tokens = totals.consumed_tokens.saturating_add(consumed);
+    totals.saved_tokens = totals.saved_tokens.saturating_add(saved);
+    metrics
+        .daily
+        .retain(|date, _| (0..90).contains(&(day - *date).num_days()));
+}
+
 pub struct MetricsStore {
     path: PathBuf,
 }
@@ -70,7 +91,8 @@ impl MetricsStore {
 
     /// Home and the title bar only need the counters. Never reopen the whole library on a timer.
     pub fn summary(&self) -> TokenMetrics {
-        let metrics = self.read().unwrap_or_default();
+        let mut metrics = self.read().unwrap_or_default();
+        metrics.daily.clear();
         let last_known = metrics.store_full_load_tokens;
         Self::refresh(metrics, last_known)
     }
@@ -136,7 +158,15 @@ impl MetricsStore {
             metrics.baseline_tokens = metrics
                 .baseline_tokens
                 .saturating_add(baseline_tokens.max(consumed_tokens));
-            metrics.updated_at = Some(Utc::now().to_rfc3339());
+            let now = Utc::now();
+            record_day(
+                metrics,
+                now.with_timezone(&Local).date_naive(),
+                tool_name,
+                consumed_tokens,
+                baseline_tokens.saturating_sub(consumed_tokens),
+            );
+            metrics.updated_at = Some(now.to_rfc3339());
         })
     }
 
@@ -259,6 +289,62 @@ mod tests {
     }
 
     #[test]
+    fn legacy_totals_are_preserved_without_inventing_daily_history() {
+        let (_tmp, store, metrics) = fixture();
+        let old = TokenMetrics {
+            total_calls: 9,
+            consumed_tokens: 40,
+            baseline_tokens: 90,
+            ..Default::default()
+        };
+        let json = serde_json::to_value(old).unwrap();
+        assert!(json.get("daily").is_none());
+        fs::write(&metrics.path, serde_json::to_vec(&json).unwrap()).unwrap();
+        metrics.record_tool_call("read", 4, 20).unwrap();
+        metrics.record_tool_call("install", 3, 500).unwrap();
+        let current = metrics.load(&store);
+        assert_eq!((current.total_calls, current.saved_tokens), (11, 66));
+        assert_eq!(current.daily.len(), 1);
+        let counters = current.daily.values().next().unwrap();
+        assert_eq!(
+            (counters["read"].calls, counters["read"].saved_tokens),
+            (1, 16)
+        );
+        assert_eq!(
+            (
+                counters["install"].consumed_tokens,
+                counters["install"].saved_tokens
+            ),
+            (3, 0)
+        );
+        assert!(metrics.summary().daily.is_empty());
+        assert!(metrics.reset(&store).unwrap().daily.is_empty());
+    }
+
+    #[test]
+    fn history_uses_calendar_days_and_fixed_tool_labels() {
+        let mut counters = TokenMetrics::default();
+        let today = NaiveDate::from_ymd_opt(2028, 3, 1).unwrap();
+        for n in (0..100).rev() {
+            record_day(
+                &mut counters,
+                today - chrono::Days::new(n),
+                "untrusted input",
+                20,
+                0,
+            );
+        }
+        record_day(&mut counters, today, "search", 3, 10);
+        record_day(&mut counters, today, "search", 1, 2);
+        assert_eq!(counters.daily.len(), 90);
+        assert_eq!(counters.daily[&today]["other"].calls, 1);
+        assert_eq!(counters.daily[&today]["search"].saved_tokens, 12);
+        assert!(!serde_json::to_string(&counters)
+            .unwrap()
+            .contains("untrusted input"));
+    }
+
+    #[test]
     fn corrupt_metrics_recover_and_reset_preserves_live_cost_only() {
         let (_tmp, store, metrics) = fixture();
         add(&store, "present", "abcdefghij");
@@ -306,6 +392,14 @@ mod tests {
         assert_eq!(result.total_calls, 72);
         assert_eq!(result.consumed_tokens, 72);
         assert_eq!(result.baseline_tokens, 216);
+        assert_eq!(
+            result
+                .daily
+                .values()
+                .map(|day| day["search"].calls)
+                .sum::<u64>(),
+            72
+        );
     }
 
     #[test]

@@ -280,6 +280,8 @@ async fn apply(
             "Source ou préférences modifiées. Relancez la vérification.".into(),
         ));
     }
+    // Persist the canonical name only after the original source and digest were rechecked.
+    let source = tree.canonical(source);
     let id = backup_id();
     store::write_source_metadata(temp.path(), &source.url())?;
     save_tracking(
@@ -303,7 +305,7 @@ pub async fn install(
 ) -> AppResult<InstallResult> {
     let client = net::client()?;
     let tree = Snapshot::browse(&client, &source).await?;
-    let chosen = tree.resolve(&source, None)?;
+    let chosen = tree.canonical(tree.resolve(&source, None)?);
     let stage = tempfile::Builder::new()
         .prefix(".skeel-github-")
         .tempdir_in(store.root())?;
@@ -434,7 +436,7 @@ pub async fn link(
 ) -> AppResult<SkillVersion> {
     let mut source = Source::parse(url)?;
     let tree = Snapshot::fetch(&net::client()?, &source).await?;
-    source = tree.resolve(&source, Some(slug))?;
+    source = tree.canonical(tree.resolve(&source, Some(slug))?);
     let remote = tree.digest(&source)?;
     let _guard = db_lock(store)?;
     let dir = expect_same(store, slug, digest)?;

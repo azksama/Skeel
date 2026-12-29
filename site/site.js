@@ -212,9 +212,6 @@ function setLanguage(lang) {
   description.content = copy.meta;
   labels.forEach(el => { el.textContent = copy[el.dataset.i18n]; });
   names.forEach(el => el.setAttribute("aria-label", copy[el.dataset.label]));
-  if ($("#download").hasAttribute("aria-busy")) {
-    $("#download span").textContent = $("#download-status").textContent = copy.checking;
-  }
   languages.forEach(el => el.setAttribute("aria-checked", String(el === active)));
   $("#current-language").textContent = active.querySelector("span").textContent;
   trigger.querySelector("img").src = active.querySelector("img").src;
@@ -310,64 +307,12 @@ all('a[href^="#"]').forEach(link => link.addEventListener("click", () => reveal(
 window.addEventListener("hashchange", () => reveal(location.hash));
 reveal(location.hash);
 
-/* Check availability only when a visitor asks for a package.
-   Links are built from fixed filenames, never taken from an API response. */
-const release = "https://github.com/azksama/Skeel/releases/latest/download/";
-const setup = "Skeel-win-Setup.exe";
-const download = $("#download");
-const extensions = $("#extensions");
-let pending;
-
-async function getPackages() {
-  const request = new AbortController();
-  const timeout = setTimeout(() => request.abort(), 4200);
-  try {
-    const response = await fetch("https://api.github.com/repos/azksama/Skeel/releases/latest", {
-      credentials: "omit", referrerPolicy: "no-referrer", signal: request.signal
-    });
-    if (!response.ok) return new Set();
-    const data = await response.json();
-    if (data.draft || data.prerelease || !Array.isArray(data.assets)) return new Set();
-    return new Set(data.assets.filter(asset => asset.state === "uploaded" && asset.size > 0).map(asset => asset.name));
-  } catch {
-    return new Set();
-  } finally {
-    clearTimeout(timeout);
-  }
+// Keep both real links usable without JavaScript or a GitHub API quota.
+const mac = navigator.userAgentData?.platform === "macOS" ||
+  (/^Mac/.test(navigator.platform) && navigator.maxTouchPoints < 2);
+if (mac) {
+  const primary = $("#download-mac");
+  primary.className = "cta";
+  $("#download").className = "other-platform";
+  $(".downloads").prepend(primary);
 }
-
-async function packages() {
-  pending ??= getPackages();
-  const assets = await pending;
-  pending = null;
-  if (assets.has(setup)) download.href = release + setup;
-  for (const link of all("[data-asset]")) {
-    if (!assets.has(link.dataset.asset)) continue;
-    link.href = release + link.dataset.asset;
-    link.hidden = false;
-    $(".packages").hidden = false;
-  }
-}
-
-extensions.addEventListener("toggle", () => {
-  if (extensions.open) packages();
-});
-download.addEventListener("click", async event => {
-  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || download.hash !== "#obtenir") return;
-  event.preventDefault();
-  if (download.hasAttribute("aria-busy")) return;
-  const status = $("#download-status");
-  download.setAttribute("aria-busy", "true");
-  const label = download.querySelector("span");
-  label.textContent = status.textContent = copy.checking;
-  await packages();
-  label.textContent = copy.download;
-  status.textContent = "";
-  download.removeAttribute("aria-busy");
-  if (download.hash === "#obtenir") {
-    location.hash = "obtenir";
-    $("#obtenir").focus({ preventScroll: true });
-  } else {
-    location.assign(download.href);
-  }
-});

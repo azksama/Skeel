@@ -199,8 +199,46 @@ try {
   console.log("Language selection and native persistence passed for all seven locales");
   await home();
   await click(".stat");
-  await el(".metrics").waitFor();
+  await expect(p.locator(".chart-bars button")).toHaveCount(7);
+  const counters = JSON.parse(readFileSync(join(root, "metrics.json"), "utf8"));
+  assert.equal(Object.values(counters.daily)[0].search.calls, 1);
+  // Calendar and boundary fixtures are confined to the disposable test profile.
+  const day = (offset) => {
+    const d = new Date();
+    d.setDate(d.getDate() - offset);
+    return [d.getFullYear(), d.getMonth()+1, d.getDate()].map(n => String(n).padStart(2, "0")).join("-");
+  };
+  const sampleDays = [3, 5, 0, 7, 4, 9, 6, 8, 2, 1];
+  for (const [i, calls] of sampleDays.entries()) {
+    if (!calls) continue;
+    const savedTokens = calls * 9000;
+    const consumedTokens = calls * 400;
+    const tool = i % 2 ? "read" : "execute";
+    counters.daily[day(i)] ??= {};
+    counters.daily[day(i)][tool] = { calls, savedTokens, consumedTokens };
+    counters.totalCalls += calls;
+    counters[tool+"Calls"] += calls;
+    counters.consumedTokens += consumedTokens;
+    counters.baselineTokens += consumedTokens + savedTokens;
+    counters.savedTokens += savedTokens;
+  }
+  writeFileSync(join(root, "metrics.json"), JSON.stringify(counters));
+  await click(".activity header button");
+  await expect(el(".chart-heading small")).toContainText("35");
+  await el(".chart-bars button").focus();
+  await p.keyboard.press("ArrowRight");
+  await expect(p.locator(".chart-bars button").nth(1)).toHaveAttribute("aria-pressed","true");
   await shot("activity");
+  for (const range of [30, 90, 7]) {
+    await p.locator(".savings-chart .segments button").nth([7,30,90].indexOf(range)).click();
+    await expect(p.locator(".chart-bars button")).toHaveCount(range);
+    await expect(el(".chart-heading small")).toContainText(range === 7 ? "35" : "46");
+  }
+  await click(".metrics footer .btn");
+  await click(".metrics .destructive");
+  await expect(el(".chart-empty")).toBeVisible();
+  assert.equal((await invoke("get_token_metrics")).totalCalls, 0);
+  console.log("Daily MCP totals, 7/30/90 days, keyboard selection and reset passed");
   await home();
   await click(".shortcuts .primary");
   await el(".catalog-entry").waitFor();
@@ -304,7 +342,8 @@ try {
     await button("Annuler").click();
 
     // Deliberately stale fixture copies in this isolated SKEEL_HOME.
-    const demo = ["brand-guidelines","frontend-design","internal-comms"];
+    // Reproduce three historical links to the old, singular repository name.
+    const demo = ["mobile-native","pick-ui-library","prototype"];
     const doc = "# Local specimen\n";
     const oid = createHash("sha1").update("blob "+Buffer.byteLength(doc)+"\0"+doc).digest("hex");
     const digest = createHash("sha256").update("SKILL.md\0"+oid+"\n").digest("hex");
@@ -313,7 +352,7 @@ try {
       mkdirSync(samplePath(n));
       writeFileSync(join(samplePath(n),"SKILL.md"),doc);
       writeFileSync(join(samplePath(n),".skeel-meta.json"),JSON.stringify({github:{
-        revision:"b".repeat(40),digest,automatic:false,source:{repo:"anthropics/skills",branch:"HEAD",path:"skills/"+skill}
+        revision:"b".repeat(40),digest,automatic:false,source:{repo:"emilkowalski/skill",branch:"HEAD",path:"skills/"+skill}
       }}));
     }
     if (process.env.SKEEL_TEST_CLI) {
@@ -365,6 +404,9 @@ try {
       for (const n of demo.keys()) {
         const meta = JSON.parse(readFileSync(join(samplePath(n),".skeel-meta.json"))).github;
         assert.ok(meta.backup);
+        if (process.env.SKEEL_TEST_CLI) assert.equal(meta.source.repo, "emilkowalski/skills");
+        assert.ok(readFileSync(join(samplePath(n),"SKILL.md"),"utf8").includes(demo[n]));
+        console.log("Verified", demo[n], meta.source.repo, meta.revision);
         assert.equal(readFileSync(join(root,"backups","smoke-update-"+n,meta.backup,"SKILL.md"),"utf8"),doc);
       }
       console.log("Batch selection, filtering, local edit protection, independent recovery, update all and backups passed");

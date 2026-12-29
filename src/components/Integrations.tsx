@@ -131,7 +131,7 @@ function GithubAccount() {
       }
       const result = await invoke<Account>(cmd, cmd === "connect_github" ? { token: token ?? null } : {});
       setAccount(result);
-      show(false);
+      if (cmd !== "github_account" || result.linked) show(false);
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -181,6 +181,7 @@ function GithubAccount() {
             onClick={() => {
               setError("");
               show(true);
+              if (isTauriRuntime()) void run("github_account");
             }}
           >
             {title}
@@ -236,17 +237,24 @@ function GithubAccount() {
             }}
           >
             <h2>{title}</h2>
-            {account?.cliAvailable && (
+            <div className="github-cli">
               <button
-                className="btn primary"
+                className={account?.cliAvailable ? "btn primary" : "btn"}
                 type="button"
-                disabled={busy}
-                onClick={() => void run("connect_github")}
+                disabled={busy || !isTauriRuntime()}
+                onClick={() => void run(account?.cliAvailable ? "connect_github" : "github_account")}
               >
                 <Terminal size={16} />
-                {t("Utiliser le compte GitHub CLI", "Use GitHub CLI account")}
+                {account?.cliAvailable
+                  ? t("Utiliser le compte GitHub CLI", "Use GitHub CLI account")
+                  : t("Rechercher GitHub CLI", "Find GitHub CLI")}
               </button>
-            )}
+              <small aria-live="polite">
+                {account?.cliAvailable
+                  ? t("Si nécessaire, lancez gh auth login dans le terminal.", "If needed, run gh auth login in a terminal.")
+                  : busy ? t("Recherche…", "Searching…") : t("GitHub CLI introuvable aux emplacements habituels.", "GitHub CLI was not found in the usual locations.")}
+              </small>
+            </div>
             <p>
               {t(
                 "Créez un jeton à permissions fines avec l’accès en lecture aux dépôts publics uniquement. Ne cochez aucune permission supplémentaire.",

@@ -4,8 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f7f7f4">
+  <link rel="canonical" href="https://skeel.azks.fr/">
   <title>Skeel — Tous vos skills. Moins de tokens.</title>
-  <meta name="description" content="Réunissez vos skills IA sur Windows. Vos agents trouvent et lisent les instructions utiles à la demande grâce au serveur MCP de Skeel.">
+  <meta name="description" content="Réunissez vos skills IA sur Windows et macOS. Vos agents trouvent et lisent les instructions utiles à la demande grâce au serveur MCP de Skeel.">
   <link rel="icon" href="./assets/skeel-icon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
   <script src="./locales.js" defer></script>
@@ -69,14 +70,19 @@
             <strong><span id="savings">−94,8 % de tokens</span><svg aria-hidden="true" viewBox="0 0 16 16"><path d="M8 1v14m-7-7 7 7 7-7"/></svg></strong>
           </span>
           <span class="measure"><span data-i18n="loadAll">20 fichiers</span><i aria-hidden="true"></i><b id="total">50 106</b></span>
-          <span class="measure"><span data-i18n="withSkeel">Avec Skeel</span><i aria-hidden="true"></i><b id="used">2 607</b></span>
+          <span class="measure"><span data-i18n="withSkeel">Avec Skeel</span><i aria-hidden="true"></i><b id="used">2 615</b></span>
           <span class="sr" data-i18n="seeCost">Voir le calcul</span>
         </a>
-        <a class="cta" id="download" href="#obtenir">
-          <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 0h9v9H0zM11 0h9v9h-9zM0 11h9v9H0zM11 11h9v9h-9z"/></svg>
-          <span data-i18n="download">Obtenir pour Windows</span>
-        </a>
-        <span class="sr" id="download-status" role="status"></span>
+        <div class="downloads">
+          <a class="cta" id="download" href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M0 0h9v9H0zM11 0h9v9h-9zM0 11h9v9H0zM11 11h9v9h-9z"/></svg>
+            <span data-i18n="download">Obtenir pour Windows</span>
+          </a>
+          <a class="other-platform" id="download-mac" href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg">
+            <svg aria-hidden="true" viewBox="0 0 20 20"><path d="M14.4 10.6c0-1.6.9-3 2.2-3.8-.8-1.1-2.1-1.8-3.6-1.9-1.5-.1-2.6.9-3.3.9-.8 0-1.8-.8-3-.8C4 5 2 7.3 2 10.8c0 3.1 2.4 8.6 4.9 8.6 1.1 0 1.7-.7 3.1-.7 1.5 0 2 .7 3.2.7 1.9 0 3.6-3 4.2-4.9-1.7-.6-3-2.1-3-3.9ZM13.4.4c-2.5.2-4.1 2.1-4 4.4 2.2.1 4.1-2 4-4.4Z"/></svg>
+            <span data-i18n="downloadMac">Obtenir pour Mac</span>
+          </a>
+        </div>
       </div>
       <figure class="files">
         <a href="#demo" class="view-demo" aria-label="Voir la démo">
@@ -289,20 +295,20 @@
             <div class="summary-metrics">
               <p><span data-i18n="allFiles">Charger les 20 fichiers</span><b id="full-cost">50 106</b></p>
               <div id="segments" aria-hidden="true"></div>
-              <p><span data-i18n="withSkeel">Avec Skeel</span><b id="read-cost">2 607</b></p>
+              <p><span data-i18n="withSkeel">Avec Skeel</span><b id="read-cost">2 615</b></p>
               <div class="cost-bar" aria-hidden="true"></div>
             </div>
             <ol>
-              <li><code id="search">search("frontend design")</code><span id="match">5 résultats · 266 tokens</span></li>
+              <li><code id="search">search("frontend design")</code><span id="match">5 résultats · 274 tokens</span></li>
               <li><code id="read">read("frontend-design")</code><span id="file-cost">1 fichier · 2 341 tokens</span></li>
             </ol>
           </div>
           <details class="estimation" id="cost">
-            <summary><strong id="estimate">≈ 47 499 tokens économisés</strong><i class="toggle" aria-hidden="true"></i></summary>
+            <summary><strong id="estimate">≈ 47 491 tokens économisés</strong><i class="toggle" aria-hidden="true"></i></summary>
             <div class="calculation">
               <p id="baseline" data-i18n="baseline">Si vous chargez les 20 fichiers SKILL.md pour trouver le bon, l’IA reçoit toutes leurs instructions. Ici, Skeel renvoie les résultats de la recherche, puis le seul fichier retenu. Le gain varie si votre agent filtre déjà les skills.</p>
-              <p class="math" id="formula">266 + 2 341 = 2 607 tokens</p>
-              <p class="math" id="difference">50 106 − 2 607 = 47 499 tokens</p>
+              <p class="math" id="formula">274 + 2 341 = 2 615 tokens</p>
+              <p class="math" id="difference">50 106 − 2 615 = 47 491 tokens</p>
               <p data-i18n="estimateNote">Mesure locale sur 20 fichiers publics. Skeel divise le nombre de caractères de chaque fichier ou réponse par quatre et arrondit au supérieur. Les requêtes, les définitions des outils et les fichiers annexes sont exclus. Le décompte facturé dépend du modèle.</p>
               <details id="sources" hidden>
                 <summary><span data-i18n="sources">Voir les 20 fichiers sources</span><i class="toggle" aria-hidden="true"></i></summary>
@@ -318,15 +324,10 @@
       <div>
         <p class="eyebrow" data-i18n="setup">Installation</p>
         <h2 id="setup" data-i18n="getStarted">Pour commencer.</h2>
-        <p class="intro" data-i18n="setupIntro">Installez Skeel sur Windows, puis choisissez vos outils et vos skills.</p>
+        <p class="intro" data-i18n="setupIntro">Installez Skeel sur Windows et macOS, puis choisissez vos outils et vos skills.</p>
         <a class="guide" href="https://github.com/azksama/Skeel#installation"><span data-i18n="guide">Guide d’installation</span><svg class="external" aria-hidden="true" viewBox="0 0 16 16"><path d="M2 14 14 2M3 2h11v11"/></svg></a>
-        <div id="obtenir" tabindex="-1">
-          <h3 data-i18n="fromSource">Installation depuis les sources</h3>
-          <p data-i18n="requirements">Si l’installeur Windows est indisponible, récupérez les sources sur GitHub. Installez Node.js, Rust et les prérequis Tauri. Dans le dossier du projet, lancez ces commandes.</p>
-          <pre>npm install
-npm run pack:velopack</pre>
-          <a href="https://github.com/azksama/Skeel" data-i18n="repository">Voir le dépôt sur GitHub</a>
-        </div>
+        <p class="platform-note" data-i18n="platformNote">Windows x64 ou macOS 12 et versions ultérieures (Apple Silicon et Intel). La version Mac n’est pas notariée par Apple. Sur Mac, glissez Skeel dans Applications.</p>
+        <a class="portable" href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip" data-i18n="portable">Version portable pour Windows</a>
       </div>
       <div class="steps">
         <details open>
@@ -344,18 +345,18 @@ npm run pack:velopack</pre>
         <details id="extensions">
           <summary><span class="index" aria-hidden="true">03</span><span data-i18n="githubImport">Ajouter depuis GitHub</span><i class="toggle" aria-hidden="true"></i></summary>
           <div class="answer">
-              <p data-i18n="githubInfo">Choisissez un skill dans le catalogue ou collez son URL GitHub. Les extensions Chrome et Firefox ajoutent un bouton sur GitHub. Vérifiez la source et confirmez l’ajout dans Skeel.</p>
+              <p data-i18n="githubInfo">Choisissez un skill dans le catalogue ou collez son URL GitHub. Les extensions Chrome et Firefox ajoutent un bouton sur GitHub, skills.sh et huit autres annuaires. Vérifiez la source et confirmez l’ajout dans Skeel.</p>
               <a class="extension-guide" href="https://github.com/azksama/Skeel#extensions-chrome-et-firefox" data-i18n="installExtension">Installer une extension</a>
-              <p class="packages" hidden><span data-i18n="loadLocally">À charger localement</span>
-                <a data-asset="Skeel-Chrome.zip" hidden>Chrome (.zip)</a>
-                <a data-asset="Skeel-Firefox.zip" hidden>Firefox (.zip)</a>
+              <p class="packages"><span data-i18n="loadLocally">À charger localement</span>
+                <a href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-Chrome.zip">Chrome (.zip)</a>
+                <a href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-Firefox.zip">Firefox (.zip)</a>
               </p>
           </div>
         </details>
         <details>
           <summary><span class="index" aria-hidden="true">04</span><span data-i18n="updates">Gérer les mises à jour</span><i class="toggle" aria-hidden="true"></i></summary>
           <div class="answer">
-              <p data-i18n="updateInfo">Skeel peut vérifier les versions des skills liés à GitHub. Pour l’application, choisissez le canal stable ou bêta. Skeel vous demande votre accord avant d’installer sa mise à jour.</p>
+              <p data-i18n="updateInfo">Skeel peut vérifier les versions des skills liés à GitHub. Sur Windows, confirmez l’installation dans Skeel. Sur Mac, téléchargez la nouvelle version et remplacez l’application.</p>
           </div>
         </details>
         <details id="mcp-tools">

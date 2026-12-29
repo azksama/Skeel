@@ -45,27 +45,71 @@ fn base() -> Account {
 }
 
 #[cfg(windows)]
+fn windows_cli(get: impl Fn(&str) -> Option<PathBuf>) -> Option<PathBuf> {
+    // Look only under registered installation roots. Never execute a bare "gh",
+    // a relative PATH entry, or a program from the current skill directory.
+    const LOCATIONS: &[(&str, &str)] = &[
+        ("ProgramW6432", r"GitHub CLI\gh.exe"),
+        ("ProgramFiles", r"GitHub CLI\gh.exe"),
+        ("ProgramFiles(x86)", r"GitHub CLI\gh.exe"),
+        ("LOCALAPPDATA", r"GitHub CLI\gh.exe"),
+        ("LOCALAPPDATA", r"Programs\GitHub CLI\gh.exe"),
+        (
+            "LOCALAPPDATA",
+            r"Microsoft\WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe",
+        ),
+        ("LOCALAPPDATA", r"Microsoft\WinGet\Links\gh.exe"),
+        (
+            "ProgramFiles",
+            r"WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe",
+        ),
+        ("ProgramFiles", r"WinGet\Links\gh.exe"),
+        ("SCOOP", r"apps\gh\current\bin\gh.exe"),
+        ("SCOOP_GLOBAL", r"apps\gh\current\bin\gh.exe"),
+        ("USERPROFILE", r"scoop\apps\gh\current\bin\gh.exe"),
+        ("ProgramData", r"scoop\apps\gh\current\bin\gh.exe"),
+        ("USERPROFILE", r"scoop\shims\gh.exe"),
+        ("ProgramData", r"scoop\shims\gh.exe"),
+        ("SCOOP", r"shims\gh.exe"),
+        ("SCOOP_GLOBAL", r"shims\gh.exe"),
+        ("ChocolateyInstall", r"bin\gh.exe"),
+        ("ProgramData", r"chocolatey\bin\gh.exe"),
+    ];
+    LOCATIONS
+        .iter()
+        .filter_map(|(root, path)| get(root).map(|p| p.join(path)))
+        .find(|p| p.is_absolute() && p.is_file())
+}
+
+#[cfg(windows)]
 fn cli_path() -> Option<PathBuf> {
-    // Don't resolve gh.exe from the working directory or a downloaded skill.
-    [
-        "ProgramW6432",
-        "ProgramFiles",
-        "ProgramFiles(x86)",
-        "LOCALAPPDATA",
-    ]
-    .into_iter()
-    .filter_map(std::env::var_os)
-    .flat_map(|dir| {
-        [r"GitHub CLI\gh.exe", r"Programs\GitHub CLI\gh.exe"].map(|p| PathBuf::from(&dir).join(p))
+    use windows_registry::{CURRENT_USER, LOCAL_MACHINE};
+    windows_cli(|v| std::env::var_os(v).map(PathBuf::from)).or_else(|| {
+        [LOCAL_MACHINE, CURRENT_USER]
+            .into_iter()
+            .find_map(|registry| {
+                let key = registry
+                    .open(r"Software\Microsoft\Windows\CurrentVersion\App Paths\gh.exe")
+                    .ok()?;
+                let path = PathBuf::from(key.get_string("").ok()?.trim_matches('"'));
+                (path.is_absolute()
+                    && path.file_name()?.eq_ignore_ascii_case("gh.exe")
+                    && path.is_file())
+                .then_some(path)
+            })
     })
-    .find(|p| p.is_absolute() && p.is_file())
 }
 #[cfg(not(windows))]
 fn cli_path() -> Option<PathBuf> {
-    ["/usr/bin/gh", "/usr/local/bin/gh", "/opt/homebrew/bin/gh"]
-        .into_iter()
-        .map(PathBuf::from)
-        .find(|p| p.is_file())
+    [
+        "/usr/bin/gh",
+        "/usr/local/bin/gh",
+        "/opt/homebrew/bin/gh",
+        "/opt/local/bin/gh",
+    ]
+    .into_iter()
+    .map(PathBuf::from)
+    .find(|p| p.is_file())
 }
 
 fn invalid() -> AppError {
@@ -267,6 +311,36 @@ pub fn open_github_token_page() -> AppResult<()> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(windows)]
+    #[test]
+    fn cli_discovery_recognizes_package_managers_without_path_search() {
+        let home = tempfile::tempdir().unwrap();
+        let root = home.path();
+        fs::write(root.join("gh.exe"), b"").unwrap();
+        assert_eq!(windows_cli(|_| Some(root.to_owned())), None);
+        for (var, subpath) in [
+            ("ProgramFiles", r"GitHub CLI\gh.exe"),
+            ("LOCALAPPDATA", r"Programs\GitHub CLI\gh.exe"),
+            ("USERPROFILE", r"scoop\apps\gh\current\bin\gh.exe"),
+            ("SCOOP", r"shims\gh.exe"),
+            ("ChocolateyInstall", r"bin\gh.exe"),
+            (
+                "LOCALAPPDATA",
+                r"Microsoft\WinGet\Packages\GitHub.cli_Microsoft.Winget.Source_8wekyb3d8bbwe\bin\gh.exe",
+            ),
+            ("LOCALAPPDATA", r"Microsoft\WinGet\Links\gh.exe"),
+        ] {
+            let file = root.join(subpath);
+            fs::create_dir_all(file.parent().unwrap()).unwrap();
+            fs::write(&file, b"").unwrap();
+            assert_eq!(
+                windows_cli(|name| (name == var).then(|| root.to_owned())).as_ref(),
+                Some(&file)
+            );
+            fs::remove_file(file).unwrap();
+        }
+    }
+
     #[test]
     fn token_validation_and_redaction() {
         for value in ["", "abc\r\nOther: abc", "abc def", &"a".repeat(513)] {

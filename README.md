@@ -2,11 +2,13 @@
 
 **Une bibliothèque de skills pour tous vos éditeurs.** Au lieu de charger toutes les instructions à chaque tâche, votre agent recherche les skills utiles via MCP puis lit uniquement ceux dont il a besoin. L’accueil montre les tokens utilisés et économisés, avec le détail du calcul dans [Activité](#activité-et-estimation-des-tokens).
 
-[Installer pour Windows x64](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe) · [Version portable](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip) · [Chrome et Firefox](#extensions-chrome-et-firefox) · [Toutes les versions](https://github.com/azksama/Skeel/releases)
+[Site officiel](https://skeel.azks.fr/) · [Mac Apple Silicon et Intel](https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg) · [Installer pour Windows x64](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe) · [Version portable](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip) · [Chrome et Firefox](#extensions-chrome-et-firefox) · [Toutes les versions](https://github.com/azksama/Skeel/releases)
 
 ## Installation
 
-Téléchargez et lancez [Skeel-win-Setup.exe](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe). L’installation Velopack pour Windows x64 utilise WebView2. Les exécutables de cette version ne portent pas de signature Authenticode. Vous pouvez comparer leur empreinte avec [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt) via `Get-FileHash .\Skeel-win-Setup.exe -Algorithm SHA256` dans PowerShell. Si vous utilisiez la version 0.1.0, quittez-la depuis la zone de notification avant de lancer cet installateur.
+**macOS 12 ou ultérieur** — Ouvrez [Skeel-mac-Universal.dmg](https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg) et faites glisser Skeel dans Applications. La même application contient les architectures Apple Silicon et Intel. Sa signature locale ne comporte ni Developer ID ni notarisation Apple. macOS peut bloquer la première ouverture. Vérifiez le fichier avec `shasum -a 256 Skeel-mac-Universal.dmg` et comparez le résultat à [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt).
+
+**Windows x64** — Téléchargez et lancez [Skeel-win-Setup.exe](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe). L’installation Velopack pour Windows x64 utilise WebView2. Les exécutables de cette version ne portent pas de signature Authenticode. Vous pouvez comparer leur empreinte avec [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt) via `Get-FileHash .\Skeel-win-Setup.exe -Algorithm SHA256` dans PowerShell. Si vous utilisiez la version 0.1.0, quittez-la depuis la zone de notification avant de lancer cet installateur.
 
 Pour la version portable, extrayez le ZIP complet et lancez `Skeel.exe` à la racine. Elle utilise la même bibliothèque locale. Gardez le dossier à un emplacement stable si des éditeurs utilisent son exécutable. Pour associer les liens du navigateur, ouvrez **Réglages → Intégrations**.
 
@@ -16,17 +18,19 @@ L’accueil donne accès à l’import, au catalogue, aux mises à jour et aux c
 
 Dans **Réglages → Mises à jour**, choisissez **Stable** ou **Bêta**. Le canal Bêta inclut les versions stables plus récentes. Après la configuration initiale, Skeel consulte les publications GitHub au démarrage puis toutes les six heures. Vous pouvez désactiver ce contrôle ou le lancer manuellement.
 
-Skeel vérifie la signature Ed25519 du manifeste avec la clé publique intégrée. Seul **Installer et redémarrer** autorise le téléchargement du paquet et son application après contrôle SHA-256. **Plus tard** conserve la version en cours. Terminez les tâches qui utilisent le MCP avant le redémarrage.
+Skeel vérifie la signature Ed25519 du manifeste avec la clé publique intégrée. Sur Mac, téléchargez le nouveau DMG, quittez Skeel et remplacez l’application. Sous Windows, seul **Installer et redémarrer** autorise le téléchargement du paquet et son application après contrôle SHA-256. **Plus tard** conserve la version en cours. Terminez les tâches qui utilisent le MCP avant le redémarrage.
 
 ## Compte GitHub
 
 Dans **Réglages → Intégrations → Connecter GitHub**, utilisez le compte déjà connecté à GitHub CLI ou créez un jeton à permissions fines avec la lecture des seuls dépôts publics. L’application vérifie le compte, affiche le quota restant et l’heure de renouvellement. Le [quota REST habituel de GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) passe de 60 requêtes par heure et par IP à 5 000 par utilisateur authentifié. Les autres limites de GitHub s’appliquent toujours.
 
-Le Gestionnaire d’identifiants Windows conserve le nom du compte CLI ou le jeton personnel, séparément pour chaque bibliothèque. Les autres plateformes limitent la connexion à la session. Seule l’API `https://api.github.com` reçoit le jeton, sans redirection authentifiée. Les téléchargements bruts et les archives restent anonymes. **Déconnecter** oublie l’association dans Skeel et conserve la session GitHub CLI. Pour révoquer un jeton personnel, utilisez les réglages de votre compte GitHub.
+Pour la connexion CLI, lancez `gh auth status --hostname github.com`, puis `gh auth login --hostname github.com` si nécessaire. Sous Windows, `(Get-Command gh).Source` indique l’exécutable utilisé. Skeel vérifie les dossiers habituels de GitHub CLI, WinGet, Scoop et Chocolatey ainsi que les chemins d’application enregistrés. Pour éviter d’exécuter un programme fourni par un skill, il ignore les exécutables arbitraires du répertoire courant. **Rechercher GitHub CLI** relance la détection. Pour une installation personnalisée hors de ces emplacements, utilisez le jeton à permissions fines.
+
+Le Gestionnaire d’identifiants Windows conserve le nom du compte CLI ou le jeton personnel, séparément pour chaque bibliothèque. Les autres plateformes limitent la connexion à la session. Seule l’API `https://api.github.com` reçoit le jeton, avec les redirections automatiques désactivées. Pour un dépôt renommé, Skeel accepte uniquement une référence numérique de dépôt sur cette même API, contrôle que le dépôt est public et enregistre son nouveau nom à la mise à jour. Les téléchargements bruts et les archives restent anonymes. **Déconnecter** oublie l’association dans Skeel et conserve la session GitHub CLI. Pour révoquer un jeton personnel, utilisez les réglages de votre compte GitHub.
 
 ## Extensions Chrome et Firefox
 
-1. Dans **Réglages → Intégrations**, vérifiez les liens `skeel://`. Skeel détecte les navigateurs Windows enregistrés et les installations courantes. Cliquez sur **Installer** à côté du navigateur ou sur **Navigateur non détecté** pour choisir sa famille. L’application prépare les fichiers localement dans `~/.skeel/browser-extensions/`. Vous pouvez aussi télécharger et décompresser l’une des deux archives ci-dessous.
+1. Dans **Réglages → Intégrations**, vérifiez les liens `skeel://`. Skeel détecte les navigateurs Windows enregistrés et les installations courantes sous Windows et macOS. Cliquez sur **Installer** à côté du navigateur ou sur **Navigateur non détecté** pour choisir sa famille. L’application prépare les fichiers localement dans `~/.skeel/browser-extensions/`. Vous pouvez aussi télécharger et décompresser l’une des deux archives ci-dessous.
 2. Confirmez le chargement dans le navigateur. Si le navigateur refuse l’ouverture directe de sa page interne, copiez l’adresse affichée dans sa barre d’adresse.
    - [Chrome et variantes Chromium](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Chrome.zip), dont Helium, Brave et Edge. Ouvrez la page des extensions (par exemple `chrome://extensions`), activez le mode développeur, puis **Charger l’extension non empaquetée**. Choisissez le dossier indiqué et conservez-le.
    - [Firefox et variantes](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Firefox.zip), dont Zen. Dans `about:debugging#/runtime/this-firefox`, cliquez sur **Charger un module complémentaire temporaire** et choisissez le fichier `manifest.json`. Ce module non signé doit être [rechargé après chaque redémarrage](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
@@ -94,7 +98,7 @@ Les chemins commençant par `~` partent du dossier personnel, soit `%USERPROFILE
 
 Depuis **Accueil → Parcourir le catalogue**, cherchez un des [46 skills sélectionnés](src/catalog.json) et cliquez sur **Installer**. Skeel télécharge le dossier complet de la révision GitHub vérifiée, y compris les références et les scripts. Il ne lance aucun script pendant l’installation. Vérifiez la provenance et les instructions avant de les confier à un agent.
 
-Un petit classifieur local attribue des tags à partir du texte, en complément des tags de l’auteur. Ses 30 catégories sont apprises à la compilation sur des [exemples français et anglais](src-tauri/data/training.tsv) avec des vecteurs TF-IDF et des centroïdes de classe. Les suggestions peuvent être imparfaites, surtout dans d’autres langues. Le contenu ne quitte pas la machine pour ce classement et les fichiers d’origine restent intacts.
+Un petit classifieur local attribue des tags à partir du texte, en complément des tags de l’auteur. Les 71 catégories sont apprises à la compilation à partir d’[exemples](src-tauri/data/training.tsv) et d’[expressions caractéristiques](src-tauri/data/topics.tsv) avec des vecteurs TF-IDF et des centroïdes de classe. Le titre, la description et les expressions caractéristiques ont plus de poids. Le modèle peut s’abstenir si les indices sont insuffisants. Sur les 46 fiches du [test interne](scripts/check-tags.mjs), 78 des 85 tags proposés sont acceptés par la grille de référence, contre 63 sur 102 en 0.3.0. Ce jeu a aussi servi au réglage du modèle. La précision sur d’autres bibliothèques reste à mesurer. Le contenu ne quitte pas la machine pour ce classement et les fichiers d’origine restent intacts.
 
 **Accueil → Mises à jour** montre la source, la révision connue et les changements disponibles. Skeel reconnaît les liens GitHub publics, les métadonnées Git, les fichiers de verrouillage et les déclarations du `SKILL.md`. Il compare aussi les fichiers à un [index local](src-tauri/data/sources.tsv) de 2 616 versions historiques de dix dépôts publics. Les indices partiels sont à confirmer. Un nom seul ne donne jamais l’autorisation d’installer une mise à jour. Pour une source inconnue ou déplacée, utilisez **Associer** ou **Source** et indiquez le dossier GitHub exact.
 
@@ -159,7 +163,9 @@ Sous Windows, macOS et Linux, activez **Lancer au démarrage** pour ouvrir Skeel
 
 ## Activité et estimation des tokens
 
-Le compteur persistant `~/.skeel/metrics.json` est commun aux processus Stdio et au serveur HTTP. Chaque appel à un des cinq outils incrémente le compteur correspondant, y compris si l’outil renvoie une erreur. Les écritures passent par un verrou interprocessus et un remplacement atomique. Le fichier contient les totaux et la date de dernière activité, sans les requêtes ni le contenu des réponses.
+Le compteur persistant `~/.skeel/metrics.json` est commun aux processus Stdio et au serveur HTTP. Chaque appel à un des cinq outils incrémente le compteur correspondant, y compris si l’outil renvoie une erreur. Les écritures passent par un verrou interprocessus et un remplacement atomique. Le fichier conserve les cumuls, la date de dernière activité et les compteurs quotidiens par outil sur 90 jours, sans les requêtes ni le contenu des réponses.
+
+Dans **Activité**, le panneau gauche couvre toute la période depuis la remise à zéro. À droite, choisissez 7, 30 ou 90 jours, aujourd’hui inclus. Survolez une barre ou utilisez les flèches du clavier pour lire le détail de la journée. Le graphique compare les tokens consommés et économisés. Le tableau répartit les gains, la consommation et les appels entre les outils pour la période choisie. Le gain moyen divise les tokens économisés par le nombre total d’appels de cette période. Les cumuls antérieurs à la 0.3.1 restent visibles à gauche. Le détail par date commence au premier appel après la mise à niveau.
 
 La méthode locale `local_chars_div_4` divise le nombre de caractères Unicode par quatre et arrondit à l’entier supérieur. Elle estime le texte que l’outil renvoie à l’agent. La facturation et le tokenizer du modèle peuvent donner des valeurs différentes.
 
@@ -167,7 +173,7 @@ La méthode locale `local_chars_div_4` divise le nombre de caractères Unicode p
 - Pour `install` et `uninstall`, la référence est le coût de la réponse. Ces appels ne produisent aucune économie.
 - Le **Bilan** de démarrage utilise les seuls skills importés, dédupliqués. Il additionne le coût de leur index de recherche et celui du plus grand `SKILL.md` retenu comme exemple. Ce calcul ne modifie jamais le compteur.
 
-La remise à zéro dans **Activité** efface les cumuls. Elle conserve les skills et recalcule le coût de la bibliothèque actuelle.
+La remise à zéro dans **Activité** efface les cumuls et l’historique quotidien. Elle conserve les skills et recalcule le coût de la bibliothèque actuelle.
 
 ## Les cinq outils MCP
 
@@ -224,6 +230,10 @@ npm run tauri build
 
 Les paquets se trouvent par défaut dans `src-tauri/target/release/bundle/`. La commande `npm run dev` seule sert la prévisualisation Vite sur le port 1420 avec des données simulées. Utilisez Tauri pour tester la bibliothèque locale et le moteur Boa.
 
+### Image macOS universelle
+
+Depuis un Mac Apple Silicon, installez les deux cibles avec `rustup target add aarch64-apple-darwin x86_64-apple-darwin` puis lancez `bash scripts/pack-macos.sh` après `npm ci`. Le [workflow macOS](.github/workflows/macos.yml) fabrique et vérifie l’application, les deux architectures, la signature locale, les appels MCP et le DMG dans `dist-macos/`.
+
 ### Installateur Windows avec Velopack
 
 Depuis la racine du dépôt, utilisez Windows PowerShell 5.1 ou ultérieur avec la commande `vpk` dans le PATH ou le runtime .NET 8. En l’absence de `vpk`, le script télécharge la dernière version stable depuis NuGet et la réutilise depuis `.tools/vpk/`.
@@ -236,10 +246,11 @@ npm run test:desktop
 
 Le script utilise la version du projet, le [visuel Argos de 520 × 300](design/skeel-splash.png) et l’icône Windows. Les sorties sont dans `dist-velopack/<version>/releases/` et `dist-extensions/`. Les modes `--mcp-stdio` et `mcp` démarrent le serveur avant Velopack et Tauri.
 
-Pour la publication officielle, `npm run pack:velopack -- -SignFeed` requiert la clé privée du responsable de publication, protégée par DPAPI hors du dépôt. Publiez le paquet complet, le manifeste et sa signature sous le tag correspondant, par exemple `v0.3.0` pour `releases.win.json`. Les versions `X.Y.Z-beta.N` utilisent `releases.win-beta.json` et une préversion GitHub. La clé publique est dans [update-key.hex](src-tauri/data/update-key.hex). Le contrôle `.\scripts\sign-update.ps1 -Feed <chemin> -VerifyOnly` vérifie la signature et les paquets sans clé privée.
+Pour la publication officielle, `npm run pack:velopack -- -SignFeed` requiert la clé privée du responsable de publication, protégée par DPAPI hors du dépôt. Publiez le paquet complet, le manifeste et sa signature sous le tag correspondant, par exemple `v0.3.1` pour `releases.win.json`. Les versions `X.Y.Z-beta.N` utilisent `releases.win-beta.json` et une préversion GitHub. La clé publique est dans [update-key.hex](src-tauri/data/update-key.hex). Le contrôle `.\scripts\sign-update.ps1 -Feed <chemin> -VerifyOnly` vérifie la signature et les paquets sans clé privée.
 
 ### Vérifications supplémentaires
 
+- `node scripts/check-tags.mjs` évalue le classement local des 46 fiches épinglées. `node scripts/test-site-ui.mjs` vérifie les sept langues du site sur quatre profils de navigateur avec Chromium.
 - `npm run test:desktop` lance le binaire Windows dans un profil de test temporaire, avec une bibliothèque isolée et des ports libres. La variable `SKEEL_LIVE_GITHUB=1` ajoute le téléchargement de skills publics. Le test des mises à jour groupées utilise une bibliothèque temporaire. Avec `SKEEL_TEST_CLI=1`, il vérifie aussi un compte GitHub CLI existant et oublie le lien de test. Si Skeel tourne déjà, utilisez un binaire de recette construit avec un identifiant Tauri distinct.
 - `npm run test:extensions` utilise les deux dossiers générés par `pack:extensions`. Installez les moteurs avec `npx playwright install chromium firefox` et fournissez le chemin du module `web-ext` 10 via `SKEEL_WEB_EXT`. Utilisez `SKEEL_LIVE_GITHUB=1` pour tester les pages GitHub réelles. La variable `SKEEL_LIVE_DIRECTORIES=1` ajoute les tests de fiches réelles des annuaires joignables.
 - Pour régénérer les empreintes, clonez sans checkout les six dépôts du catalogue dans un même dossier, sous la forme `auteur_depot`. Conservez l’URL HTTPS d’origine avec le suffixe `.git`, puis exécutez `node scripts/index-sources.mjs <dossier>`.
