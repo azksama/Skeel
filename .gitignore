@@ -1,0 +1,7 @@
+node_modules/
+dist/
+dist-velopack/
+.tools/
+src-tauri/target/
+*.bak
+.DS_Store

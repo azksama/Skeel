@@ -1,0 +1,1 @@
+{"default":{"identifier":"default","description":"Capacités par défaut de la fenêtre principale Skeel","local":true,"windows":["main"],"permissions":["core:default","autostart:allow-enable","autostart:allow-disable","autostart:allow-is-enabled","dialog:allow-open"]}}
