@@ -325,11 +325,22 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
     state.tool_calls_count.fetch_add(1, Ordering::Relaxed);
     // Compter le texte exact présenté au modèle, erreurs d'outil comprises.
     let consumed = estimate_tokens(response["content"][0]["text"].as_str().unwrap_or_default());
+    // MCP does not require the caller to identify its model. Only use an
+    // explicit per-request hint or a model configured for this server process.
+    let model = ["skeel.azks.fr/model", "model", "modelId"]
+        .into_iter()
+        .find_map(|key| optional_string(&params["_meta"], key))
+        .or_else(|| std::env::var("SKEEL_MODEL").ok());
     let store = state.store.clone();
     let name = name.to_owned();
     let recorded = tokio::task::spawn_blocking(move || {
         let full_load = compute_store_full_load_tokens(&store);
-        MetricsStore::for_store(&store).record_tool_call(&name, consumed, full_load)
+        MetricsStore::for_store(&store).record_tool_call(
+            &name,
+            consumed,
+            full_load,
+            model.as_deref(),
+        )
     })
     .await;
     // Une erreur de comptage ne doit pas faire rejouer une installation réussie.

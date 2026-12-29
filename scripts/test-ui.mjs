@@ -131,6 +131,13 @@ async function exercise(lang, viewport) {
     await expect(page.locator("#server-tip")).toBeHidden();
     await click(".stat");
     await screen("activity", ".metrics");
+    await click(".api-savings");
+    await screen("api-rate", ".api-rate select");
+    await page.locator(".api-rate select").selectOption("custom");
+    await page.locator(".api-rate input").fill("0");
+    await screen("custom-rate", ".api-rate input");
+    await click(".api-rate .primary");
+    await expect(page.locator(".api-rate")).not.toBeVisible();
     await home();
     await click(".shortcuts .primary");
     await screen("catalog", ".catalog-entry");

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ArrowRight, ArrowUpRight, ChevronRight, Copy, FolderInput, Library, RefreshCw } from "lucide-react";
 import { getTokenMetrics } from "../api/tauri";
 import { useI18n } from "../lib/i18n";
+import { dollars, estimateApiCost, pricing } from "../lib/pricing";
 import { copiesIn } from "../lib/maintenance";
 import { useWorkspace } from "../lib/workspace";
 import type { TokenMetrics } from "../types";
@@ -11,6 +12,7 @@ export default function HomeView() {
   const { t, number, count, percent, language } = useI18n();
   const {
     status,
+    settings,
     skills,
     harnesses,
     navigate,
@@ -55,6 +57,11 @@ export default function HomeView() {
   );
   const active = status.running;
   const total = metrics?.baselineTokens || 0;
+  const fallback = pricing(settings);
+  const cost = metrics && estimateApiCost(metrics, fallback);
+  const model = cost?.remaining
+    ? t("Référence", "Reference") + " · " + (fallback.name || t("Tarif personnalisé", "Custom price"))
+    : cost?.reported.map((r) => r.name).join(", ");
   const value = (n: number | undefined) => {
     if (n === undefined) return "—";
     return n >= 10000000
@@ -120,13 +127,11 @@ export default function HomeView() {
               <ArrowUpRight size={16} />
             </span>
             <strong title={exact(metrics?.savedTokens)}>{value(metrics?.savedTokens)}</strong>
-            <small>
+            <small title={model}>
               {error
                 ? t("Mesure indisponible", "Metrics unavailable")
-                : total && metrics
-                  ? t("{n} de tokens en moins · estimation", "{n} fewer tokens · estimated", {
-                      n: percent(metrics.savingsPercent),
-                    })
+                : total && metrics && cost
+                  ? <>{percent(metrics.savingsPercent)} · <b className="home-cost">≈ {dollars(cost.amount, language)}</b> {t("au tarif API", "at API rates")}</>
                   : t("Estimation après le premier appel", "Estimated after the first call")}
             </small>
           </button>

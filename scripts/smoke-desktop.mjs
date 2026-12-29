@@ -63,7 +63,7 @@ const example = JSON.stringify({
   jsonrpc: "2.0",
   id: 1,
   method: "tools/call",
-  params: { name: "search", arguments: { query: "accessibility", limit: 2 } },
+  params: { name: "search", arguments: { query: "accessibility", limit: 2 }, _meta: { model: "claude-sonnet-4-6" } },
 });
 const specimen = spawnSync(exe, ["--mcp-stdio"], {
   windowsHide: true,
@@ -202,6 +202,12 @@ try {
   await expect(p.locator(".chart-bars button")).toHaveCount(7);
   const counters = JSON.parse(readFileSync(join(root, "metrics.json"), "utf8"));
   assert.equal(Object.values(counters.daily)[0].search.calls, 1);
+  assert.ok(counters.savedTokens > 0);
+  assert.equal(counters.savedByModel["claude-sonnet-4-6"], counters.savedTokens);
+  const usd = (n) => n.toLocaleString("fr", {style:"currency",currency:"USD",currencyDisplay:"narrowSymbol",
+    maximumFractionDigits:n > 0 && n < 0.01 ? 6 : 2});
+  await expect(el(".api-savings strong")).toContainText(usd(counters.savedTokens * 3 / 1e6));
+  await expect(el(".api-savings small")).toContainText("Claude Sonnet 4.6");
   // Calendar and boundary fixtures are confined to the disposable test profile.
   const day = (offset) => {
     const d = new Date();
@@ -228,7 +234,25 @@ try {
   await el(".chart-bars button").focus();
   await p.keyboard.press("ArrowRight");
   await expect(p.locator(".chart-bars button").nth(1)).toHaveAttribute("aria-pressed","true");
+  const known = counters.savedByModel["claude-sonnet-4-6"];
+  const reference = counters.savedTokens - known;
+  await expect(el(".api-savings strong")).toContainText(usd((known * 3 + reference * 8) / 1e6));
   await shot("activity");
+  await click(".api-savings");
+  await el(".api-rate select").selectOption("custom");
+  await el(".api-rate input").fill("-1");
+  await expect(el(".api-rate .primary")).toBeDisabled();
+  await el(".api-rate input").fill("2,5");
+  await shot("api-rate");
+  await click(".api-rate .primary");
+  await expect(el(".api-savings strong")).toContainText(usd((known * 3 + reference * 2.5) / 1e6));
+  await expect(el(".activity-stats strong")).toContainText(usd((known * 3 + 34 * 9000 * 2.5) / 1e6));
+  assert.equal((await invoke("get_settings")).apiInputPrice, 2.5);
+  await home();
+  await expect(el(".home-cost")).toContainText(usd((known * 3 + reference * 2.5) / 1e6));
+  await click(".stat");
+  await expect(el(".api-savings small")).toContainText("Tarif personnalisé");
+  console.log("Model metadata, mixed costs, reference price, fractional USD and saved custom rate passed");
   for (const range of [30, 90, 7]) {
     await p.locator(".savings-chart .segments button").nth([7,30,90].indexOf(range)).click();
     await expect(p.locator(".chart-bars button")).toHaveCount(range);

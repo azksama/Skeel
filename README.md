@@ -173,6 +173,14 @@ La méthode locale `local_chars_div_4` divise le nombre de caractères Unicode p
 - Pour `install` et `uninstall`, la référence est le coût de la réponse. Ces appels ne produisent aucune économie.
 - Le **Bilan** de démarrage utilise les seuls skills importés, dédupliqués. Il additionne le coût de leur index de recherche et celui du plus grand `SKILL.md` retenu comme exemple. Ce calcul ne modifie jamais le compteur.
 
+### Économie au tarif API
+
+**Accueil** affiche un équivalent en dollars. Dans **Activité**, cliquez sur **Économie API estimée** pour afficher la répartition et choisir le modèle de référence ou un tarif personnalisé en USD par million de tokens d’entrée. Le montant additionne, pour chaque modèle, les tokens économisés multipliés par son tarif et divisés par un million. La période sélectionnée dispose de son propre montant.
+
+Le [protocole MCP](https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolrequestparams) ne requiert pas d’identifiant de modèle. Si le client connaît le modèle, il peut renseigner `params._meta["skeel.azks.fr/model"]`, `params._meta.model` ou `params._meta.modelId` sur chaque `tools/call`. Un processus Stdio dédié peut également déclarer `SKEEL_MODEL`. Seuls les identifiants reconnus sont comptabilisés séparément. Les appels sans modèle reconnu et les cumuls antérieurs suivent le modèle de référence, initialement **GPT-6.3 Astra**. Ce choix est modifiable et ne présume pas du modèle utilisé. Changer la référence recalcule uniquement cette part.
+
+La [grille locale](src/api-pricing.json) utilise les prix standard d’entrée texte en contexte court, relevés le 29 décembre 2026 chez [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) et [Google](https://aistudio.google.com/docs/pricing). Le contexte long, les tarifs régionaux, les caches, les lots, les abonnements et les remises ne sont pas pris en compte. Le calcul local repose sur le scénario de chargement intégral décrit ci-dessus. Il ne consulte aucun compte de facturation.
+
 La remise à zéro dans **Activité** efface les cumuls et l’historique quotidien. Elle conserve les skills et recalcule le coût de la bibliothèque actuelle.
 
 ## Les cinq outils MCP

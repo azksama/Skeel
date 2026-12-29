@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { dollars, estimateApiCost, pricing } from "../lib/pricing";
+import { useWorkspace } from "../lib/workspace";
 import { useI18n } from "../lib/i18n";
 import type { TokenMetrics, ToolTotals } from "../types";
 
@@ -7,6 +9,10 @@ const empty = (): ToolTotals => ({ calls: 0, savedTokens: 0, consumedTokens: 0 }
 function accumulate(totals: ToolTotals, item: ToolTotals) {
   totals.calls += item.calls;
   totals.savedTokens += item.savedTokens;
+  for (const [model, amount] of Object.entries(item.savedByModel ?? {})) {
+    totals.savedByModel ??= {};
+    totals.savedByModel[model] = (totals.savedByModel[model] ?? 0) + amount;
+  }
   totals.consumedTokens += item.consumedTokens;
 }
 
@@ -37,6 +43,8 @@ export default function SavingsChart({ metrics }: { metrics: TokenMetrics }) {
   const [range, setRange] = useState(7);
   const [selected, select] = useState<number>();
   const { days, tools, totals } = series(metrics, range);
+  const fallback = pricing(useWorkspace().settings);
+  const usd = (item: ToolTotals) => dollars(estimateApiCost(item, fallback).amount, language);
   const scale = Math.max(1, ...days.map((d) => d.savedTokens + d.consumedTokens));
   const last = days.reduce((index, d, i) => d.calls ? i : index, range - 1);
   const index = selected ?? last;
@@ -71,6 +79,7 @@ export default function SavingsChart({ metrics }: { metrics: TokenMetrics }) {
       </div>
       {active ? <>
         <div className="activity-stats">
+          <div><strong>≈ {usd(totals)}</strong>{t("Économie API", "API savings")}</div>
           <div><strong title={number(totals.savedTokens)}>{short(totals.savedTokens)}</strong>{t("Tokens économisés", "Tokens saved")}</div>
           <div><strong>{baseline ? percent(100 * totals.savedTokens / baseline) : "—"}</strong>{t("Taux d’économie", "Savings rate")}</div>
           <div><strong>{short(Math.round(totals.savedTokens / totals.calls))}</strong>{t("Gain par appel", "Saved per call")}</div>
@@ -80,6 +89,7 @@ export default function SavingsChart({ metrics }: { metrics: TokenMetrics }) {
           <span className="saved-key">{saved} <b>{number(current.savedTokens)}</b></span>
           <span className="used-key">{used} <b>{number(current.consumedTokens)}</b></span>
           <span>{calls} <b>{number(current.calls)}</b></span>
+          <span className="daily-cost">≈ {usd(current)}</span>
         </div>
         <div className="chart-plot">
           <div className="chart-axis" aria-hidden="true">
@@ -89,7 +99,7 @@ export default function SavingsChart({ metrics }: { metrics: TokenMetrics }) {
             {days.map((day, i) => (
               <button type="button" key={day.key} tabIndex={i === index ? 0 : -1}
                 aria-label={[formatDate.format(day.date), saved, number(day.savedTokens), used,
-                  number(day.consumedTokens), calls, number(day.calls)].join(" ")}
+                  number(day.consumedTokens), calls, number(day.calls), usd(day)].join(" ")}
                 aria-pressed={i === index} onClick={() => select(i)}
                 onPointerEnter={() => select(i)} onFocus={() => select(i)}
                 onKeyDown={(e) => {

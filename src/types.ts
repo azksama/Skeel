@@ -148,6 +148,8 @@ export interface AppSettings {
   updateChannel: "stable" | "beta";
   checkAppUpdates: boolean;
   checkSkillUpdates: boolean;
+  apiPriceModel?: string | null;
+  apiInputPrice?: number | null;
 }
 
 export interface RepoSource { repo: string; branch: string; path: string }
@@ -173,11 +175,13 @@ export interface UpdateStatus {
 }
 
 export interface ToolTotals {
+  savedByModel?: Record<string, number>;
   calls: number;
   consumedTokens: number;
   savedTokens: number;
 }
 export interface TokenMetrics {
+  savedByModel?: Record<string, number>;
   daily?: Record<string, Record<string, ToolTotals>>;
   totalCalls: number;
   searchCalls: number;

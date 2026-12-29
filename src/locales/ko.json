@@ -445,5 +445,14 @@
   "No MCP calls during this period.": "이 기간에는 MCP 호출이 없습니다.",
   "The chart starts with the next MCP call. Earlier totals are preserved.": "다음 MCP 호출부터 차트에 표시됩니다. 이전 누적 값은 유지됩니다.",
   "Since reset": "초기화 이후",
-  "Calls": "호출"
+  "Calls": "호출",
+  "Estimated API savings": "예상 API 비용 절감액",
+  "Reference model": "기준 모델",
+  "Custom price": "직접 입력",
+  "USD per million input tokens": "입력 토큰 100만 개당 USD",
+  "Identified calls use their own model’s price. The reference model applies to other calls and earlier totals.": "모델이 확인된 호출에는 해당 모델 요금이 적용됩니다. 그 외 호출과 이전 누적 값에는 기준 모델 요금이 적용됩니다.",
+  "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "2026년 12월 29일 기준 짧은 컨텍스트의 표준 요금입니다. 캐시와 구독료는 제외되며 실제 청구 금액과 다를 수 있습니다.",
+  "Reference": "기준",
+  "at API rates": "API 단가 기준",
+  "API savings": "API 절감액"
 }

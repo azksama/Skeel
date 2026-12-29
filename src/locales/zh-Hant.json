@@ -445,5 +445,14 @@
   "No MCP calls during this period.": "此期間沒有 MCP 呼叫。",
   "The chart starts with the next MCP call. Earlier totals are preserved.": "圖表從下次 MCP 呼叫開始記錄。先前的總數會保留。",
   "Since reset": "自上次重設以來",
-  "Calls": "呼叫"
+  "Calls": "呼叫",
+  "Estimated API savings": "預估節省的 API 費用",
+  "Reference model": "參考模型",
+  "Custom price": "自訂價格",
+  "USD per million input tokens": "每百萬輸入 token 的美元價格",
+  "Identified calls use their own model’s price. The reference model applies to other calls and earlier totals.": "已識別模型的呼叫依該模型計價。其他呼叫和歷史總量依參考模型計價。",
+  "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "採用 2026 年 12 月 29 日的短上下文標準價格，不含快取和訂閱。實際帳單可能不同。",
+  "Reference": "參考",
+  "at API rates": "依 API 計價",
+  "API savings": "節省費用"
 }

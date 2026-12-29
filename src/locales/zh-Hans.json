@@ -445,5 +445,14 @@
   "No MCP calls during this period.": "此期间没有 MCP 调用。",
   "The chart starts with the next MCP call. Earlier totals are preserved.": "图表从下次 MCP 调用开始记录。之前的总数会保留。",
   "Since reset": "自上次重置以来",
-  "Calls": "调用"
+  "Calls": "调用",
+  "Estimated API savings": "预计节省的 API 费用",
+  "Reference model": "参考模型",
+  "Custom price": "自定义价格",
+  "USD per million input tokens": "每百万输入 token 的美元价格",
+  "Identified calls use their own model’s price. The reference model applies to other calls and earlier totals.": "已识别模型的调用按该模型定价。其他调用和历史总量按参考模型定价。",
+  "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "采用 2026 年 12 月 29 日的短上下文标准价格，不含缓存和订阅。实际账单可能不同。",
+  "Reference": "参考",
+  "at API rates": "按 API 计价",
+  "API savings": "节省费用"
 }

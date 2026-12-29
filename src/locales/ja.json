@@ -445,5 +445,14 @@
   "No MCP calls during this period.": "この期間に MCP の呼び出しはありません。",
   "The chart starts with the next MCP call. Earlier totals are preserved.": "次の MCP 呼び出しからグラフに記録されます。以前の合計は保持されます。",
   "Since reset": "リセット以降",
-  "Calls": "呼び出し"
+  "Calls": "呼び出し",
+  "Estimated API savings": "API 料金の推定削減額",
+  "Reference model": "基準モデル",
+  "Custom price": "カスタム料金",
+  "USD per million input tokens": "入力 100 万トークンあたりの米ドル単価",
+  "Identified calls use their own model’s price. The reference model applies to other calls and earlier totals.": "モデルを特定できた呼び出しにはそのモデルの単価を適用します。その他の呼び出しと過去の合計には基準モデルの単価を適用します。",
+  "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "2026 年 12 月 29 日時点の短いコンテキスト向け標準料金です。キャッシュとサブスクリプションは含まれず、実際の請求額とは異なる場合があります。",
+  "Reference": "基準",
+  "at API rates": "API 料金換算",
+  "API savings": "API 削減額"
 }

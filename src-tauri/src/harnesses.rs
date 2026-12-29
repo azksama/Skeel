@@ -1111,6 +1111,16 @@ fn scan_specs(store: &SkillStore, specs: &[HarnessSpec]) -> Vec<HarnessStatus> {
     out
 }
 
+// macOS exposes temporary folders through /var -> /private/var. These tests
+// need a real home directory with no symlink ancestors, just like /Users/... .
+#[cfg(test)]
+fn plain_test_home() -> tempfile::TempDir {
+    let path = std::env::temp_dir();
+    #[cfg(unix)]
+    let path = path.canonicalize().unwrap();
+    tempfile::tempdir_in(path).unwrap()
+}
+
 fn is_link(meta: &fs::Metadata) -> bool {
     #[cfg(windows)]
     {

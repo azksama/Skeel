@@ -445,5 +445,14 @@
   "No MCP calls during this period.": "Keine MCP-Aufrufe in diesem Zeitraum.",
   "The chart starts with the next MCP call. Earlier totals are preserved.": "Das Diagramm beginnt mit dem nächsten MCP-Aufruf. Die bisherigen Summen bleiben erhalten.",
   "Since reset": "Seit dem Zurücksetzen",
-  "Calls": "Aufrufe"
+  "Calls": "Aufrufe",
+  "Estimated API savings": "Geschätzte API-Ersparnis",
+  "Reference model": "Referenzmodell",
+  "Custom price": "Eigener Preis",
+  "USD per million input tokens": "USD pro Million Eingabetokens",
+  "Identified calls use their own model’s price. The reference model applies to other calls and earlier totals.": "Bei bekanntem Modell gilt dessen Preis. Für andere Aufrufe und frühere Summen gilt das Referenzmodell.",
+  "Standard rates as of Dec 29, 2026 for short contexts, excluding caching and subscriptions. Actual billing may differ.": "Standardpreise vom 29.12.2026 für kurze Kontexte, ohne Cache und Abos. Die Rechnung kann abweichen.",
+  "Reference": "Referenz",
+  "at API rates": "zum API-Tarif",
+  "API savings": "API-Ersparnis"
 }

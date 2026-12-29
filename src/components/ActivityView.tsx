@@ -6,6 +6,7 @@ import { useI18n } from "../lib/i18n";
 import { useWorkspace } from "../lib/workspace";
 import type { TokenMetrics } from "../types";
 import { Autostart, Connections } from "./ui";
+import ApiSavings from "./ApiSavings";
 import SavingsChart from "./SavingsChart";
 
 export default function ActivityView() {
@@ -55,6 +56,7 @@ export default function ActivityView() {
             {metrics.savedTokens > 0 && <>−{percent(metrics.savingsPercent)} {t("par rapport au chargement intégral", "vs. full load")}</>}
             {!metrics.totalCalls && t("En attente du premier appel MCP", "Waiting for the first MCP call")}
           </div>
+          <ApiSavings metrics={metrics} />
           <div className="metrics-comparison">
             <div className="row">
               <span>{t("Chargement intégral estimé", "Estimated full load")}</span>
@@ -76,7 +78,7 @@ export default function ActivityView() {
             {t("Comptage local estimé (caractères / 4) — distinct de la facturation fournisseur",
               "Local estimate (characters / 4) — separate from provider billing")}
           </p>
-          <p>{t("Taille totale du store", "Total library size")} · {number(metrics.storeFullLoadTokens)} tokens</p>
+          <p>{t("Taille de la bibliothèque", "Total library size")} · {number(metrics.storeFullLoadTokens)} tokens</p>
           <footer>
             {confirm ? <div className="inline-confirm">
               <strong>{t("Effacer les compteurs d’activité ?", "Clear activity counters?")}</strong>

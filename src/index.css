@@ -436,7 +436,17 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .metrics > h2 + p { font-size: 15px; margin: 14px 0 clamp(16px, 12vh - 60px, 32px); }
 .metrics .big-counter { margin-left: -4px; }
 .saving-ratio { margin-top: 12px; font-size: 18px; min-height: 27px; }
-.metrics-comparison { margin: clamp(18px, 20vh - 110px, 42px) 0; }
+.metrics-comparison { margin: 20px 0; }
+.home-cost, .daily-cost { color: var(--active); font-weight: 600; }
+.api-savings { margin-top: 20px; padding: 14px 0; border-block: 1px solid var(--line); display: grid; gap: 1px; text-align: left; }
+.api-savings .row { color: var(--secondary); }
+.api-savings strong { font-size: 26px; letter-spacing: -.025em; color: var(--active); }
+.api-savings:hover .row { color: var(--text); }
+.api-rate form { gap: 12px; }
+.api-calculation { display: grid; gap: 8px; max-height: 180px; overflow-y: auto; }
+.api-calculation .row:last-child { padding-top: 10px; border-top: 1px solid var(--line); }
+.api-calculation .row strong:last-child { color: var(--active); }
+.api-rate select option { background: var(--panel); }
 .metrics-comparison .row:first-child { color: var(--secondary); }
 .metrics-comparison .row > strong { font-size: 22px; }
 .metrics-comparison .row:last-child { color: var(--secondary); margin-top: 6px; }
@@ -452,7 +462,7 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .savings-chart { margin-top: 16px; }
 .savings-chart .segments { flex-shrink: 0; }
 .savings-chart .segments button { padding: 0 10px; min-height: 28px; font-size: 13px; }
-.activity-stats { display: grid; margin: 20px 0 16px; grid-template-columns: 36% 34% 30%; }
+.activity-stats { display: grid; margin: 20px 0 16px; grid-template-columns: 28% 27% 23% 22%; }
 .activity-stats > div:first-child strong { color: var(--active); }
 .activity-summary { margin-bottom: 18px; }
 .chart-detail { display: flex; flex-wrap: wrap; align-items: center; gap: 5px 15px; font-size: 13px; color: var(--secondary); }
@@ -478,9 +488,9 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .tool-labels { color: var(--secondary); font-size: 13px; }
 .tool-track { display: block; height: 4px; background: var(--line); border-radius: 2px; }
 .tool-track i { display: block; height: 100%; border-radius: inherit; background: var(--active); }
-.activity-stats div { color: var(--secondary); }
-.activity-stats div + div { border-left: 1px solid var(--line); padding-left: 24px; }
-.activity-stats strong { color: var(--text); display: block; font-size: 22px; margin-bottom: 4px; }
+.activity-stats div { color: var(--secondary); font-size: 13px; overflow-wrap: anywhere; }
+.activity-stats div + div { border-left: 1px solid var(--line); padding-left: 14px; }
+.activity-stats strong { color: var(--text); display: block; font-size: clamp(16px,1.52vw,22px); margin-bottom: 4px; }
 .tool-count { display: grid; align-items: center; grid-template-columns: 26% 1fr auto; min-height: 34px; }
 .tool-count span { color: var(--secondary); }
 .tool-count code { font-size: 15px; }

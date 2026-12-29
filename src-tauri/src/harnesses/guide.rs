@@ -134,7 +134,7 @@ mod tests {
     use super::*;
     #[test]
     fn shared_guide_not_imported_and_removed_only_after_last_owner() {
-        let d = tempfile::tempdir().unwrap();
+        let d = plain_test_home();
         let specs = specs_for(d.path(), Some(&d.path().join("config")), None, &[]);
         let a = specs.iter().find(|h| h.id == "vscode").unwrap();
         let b = specs.iter().find(|h| h.id == "copilot-cli").unwrap();
@@ -166,7 +166,7 @@ mod tests {
     }
     #[test]
     fn existing_or_edited_guide_is_preserved() {
-        let d = tempfile::tempdir().unwrap();
+        let d = plain_test_home();
         let a = HarnessSpec::client("test", "test", "json", None).skills(d.path().to_owned());
         let file = location(&a).unwrap().join("SKILL.md");
         install(&a).unwrap();

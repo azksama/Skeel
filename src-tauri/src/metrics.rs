@@ -40,9 +40,35 @@ fn savings(baseline: u64, consumed: u64) -> (u64, f64) {
     (saved, percent)
 }
 
+// Store only recognized public model IDs. A client-supplied label, prompt or
+// provider credential must never reach the metrics file as a dynamic key.
+fn model_id(raw: &str) -> Option<&'static str> {
+    #[derive(serde::Deserialize)]
+    struct Model {
+        id: String,
+    }
+    static MODELS: std::sync::LazyLock<Vec<Model>> = std::sync::LazyLock::new(|| {
+        serde_json::from_str(include_str!("../../src/api-pricing.json")).expect("model price table")
+    });
+    let lower = raw.trim().to_ascii_lowercase();
+    let name = match lower.split_once('/') {
+        Some(("openai" | "anthropic" | "google" | "models", id)) => id,
+        Some(_) => return None,
+        None => &lower,
+    };
+    MODELS.iter().find(|m| m.id == name).map(|m| m.id.as_str())
+}
+
 // Store local calendar dates and a bounded set of counters only. A tool name
 // provided by an unknown client must never end up in the activity history.
-fn record_day(metrics: &mut TokenMetrics, day: NaiveDate, tool: &str, consumed: u64, saved: u64) {
+fn record_day(
+    metrics: &mut TokenMetrics,
+    day: NaiveDate,
+    tool: &str,
+    consumed: u64,
+    saved: u64,
+    model: Option<&str>,
+) {
     let name = match tool {
         "search" | "read" | "execute" | "install" | "uninstall" => tool,
         _ => "other",
@@ -56,6 +82,12 @@ fn record_day(metrics: &mut TokenMetrics, day: NaiveDate, tool: &str, consumed: 
     totals.calls = totals.calls.saturating_add(1);
     totals.consumed_tokens = totals.consumed_tokens.saturating_add(consumed);
     totals.saved_tokens = totals.saved_tokens.saturating_add(saved);
+    if let Some(id) = model.filter(|_| saved > 0).and_then(model_id) {
+        for counters in [&mut totals.saved_by_model, &mut metrics.saved_by_model] {
+            let count = counters.entry(id.into()).or_default();
+            *count = count.saturating_add(saved);
+        }
+    }
     metrics
         .daily
         .retain(|date, _| (0..90).contains(&(day - *date).num_days()));
@@ -136,6 +168,7 @@ impl MetricsStore {
         tool_name: &str,
         consumed_tokens: u64,
         full_load: u64,
+        model: Option<&str>,
     ) -> AppResult<TokenMetrics> {
         let baseline_tokens = match tool_name {
             "search" | "read" | "execute" => full_load,
@@ -165,6 +198,7 @@ impl MetricsStore {
                 tool_name,
                 consumed_tokens,
                 baseline_tokens.saturating_sub(consumed_tokens),
+                model,
             );
             metrics.updated_at = Some(now.to_rfc3339());
         })
@@ -257,7 +291,7 @@ mod tests {
         let (_tmp, store, metrics) = fixture();
         for name in ["search", "read", "execute", "install", "uninstall"] {
             MetricsStore::for_store(&store)
-                .record_tool_call(name, 5, if name == "read" { 30 } else { 1 })
+                .record_tool_call(name, 5, if name == "read" { 30 } else { 1 }, None)
                 .unwrap();
         }
         let fresh = SkillStore::new(store.root().into()).unwrap();
@@ -300,8 +334,8 @@ mod tests {
         let json = serde_json::to_value(old).unwrap();
         assert!(json.get("daily").is_none());
         fs::write(&metrics.path, serde_json::to_vec(&json).unwrap()).unwrap();
-        metrics.record_tool_call("read", 4, 20).unwrap();
-        metrics.record_tool_call("install", 3, 500).unwrap();
+        metrics.record_tool_call("read", 4, 20, None).unwrap();
+        metrics.record_tool_call("install", 3, 500, None).unwrap();
         let current = metrics.load(&store);
         assert_eq!((current.total_calls, current.saved_tokens), (11, 66));
         assert_eq!(current.daily.len(), 1);
@@ -322,6 +356,35 @@ mod tests {
     }
 
     #[test]
+    fn savings_keep_recognized_models_separate_and_discard_unknown_ids() {
+        let (_tmp, store, metrics) = fixture();
+        for model in [
+            "openai/gpt-6.3-astra",
+            "GPT-6.3-Astra",
+            "claude-sonnet-4-6",
+            "private label",
+        ] {
+            metrics
+                .record_tool_call("search", 5, 25, Some(model))
+                .unwrap();
+        }
+        let m = metrics.load(&store);
+        assert_eq!(m.saved_tokens, 80);
+        assert_eq!(m.saved_by_model.len(), 2);
+        assert_eq!(m.saved_by_model["gpt-6.3-astra"], 40);
+        assert_eq!(m.saved_by_model["claude-sonnet-4-6"], 20);
+        assert_eq!(metrics.summary().saved_by_model, m.saved_by_model);
+        assert_eq!(
+            m.daily.values().next().unwrap()["search"].saved_by_model,
+            m.saved_by_model
+        );
+        assert!(!fs::read_to_string(&metrics.path)
+            .unwrap()
+            .contains("private label"));
+        assert!(metrics.reset(&store).unwrap().saved_by_model.is_empty());
+    }
+
+    #[test]
     fn history_uses_calendar_days_and_fixed_tool_labels() {
         let mut counters = TokenMetrics::default();
         let today = NaiveDate::from_ymd_opt(2028, 3, 1).unwrap();
@@ -332,10 +395,11 @@ mod tests {
                 "untrusted input",
                 20,
                 0,
+                None,
             );
         }
-        record_day(&mut counters, today, "search", 3, 10);
-        record_day(&mut counters, today, "search", 1, 2);
+        record_day(&mut counters, today, "search", 3, 10, None);
+        record_day(&mut counters, today, "search", 1, 2, None);
         assert_eq!(counters.daily.len(), 90);
         assert_eq!(counters.daily[&today]["other"].calls, 1);
         assert_eq!(counters.daily[&today]["search"].saved_tokens, 12);
@@ -350,7 +414,7 @@ mod tests {
         add(&store, "present", "abcdefghij");
         fs::write(&metrics.path, b"{").unwrap();
         assert_eq!(metrics.load(&store).total_calls, 0);
-        let one = metrics.record_tool_call("read", 1, 10).unwrap();
+        let one = metrics.record_tool_call("read", 1, 10, None).unwrap();
         assert_eq!((one.total_calls, one.saved_tokens), (1, 9));
         let mut stale = one;
         stale.saved_tokens = 0;
@@ -378,7 +442,7 @@ mod tests {
                 scope.spawn(|| {
                     for _ in 0..12 {
                         MetricsStore::for_store(&store)
-                            .record_tool_call("search", 1, 3)
+                            .record_tool_call("search", 1, 3, None)
                             .unwrap();
                         let bytes = fs::read(&metrics.path).unwrap();
                         let sample: TokenMetrics = serde_json::from_slice(&bytes).unwrap();
@@ -430,7 +494,7 @@ mod tests {
         assert_eq!(sample.filtered_tokens, search + estimate_tokens(&first));
         assert_eq!(sample.saved_tokens, estimate_tokens(&second) - search);
         assert!(sample.savings_percent > 0.0 && sample.savings_percent < 100.0);
-        metrics.record_tool_call("execute", 11, 12).unwrap();
+        metrics.record_tool_call("execute", 11, 12, None).unwrap();
         let before = fs::read(&metrics.path).unwrap();
         let all = estimate_onboarding_savings(&store, None).unwrap();
         assert_eq!(all.skills_count, 3);

@@ -268,7 +268,7 @@ mod tests {
 
     #[test]
     fn moves_only_verified_stable_sources_and_keeps_recoverable_originals() {
-        let d = tempfile::tempdir().unwrap();
+        let d = plain_test_home();
         let home = d.path();
         let store = SkillStore::new(home.join(".skeel/skills")).unwrap();
         let editor = home.join(".codex/skills");
@@ -324,9 +324,21 @@ mod tests {
         assert_eq!(tick(&mut watch).moved, 0);
     }
 
+    #[cfg(unix)]
+    #[test]
+    fn linked_editor_roots_are_still_excluded() {
+        let home = plain_test_home();
+        let actual = home.path().join("editor");
+        let source = skill(&actual, "a", "sample");
+        let link = home.path().join("linked");
+        std::os::unix::fs::symlink(&actual, &link).unwrap();
+        assert!(source_digest(&source).is_ok());
+        assert!(source_digest(&link.join("a")).is_err());
+    }
+
     #[test]
     fn same_length_change_and_disabled_sync_cannot_remove_a_source() {
-        let d = tempfile::tempdir().unwrap();
+        let d = plain_test_home();
         let store = SkillStore::new(d.path().join(".skeel/skills")).unwrap();
         let source = skill(&d.path().join("test"), "a", "same");
         let dest = skill(store.root(), "a", "diff");

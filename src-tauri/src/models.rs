@@ -211,6 +211,10 @@ pub struct AppSettings {
     pub check_app_updates: bool,
     #[serde(default = "enabled")]
     pub check_skill_updates: bool,
+    #[serde(default)]
+    pub api_price_model: Option<String>,
+    #[serde(default)]
+    pub api_input_price: Option<f64>,
 }
 
 fn enabled() -> bool {
@@ -233,6 +237,8 @@ impl Default for AppSettings {
             update_channel: Default::default(),
             check_app_updates: true,
             check_skill_updates: true,
+            api_price_model: None,
+            api_input_price: None,
         }
     }
 }
@@ -240,6 +246,8 @@ impl Default for AppSettings {
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ToolTotals {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub saved_by_model: std::collections::BTreeMap<String, u64>,
     pub calls: u64,
     pub consumed_tokens: u64,
     pub saved_tokens: u64,
@@ -250,6 +258,8 @@ pub type DayTotals = std::collections::BTreeMap<String, ToolTotals>;
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenMetrics {
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub saved_by_model: std::collections::BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub daily: std::collections::BTreeMap<chrono::NaiveDate, DayTotals>,
     pub total_calls: u64,
