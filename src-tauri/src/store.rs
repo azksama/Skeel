@@ -21,6 +21,7 @@ const MAX_READ_BYTES: u64 = 2 * 1024 * 1024;
 
 #[derive(Debug, Clone, Default)]
 pub struct ParsedFrontmatter {
+    pub author: Option<String>,
     pub name: Option<String>,
     pub description: Option<String>,
     pub tags: Vec<String>,
@@ -309,6 +310,15 @@ fn set_scalar(out: &mut ParsedFrontmatter, key: &str, value: String) {
     }
 }
 
+fn author_label(input: &str) -> Option<String> {
+    let name = unquote_scalar(input.trim());
+    (!name.is_empty()
+        && name.len() <= 120
+        && !name.starts_with(['[', '{', '|', '>', '#'])
+        && !name.chars().any(char::is_control))
+    .then_some(name)
+}
+
 fn parse_yaml_fields(lines: &[&str]) -> ParsedFrontmatter {
     let mut out = ParsedFrontmatter::default();
     let mut i = 0;
@@ -331,6 +341,23 @@ fn parse_yaml_fields(lines: &[&str]) -> ParsedFrontmatter {
         i += 1;
 
         match key.as_str() {
+            "author" | "creator" => {
+                if let Some(author) = author_label(&value) {
+                    out.author = Some(author);
+                }
+            }
+            "metadata" if value.is_empty() => {
+                for line in lines[i..]
+                    .iter()
+                    .take_while(|line| line.starts_with([' ', '\t']) || line.trim().is_empty())
+                {
+                    if let Some((key, value)) = line.trim().split_once(':') {
+                        if key.eq_ignore_ascii_case("author") && out.author.is_none() {
+                            out.author = author_label(value);
+                        }
+                    }
+                }
+            }
             "name" | "description" => {
                 if let Some(indicator) = block_scalar_indicator(&value) {
                     let (block, next_i) = collect_block_scalar(lines, i);
@@ -466,6 +493,7 @@ pub fn parse_frontmatter(markdown: &str) -> ParsedFrontmatter {
     }
 
     let mut parsed = ParsedFrontmatter {
+        author: None,
         name: None,
         description: None,
         tags: Vec::new(),
@@ -782,6 +810,7 @@ impl SkillStore {
             description,
             tags,
             inferred_tags,
+            author: parsed.author,
             path: self.root.join(slug).to_string_lossy().into_owned(),
             files,
             scripts,

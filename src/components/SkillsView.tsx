@@ -9,6 +9,7 @@ import { useI18n } from "../lib/i18n";
 import { displayPath, skillFiles, useWorkspace } from "../lib/workspace";
 import type { SkillMeta, SkillReadResult } from "../types";
 import InstallSkill from "./InstallSkill";
+import { CollectionFilter, collectionGroups } from "./Collections";
 import { LibraryLinks } from "./VersionsView";
 import { copiesIn } from "../lib/maintenance";
 import Markdown from "./Markdown";
@@ -146,14 +147,19 @@ function SkillReader({ skill }: { skill: SkillMeta }) {
 
 export default function SkillsView() {
   const { t, number, count } = useI18n();
-  const { skills, status, navigate, selectedSlug, selectSkill } = useWorkspace();
+  const { skills, settings, maintenance, status, navigate, selectedSlug, selectSkill } = useWorkspace();
+  const [group, setGroup] = useState("");
+  const groups = collectionGroups(skills, maintenance.versions, settings.collections ?? []);
+  const activeGroup = groups.find((g) => g.id === group);
+  const members = activeGroup && new Set(activeGroup.slugs);
   const [query, setQuery] = useState("");
   const [installing, setInstalling] = useState(false);
   const search = useRef<HTMLInputElement>(null);
   const selectedRow = useRef<HTMLButtonElement>(null);
   const terms = query.toLowerCase().trim().split(/\s+/);
   const matches = skills.filter((skill) => {
-    const text = [skill.slug, skill.name, skill.description, ...skill.tags].join(" ").toLowerCase();
+    if (members && !members.has(skill.slug)) return false;
+    const text = [skill.slug, skill.name, skill.description, skill.author, ...skill.tags].join(" ").toLowerCase();
     return terms.every((term) => text.includes(term));
   });
   const selected = matches.find((s) => s.slug === selectedSlug) ?? matches[0];
@@ -183,6 +189,7 @@ export default function SkillsView() {
         </header>
         {skills.length > 0 && <LibraryLinks />}
         {skills.length ? <>
+          <CollectionFilter groups={groups} active={activeGroup} onChange={(id) => { setGroup(id); setQuery(""); }} />
           <SearchBox value={query} onChange={setQuery} inputRef={search} shortcut="Ctrl K"
             placeholder={t("Rechercher un skill", "Search skills")} />
           <div className="skill-list">
@@ -215,7 +222,7 @@ export default function SkillsView() {
       {selected ? <SkillReader key={selected.slug} skill={selected} /> : skills.length > 0 ? (
         <section className="reading empty-library">
           <h2>{t("Aucun skill ne correspond à la recherche.", "No skills match this search.")}</h2>
-          <button type="button" className="btn" onClick={() => setQuery("")}>{t("Effacer la recherche", "Clear search")}</button>
+          <button type="button" className="btn" onClick={() => { setQuery(""); setGroup(""); }}>{t("Effacer la recherche", "Clear search")}</button>
         </section>
       ) : (
         <section className="reading empty-library">
@@ -239,6 +246,7 @@ export default function SkillsView() {
         </section>
       )}
       {installing && <InstallSkill onClose={() => setInstalling(false)} onInstalled={(slug) => {
+        setGroup("");
         setQuery("");
         selectSkill(slug);
         setInstalling(false);

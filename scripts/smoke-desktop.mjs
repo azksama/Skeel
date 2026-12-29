@@ -247,6 +247,21 @@ try {
   await click(".api-rate .primary");
   await expect(el(".api-savings strong")).toContainText(usd((known * 3 + reference * 2.5) / 1e6));
   await expect(el(".activity-stats strong")).toContainText(usd((known * 3 + 34 * 9000 * 2.5) / 1e6));
+  const consumed = counters.consumedByModel["claude-sonnet-4-6"];
+  const withCost = (consumed * 3 + 34 * 400 * 2.5) / 1e6;
+  const fullCost = withCost + (known * 3 + 34 * 9000 * 2.5) / 1e6;
+  await expect(p.locator(".compare-cost b").nth(0)).toHaveText(usd(fullCost));
+  await expect(p.locator(".compare-cost b").nth(1)).toHaveText(usd(withCost));
+  await click(".daily-trend .segments button:last-child");
+  await expect(el(".daily-trend h3")).toContainText("Coût API");
+  await expect(p.locator(".trend-lines path")).toHaveCount(4);
+  await expect(p.locator(".usage-breakdown tbody tr")).toHaveCount(2);
+  await button("Jour").click();
+  await expect(p.locator(".usage-breakdown tbody tr")).toHaveCount(6);
+  await shot("daily-cost");
+  await button("Outils MCP").click();
+  await expect(p.locator(".tool-breakdown:not(.tool-labels)")).toHaveCount(5);
+  console.log("Prices with and without Skeel, USD chart and model/day/tool breakdowns passed");
   assert.equal((await invoke("get_settings")).apiInputPrice, 2.5);
   await home();
   await expect(el(".home-cost")).toContainText(usd((known * 3 + reference * 2.5) / 1e6));
@@ -434,6 +449,35 @@ try {
         assert.equal(readFileSync(join(root,"backups","smoke-update-"+n,meta.backup,"SKILL.md"),"utf8"),doc);
       }
       console.log("Batch selection, filtering, local edit protection, independent recovery, update all and backups passed");
+      if (process.env.SKEEL_TEST_PRIVATE_URL && process.env.SKEEL_TEST_CLI) {
+        const slug = "isolated-private-test";
+        const target = join(skills, slug, "SKILL.md");
+        assert.ok(!existsSync(join(skills,slug)));
+        try {
+          await click(".topnav nav button:nth-child(2)");
+          await button("Installer").click();
+          await el(".install-fields input").fill(process.env.SKEEL_TEST_PRIVATE_URL);
+          await p.locator(".install-fields input").nth(1).fill(slug);
+          await click(".install-modal .primary");
+          const picker = el(".github-choices");
+          await picker.waitFor({timeout:60000});
+          const count = await picker.locator("input").count();
+          assert.ok(count > 1);
+          await click(".pick-all button");
+          await expect(p.locator(".github-choices input:checked")).toHaveCount(count);
+          await click(".pick-all button");
+          await click(".github-choices label");
+          await click(".install-modal .primary");
+          await el(".install-modal").waitFor({state:"detached",timeout:120000});
+          assert.ok(existsSync(target));
+          const rows = await invoke("skill_versions", { online: true, automatic: false });
+          assert.equal(rows.find((r) => r.slug === slug)?.state, "current");
+          console.log("Authenticated private folder picker, verified install and update check passed",count,"choices");
+        } finally {
+          if (existsSync(target)) await invoke("uninstall_skill",{skill:slug});
+          assert.ok(!existsSync(target));
+        }
+      }
     } finally {
       if (process.env.SKEEL_TEST_CLI) {
         assert.equal((await invoke("disconnect_github")).linked,false);
@@ -455,6 +499,53 @@ try {
     assert.ok(existsSync(join(skills, "find-skills", "SKILL.md")));
     console.log("Warm skills.sh handoff, preselection, consent and actual install passed");
   }
+  const bundle = join(root, "multi-skill");
+  const members = ["bundle-alpha","bundle-bravo","bundle-charlie"];
+  for (const [i, name] of members.entries()) {
+    const dir = join(bundle, name);
+    mkdirSync(join(dir,"references","nested"), {recursive:true});
+    writeFileSync(join(dir,"SKILL.md"),"---\nname: " + name + "\nmetadata:\n  author: " + (i === 2 ? "Misc" : "Team Demo") + "\n---\n# Sample");
+    writeFileSync(join(dir,"references","nested","guide.md"),"local-" + name);
+  }
+  await click(".topnav nav button:nth-child(2)");
+  await button("Installer").click();
+  await el(".install-fields input").fill(bundle);
+  await click(".install-modal .primary");
+  await expect(p.locator(".github-choices input")).toHaveCount(3);
+  await click(".pick-all button");
+  await expect(p.locator(".github-choices input:checked")).toHaveCount(3);
+  await shot("folder-picker");
+  await click(".install-modal .primary");
+  await el(".install-modal").waitFor({state:"detached"});
+  for (const name of members) assert.equal(readFileSync(join(skills,name,"references","nested","guide.md"),"utf8"),"local-"+name);
+  const collection = el(".collection-filter select");
+  if (process.env.SKEEL_LIVE_GITHUB) {
+    await collection.selectOption("repo:anthropics/skills");
+    await expect(p.locator(".skill-row")).toHaveCount(2);
+  }
+  await collection.selectOption("author:team demo");
+  await expect(p.locator(".skill-row")).toHaveCount(2);
+  await button("Créer une collection").click();
+  await el(".collection-editor .field input").fill("Studio");
+  await shot("collection");
+  await click(".collection-editor .primary");
+  await expect(collection).toHaveValue("custom:studio");
+  await expect(p.locator(".skill-row")).toHaveCount(2);
+  assert.deepEqual([...(await invoke("get_settings")).collections[0].slugs].sort(),members.slice(0,2));
+  await button("Modifier la collection").click();
+  await el(".collection-editor .field input").fill("Guides");
+  await p.locator(".collection-editor label").filter({hasText:members[2]}).click();
+  await click(".collection-editor .primary");
+  await expect(collection).toHaveValue("custom:guides");
+  await expect(p.locator(".skill-row")).toHaveCount(3);
+  await shot("collection-filter");
+  await button("Modifier la collection").click();
+  await button("Supprimer la collection").click();
+  await click(".collection-editor .destructive");
+  await expect(collection).toHaveValue("");
+  assert.equal((await invoke("get_settings")).collections.length,0);
+  for (const name of members) assert.ok(existsSync(join(skills,name,"SKILL.md")));
+  console.log("Bulk install, nested references, automatic groups, create, filter, edit and delete without removing skills passed");
   const persisted = JSON.parse(readFileSync(join(root, "settings.json"), "utf8"));
   assert.equal(persisted.port, http);
   assert.equal(persisted.language, "fr");

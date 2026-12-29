@@ -1,4 +1,4 @@
-//! Resolve public GitHub skills by content. Never search GitHub for a user's private Markdown.
+//! Resolve GitHub skills by content. Never search GitHub for a user's private Markdown.
 pub mod account;
 mod remote;
 mod source;
@@ -302,9 +302,15 @@ pub async fn install(
     store: &SkillStore,
     source: Source,
     req: &InstallRequest,
+    use_account: bool,
 ) -> AppResult<InstallResult> {
     let client = net::client()?;
-    let tree = Snapshot::browse(&client, &source).await?;
+    let tree = if use_account {
+        Snapshot::browse(&client, &source).await?
+    } else {
+        // An MCP caller cannot delegate a download using the desktop user's private credentials.
+        Arc::new(Snapshot::fetch_with_access(&client, &source, false).await?)
+    };
     let chosen = tree.canonical(tree.resolve(&source, None)?);
     let stage = tempfile::Builder::new()
         .prefix(".skeel-github-")
@@ -370,16 +376,22 @@ struct Snapshots(HashMap<(String, String), Result<Arc<Snapshot>, String>>);
 impl Snapshots {
     async fn get(&mut self, client: &reqwest::Client, src: &Source) -> AppResult<Arc<Snapshot>> {
         let key = (src.repo.to_ascii_lowercase(), src.branch.clone());
-        let entry = match self.0.entry(key) {
-            std::collections::hash_map::Entry::Occupied(e) => e.into_mut(),
-            std::collections::hash_map::Entry::Vacant(e) => e.insert(
-                Snapshot::fetch(client, src)
-                    .await
-                    .map(Arc::new)
-                    .map_err(|e| e.to_string()),
-            ),
+        // Private trees are scoped to a directory. ':' cannot occur in a validated ref.
+        let scoped = (key.0.clone(), format!("{}:{}", src.branch, src.path));
+        if let Some(entry) = self.0.get(&key).or_else(|| self.0.get(&scoped)) {
+            return entry.clone().map_err(AppError::internal);
+        }
+        let entry = Snapshot::fetch(client, src)
+            .await
+            .map(Arc::new)
+            .map_err(|e| e.to_string());
+        let target = if entry.as_ref().is_ok_and(|s| !s.private) {
+            key
+        } else {
+            scoped
         };
-        entry.clone().map_err(AppError::internal)
+        self.0.insert(target, entry.clone());
+        entry.map_err(AppError::internal)
     }
 }
 

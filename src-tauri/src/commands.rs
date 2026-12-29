@@ -269,6 +269,13 @@ pub fn read_skill_file(
 }
 
 #[tauri::command]
+pub async fn local_skill_folders(source: std::path::PathBuf) -> AppResult<Vec<std::path::PathBuf>> {
+    tauri::async_runtime::spawn_blocking(move || installer::local_skill_folders(&source))
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+#[tauri::command]
 pub async fn install_skill(
     state: State<'_, AppState>,
     request: InstallRequest,

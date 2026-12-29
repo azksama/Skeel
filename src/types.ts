@@ -6,6 +6,7 @@ export interface SkillMeta {
   description: string;
   tags: string[];
   inferredTags?: string[];
+  author?: string | null;
   path: string;
   files: string[];
   scripts: string[];
@@ -137,7 +138,10 @@ export interface ServerStatus {
   platform: string;
 }
 
+export interface SkillCollection { name: string; slugs: string[] }
+
 export interface AppSettings {
+  collections?: SkillCollection[];
   port: number;
   preferredTransport: McpTransport;
   customScanDirs: string[];
@@ -176,6 +180,7 @@ export interface UpdateStatus {
 
 export interface ToolTotals {
   savedByModel?: Record<string, number>;
+  consumedByModel?: Record<string, number>;
   calls: number;
   consumedTokens: number;
   savedTokens: number;
@@ -183,6 +188,7 @@ export interface ToolTotals {
 export interface TokenMetrics {
   legacySavedTokens?: number;
   savedByModel?: Record<string, number>;
+  consumedByModel?: Record<string, number>;
   daily?: Record<string, Record<string, ToolTotals>>;
   totalCalls: number;
   searchCalls: number;

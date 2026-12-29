@@ -18,6 +18,8 @@ pub struct SkillMeta {
     pub tags: Vec<String>,
     #[serde(default)]
     pub inferred_tags: Vec<String>,
+    #[serde(default)]
+    pub author: Option<String>,
     pub path: String,
     pub files: Vec<String>,
     pub scripts: Vec<String>,
@@ -193,7 +195,16 @@ pub struct ServerStatus {
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
+pub struct SkillCollection {
+    pub name: String,
+    pub slugs: Vec<String>,
+}
+
+#[derive(Debug, Clone, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
 pub struct AppSettings {
+    #[serde(default)]
+    pub collections: Vec<SkillCollection>,
     pub port: u16,
     pub preferred_transport: McpTransport,
     pub custom_scan_dirs: Vec<String>,
@@ -227,6 +238,7 @@ fn default_language() -> String {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
+            collections: Vec::new(),
             port: 4123,
             preferred_transport: McpTransport::Stdio,
             custom_scan_dirs: Vec::new(),
@@ -248,6 +260,8 @@ impl Default for AppSettings {
 pub struct ToolTotals {
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub saved_by_model: std::collections::BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub consumed_by_model: std::collections::BTreeMap<String, u64>,
     pub calls: u64,
     pub consumed_tokens: u64,
     pub saved_tokens: u64,
@@ -262,6 +276,8 @@ pub struct TokenMetrics {
     pub legacy_saved_tokens: u64,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub saved_by_model: std::collections::BTreeMap<String, u64>,
+    #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub consumed_by_model: std::collections::BTreeMap<String, u64>,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
     pub daily: std::collections::BTreeMap<chrono::NaiveDate, DayTotals>,
     pub total_calls: u64,

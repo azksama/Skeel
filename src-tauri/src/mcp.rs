@@ -294,7 +294,7 @@ async fn tool_install(state: &McpServerState, args: &Value) -> Value {
         Ok(req) => req,
         Err(err) => return tool_text_result(err.to_string(), true),
     };
-    match installer::install_skill(&state.store, req).await {
+    match installer::install_with_access(&state.store, req, false).await {
         Ok(result) => tool_json_result(&result, false),
         Err(err) => tool_text_result(err.to_string(), true),
     }

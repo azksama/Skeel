@@ -167,6 +167,7 @@ pub fn run() {
             commands::list_skills,
             commands::search_skills,
             commands::read_skill_file,
+            commands::local_skill_folders,
             commands::install_skill,
             commands::uninstall_skill,
             commands::execute_code,

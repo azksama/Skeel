@@ -21,8 +21,6 @@ export function errorMessage(err: unknown): string {
       return t(message, "Sign in with GitHub CLI or use a token.") + status;
     case "Gestionnaire d’identifiants Windows indisponible.":
       return t(message, "Windows Credential Manager is unavailable.") + status;
-    case "Seuls les dépôts publics sont pris en charge.":
-      return t(message, "Only public repositories are supported.") + status;
     case "Navigateur introuvable.":
       return t(message, "Browser not found.") + status;
     case "Dossier d’extension modifié. Vérifiez son contenu.":
@@ -35,8 +33,8 @@ export function errorMessage(err: unknown): string {
       return t(message, "Imported. The symbolic link was kept.") + status;
     case "Limite GitHub atteinte ou accès refusé. Réessayez plus tard.":
       return t(message, "GitHub rate limit reached or access denied. Try again later.") + status;
-    case "Dépôt, version ou fichier introuvable sur GitHub.":
-      return t(message, "GitHub could not find this repository, revision or file.") + status;
+    case "Introuvable sur GitHub. Vérifiez le lien et l’accès en lecture au contenu du dépôt avec le compte connecté.":
+      return t(message, "Not found on GitHub. Check the URL and the connected account’s read access to repository contents.") + status;
     case "Impossible de télécharger depuis GitHub.":
       return t(message, "Download from GitHub failed.") + status;
     case "Ce dépôt contient plusieurs skills. Choisissez le dossier du skill.":

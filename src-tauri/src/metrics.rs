@@ -84,10 +84,17 @@ fn record_day(
     totals.calls = totals.calls.saturating_add(1);
     totals.consumed_tokens = totals.consumed_tokens.saturating_add(consumed);
     totals.saved_tokens = totals.saved_tokens.saturating_add(saved);
-    if let Some(id) = model.filter(|_| saved > 0).and_then(model_id) {
-        for counters in [&mut totals.saved_by_model, &mut metrics.saved_by_model] {
-            let count = counters.entry(id.into()).or_default();
-            *count = count.saturating_add(saved);
+    if let Some(id) = model.and_then(model_id) {
+        for (counters, amount) in [
+            (&mut totals.saved_by_model, saved),
+            (&mut metrics.saved_by_model, saved),
+            (&mut totals.consumed_by_model, consumed),
+            (&mut metrics.consumed_by_model, consumed),
+        ] {
+            if amount > 0 {
+                let count = counters.entry(id.into()).or_default();
+                *count = count.saturating_add(amount);
+            }
         }
     }
     metrics
@@ -537,6 +544,13 @@ mod tests {
         assert_eq!(day["read"].consumed_tokens, 2341);
         assert_eq!(day["search"].saved_by_model, m.saved_by_model);
         assert_eq!(m.saved_by_model["gpt-6.3-astra"], 47491);
+        assert_eq!(m.consumed_by_model["gpt-6.3-astra"], 2615);
+        assert_eq!(day["search"].consumed_by_model["gpt-6.3-astra"], 274);
+        assert_eq!(day["read"].consumed_by_model["gpt-6.3-astra"], 2341);
+        assert_eq!(
+            m.consumed_by_model["gpt-6.3-astra"] + m.saved_by_model["gpt-6.3-astra"],
+            m.baseline_tokens
+        );
         metrics
             .record_response(
                 "read",

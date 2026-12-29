@@ -134,7 +134,7 @@ pub async fn read_bytes(mut res: reqwest::Response, limit: usize) -> AppResult<V
         let reason = match res.status().as_u16() {
             401 => "Connexion GitHub invalide ou expirée.",
             403 | 429 => "Limite GitHub atteinte ou accès refusé. Réessayez plus tard.",
-            404 => "Dépôt, version ou fichier introuvable sur GitHub.",
+            404 => "Introuvable sur GitHub. Vérifiez le lien et l’accès en lecture au contenu du dépôt avec le compte connecté.",
             _ => "Impossible de télécharger depuis GitHub.",
         };
         return Err(AppError::not_found(format!("{reason} ({})", res.status())));

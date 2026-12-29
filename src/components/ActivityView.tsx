@@ -39,23 +39,30 @@ export default function ActivityView() {
     return () => { ++request.current; };
   }, []);
 
-  const divisions = metrics?.baselineTokens ? Math.round(metrics.consumedTokens * 60 / metrics.baselineTokens) : 0;
   const counter = number(metrics?.savedTokens ?? 0);
   const condensed = counter.length > 9;
 
   return (
-    <div className="split">
-      <aside className="rail metrics">
+    <section className="reading activity">
+      <div className="activity-content">
+        <header className="row">
+          <h2>{t("Activité du serveur", "Server activity")}</h2>
+          <button type="button" className="text-button" disabled={busy}
+            onClick={() => { void load(); void refreshStatus(); }}>
+            <RefreshCw size={15} />{t("Rafraîchir", "Refresh")}
+          </button>
+        </header>
+        {error && <p role="alert">{error}</p>}
+
+        {metrics && <SavingsChart metrics={metrics} />}
+        <aside className="metrics">
         <h2>{t("Tokens économisés", "Tokens saved")}</h2>
         <p>{t("Estimation depuis la dernière remise à zéro", "Estimated since the last reset")}</p>
         {metrics && <>
-          <div className="big-counter" title={counter}>
+          <div className="big-counter" aria-label={counter} title={counter}>
             {condensed ? new Intl.NumberFormat(language, { notation: "compact", maximumFractionDigits: 2 }).format(metrics.savedTokens) : counter}
           </div>
-          <div className="saving-ratio">
-            {metrics.savedTokens > 0 && <>−{percent(metrics.savingsPercent)} {t("par rapport au chargement intégral", "vs. full load")}</>}
-            {!metrics.totalCalls && t("En attente du premier appel MCP", "Waiting for the first MCP call")}
-          </div>
+          <div className="saving-ratio">{metrics.totalCalls ? percent(metrics.savingsPercent) : t("En attente du premier appel MCP", "Waiting for the first MCP call")}</div>
           <ApiSavings metrics={metrics} />
           {!!metrics.legacySavedTokens && <small className="legacy-savings">
             {t("Dont {n} tokens estimés avec l’ancien calcul par appel. Ces économies peuvent être surestimées.",
@@ -66,9 +73,6 @@ export default function ActivityView() {
             <div className="row">
               <span>{t("Chargement intégral estimé", "Estimated full load")}</span>
               <code>{number(metrics.baselineTokens)}</code>
-            </div>
-            <div className={metrics.baselineTokens ? "divisions measured" : "divisions"} aria-hidden="true">
-              {Array.from({ length: 60 }, (_, i) => <span key={i} className={i < divisions ? "used" : ""} />)}
             </div>
             <div className="row">
               <h4>{t("Tokens consommés", "Tokens consumed")}</h4>
@@ -101,17 +105,7 @@ export default function ActivityView() {
             </div>}
           </footer>
         </>}
-      </aside>
-      <section className="reading activity">
-        <header className="row">
-          <h2>{t("Activité du serveur", "Server activity")}</h2>
-          <button type="button" className="text-button" disabled={busy}
-            onClick={() => { void load(); void refreshStatus(); }}>
-            <RefreshCw size={15} />{t("Rafraîchir", "Refresh")}
-          </button>
-        </header>
-        {error && <p role="alert">{error}</p>}
-        {metrics && <SavingsChart metrics={metrics} />}
+        </aside>
         <footer>
           <div className="row activity-summary">
             <small>{number(status.skillsCount)} {t("Skills", "Skills")} · {t("Éditeurs connectés", "Connected editors")} {number(editors.filter(e => e.mcpInstalled).length)}</small>
@@ -125,7 +119,7 @@ export default function ActivityView() {
           <Connections compact />
           <Autostart mode="compact" />
         </footer>
-      </section>
-    </div>
+      </div>
+    </section>
   );
 }

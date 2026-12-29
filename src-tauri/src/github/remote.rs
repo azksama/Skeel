@@ -20,6 +20,8 @@ pub(super) struct TreeEntry {
 pub(super) struct Snapshot {
     #[serde(skip)]
     pub canonical_repo: Option<String>,
+    #[serde(skip)]
+    pub private: bool,
     pub sha: String,
     pub truncated: bool,
     pub tree: Vec<TreeEntry>,
@@ -51,7 +53,7 @@ impl Snapshot {
             }
         }
         let tree = Arc::new(Self::fetch(client, source).await?);
-        if tree.tree.len() <= 5000 {
+        if !tree.private && tree.tree.len() <= 5000 {
             let mut list = BROWSED.lock().unwrap();
             list.retain(|e| e.repo != key || e.branch != source.branch);
             if list.len() >= 8 {
@@ -68,11 +70,23 @@ impl Snapshot {
     }
 
     pub async fn fetch(client: &Client, source: &Source) -> AppResult<Self> {
+        Self::fetch_with_access(client, source, true).await
+    }
+
+    pub(super) async fn fetch_with_access(
+        client: &Client,
+        source: &Source,
+        use_account: bool,
+    ) -> AppResult<Self> {
         source.validate()?;
+        let mut private = false;
         let mut base = format!("https://api.github.com/repos/{}", source.repo);
         let mut canonical_repo = None;
-        let auth = account::authorization().await?;
-        // A linked GitHub CLI account may have broader permissions than Skeel needs.
+        let auth = if use_account {
+            account::authorization().await?
+        } else {
+            None
+        };
         if auth.is_some() {
             #[derive(Deserialize)]
             struct Repository {
@@ -88,11 +102,7 @@ impl Snapshot {
             )
             .await?;
             let repository = serde_json::from_slice::<Repository>(&metadata)?;
-            if repository.private {
-                return Err(AppError::Forbidden(
-                    "Seuls les dépôts publics sont pris en charge.".into(),
-                ));
-            }
+            private = repository.private;
             if repository.full_name != source.repo {
                 let canonical = Source {
                     repo: repository.full_name,
@@ -119,9 +129,19 @@ impl Snapshot {
         if !sha(&rev) {
             return Err(AppError::invalid("Révision GitHub invalide."));
         }
+        // A skill folder can live in a repository too large to list recursively.
+        // GitHub accepts <commit>:<directory> as a tree identifier.
+        let scoped = private && !source.path.is_empty();
+        let tree_id = if scoped {
+            let spec = format!("{rev}:{}", source.path);
+            percent_encoding::utf8_percent_encode(&spec, percent_encoding::NON_ALPHANUMERIC)
+                .to_string()
+        } else {
+            rev.clone()
+        };
         let data = net::api_get(
             client,
-            &format!("{base}/git/trees/{rev}?recursive=1"),
+            &format!("{base}/git/trees/{tree_id}?recursive=1"),
             20 * 1024 * 1024,
             "application/vnd.github+json",
             auth.as_ref(),
@@ -134,6 +154,13 @@ impl Snapshot {
             ));
         }
         // A tree ID identifies content, not necessarily a commit that raw URLs can address.
+        tree.private = private;
+        if scoped {
+            let prefix = source.prefix();
+            for entry in &mut tree.tree {
+                entry.path.insert_str(0, &prefix);
+            }
+        }
         tree.sha = rev;
         tree.canonical_repo = canonical_repo;
         Ok(tree)
@@ -255,8 +282,15 @@ impl Snapshot {
     pub async fn download(&self, client: &Client, src: &Source, dest: &Path) -> AppResult<()> {
         let mut files = self.files(src)?;
         let repo = self.canonical_repo.as_ref().unwrap_or(&src.repo);
-        // Large skills use one archive. Only materialize the files selected from the Git tree.
-        if files.len() > 6 {
+        // Never send a private path or credential to a raw/CDN endpoint.
+        let auth = if self.private {
+            Some(account::authorization().await?.ok_or_else(|| {
+                AppError::Forbidden("Connectez-vous avec GitHub CLI ou utilisez un jeton.".into())
+            })?)
+        } else {
+            None
+        };
+        if !self.private && files.len() > 6 {
             let url = format!("https://codeload.github.com/{}/zip/{}", repo, self.sha);
             if let Ok(bytes) = net::get(client, &url, 25 * 1024 * 1024, "application/zip").await {
                 let mut archive = zip::ZipArchive::new(Cursor::new(bytes))?;
@@ -287,13 +321,18 @@ impl Snapshot {
         // Raw blobs also cover missing archive entries and oversized repositories.
         let mut pending = tokio::task::JoinSet::new();
         for (name, f) in files {
-            let mut url = url::Url::parse("https://raw.githubusercontent.com").unwrap();
-            url.path_segments_mut()
-                .unwrap()
-                .extend(repo.split('/'))
-                .push(&self.sha)
-                .extend(f.path.split('/'));
-            let url = url.to_string();
+            let auth = auth.clone();
+            let url = if self.private {
+                format!("https://api.github.com/repos/{repo}/git/blobs/{}", f.sha)
+            } else {
+                let mut url = url::Url::parse("https://raw.githubusercontent.com").unwrap();
+                url.path_segments_mut()
+                    .unwrap()
+                    .extend(repo.split('/'))
+                    .push(&self.sha)
+                    .extend(f.path.split('/'));
+                url.to_string()
+            };
             let path = dest.join(name);
             let f = TreeEntry {
                 path: f.path.clone(),
@@ -303,7 +342,17 @@ impl Snapshot {
             };
             let client = client.clone();
             pending.spawn(async move {
-                let data = net::get(&client, &url, f.size as usize, "*/*").await?;
+                let data = match auth {
+                    Some(header) => {
+                        net::read_bytes(
+                            net::api_request(&url, "application/vnd.github.raw+json", header)
+                                .await?,
+                            f.size as usize,
+                        )
+                        .await?
+                    }
+                    None => net::get(&client, &url, f.size as usize, "*/*").await?,
+                };
                 write_file(&path, &data, &f)
             });
             if pending.len() >= 6 {

@@ -116,9 +116,6 @@
     if (!owner || !repo || ![owner, repo].every((p) => /^[\w.-]+$/.test(p))) return;
     if (kind && (!ref || !["tree", "blob"].includes(kind))) return;
     if (kind === "blob" && path.at(-1)?.toLowerCase() !== "skill.md") return;
-    // Do not suggest sending a private repo to a public GitHub API.
-    if (document.querySelector('meta[name="octolytics-dimension-repository_public"]')?.content === "false")
-      return;
     const main = document.querySelector('main, [role="main"]');
     if (!main) return;
     if (kind !== "blob") {

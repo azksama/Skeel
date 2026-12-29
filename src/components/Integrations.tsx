@@ -257,8 +257,8 @@ function GithubAccount() {
             </div>
             <p>
               {t(
-                "Créez un jeton à permissions fines avec l’accès en lecture aux dépôts publics uniquement. Ne cochez aucune permission supplémentaire.",
-                "Create a fine-grained token with read-only access to public repositories. Leave all additional permissions unchecked.",
+                "Pour un dépôt privé, sélectionnez-le dans votre jeton à permissions fines et accordez uniquement la lecture du contenu (Contents).",
+                "For a private repository, select it in your fine-grained token and grant Contents read access only.",
               )}
             </p>
             <button

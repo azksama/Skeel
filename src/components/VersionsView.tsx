@@ -288,7 +288,7 @@ function VersionRow({ row, selected, toggle }: { row: SkillVersion; selected: bo
             {dialog === "link" ? (
               <>
                 <label className="field">
-                  {t("Dépôt ou dossier GitHub public", "Public GitHub repository or folder")}
+                  {t("Dépôt ou dossier GitHub", "GitHub repository or folder")}
                   <input
                     required
                     type="url"

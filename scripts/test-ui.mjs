@@ -153,6 +153,11 @@ async function exercise(lang, viewport) {
     for (const [i, name] of ["skills", "editors", "playground"].entries()) {
       await click(".topnav nav button:nth-child(" + (i + 2) + ")");
       await screen(name, i === 0 ? ".reader-meta" : i === 1 ? ".editor-item" : null);
+      if (name === "skills") {
+        await click(".collection-filter button:last-child");
+        await screen("collection", ".collection-editor");
+        await page.keyboard.press("Escape");
+      }
       if (name === "editors") assert.ok(await page.locator(".editor-item img.editor-icon").count());
     }
     await click(".preferences-link");

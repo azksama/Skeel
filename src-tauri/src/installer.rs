@@ -39,6 +39,14 @@ fn staging_dir(store: &SkillStore) -> std::io::Result<tempfile::TempDir> {
 // ---------------------------------------------------------------------------
 
 pub async fn install_skill(store: &SkillStore, req: InstallRequest) -> AppResult<InstallResult> {
+    install_with_access(store, req, true).await
+}
+
+pub(crate) async fn install_with_access(
+    store: &SkillStore,
+    req: InstallRequest,
+    use_account: bool,
+) -> AppResult<InstallResult> {
     let trimmed = req.source.trim();
     if trimmed.is_empty() {
         return Err(AppError::invalid("Source d'installation requise"));
@@ -63,7 +71,7 @@ pub async fn install_skill(store: &SkillStore, req: InstallRequest) -> AppResult
     }
 
     if let Ok(source) = crate::github::Source::parse(trimmed) {
-        return crate::github::install(store, source, &req).await;
+        return crate::github::install(store, source, &req, use_account).await;
     }
     let remote = parse_remote_source(trimmed)?;
     let plan = remote.fetch_plan();
@@ -650,6 +658,43 @@ fn is_ignored_dir(name: &str) -> bool {
     matches!(name, ".git" | "node_modules" | "target" | "__MACOSX") || is_metadata_file(name)
 }
 
+// Browse only the explicitly selected folder. Never recurse into an individual
+// skill's assets/references, a dependency tree or a Windows junction.
+pub(crate) fn local_skill_folders(root: &Path) -> AppResult<Vec<PathBuf>> {
+    if !root.is_dir() || find_skill_markdown(root).is_some() {
+        return Ok(Vec::new());
+    }
+    let mut todo = vec![root.to_path_buf()];
+    let mut found = Vec::new();
+    let mut visited = 0;
+    while let Some(dir) = todo.pop() {
+        let meta = fs::symlink_metadata(&dir)?;
+        if crate::harnesses::is_link(&meta) {
+            continue;
+        }
+        if let Some(doc) = find_skill_markdown(&dir) {
+            if !crate::harnesses::is_link(&fs::symlink_metadata(doc)?) {
+                found.push(dir);
+            }
+            continue;
+        }
+        for item in fs::read_dir(dir)? {
+            let item = item?;
+            visited += 1;
+            if visited > 100_000 {
+                return Err(AppError::invalid(
+                    "Dossier trop volumineux. Choisissez un sous-dossier.",
+                ));
+            }
+            if item.file_type()?.is_dir() && !is_ignored_dir(&item.file_name().to_string_lossy()) {
+                todo.push(item.path());
+            }
+        }
+    }
+    found.sort();
+    Ok(found)
+}
+
 fn find_single_markdown_opt(dir: &Path) -> Option<PathBuf> {
     let entries = fs::read_dir(dir).ok()?;
     let mut found: Option<PathBuf> = None;
@@ -770,7 +815,9 @@ fn copy_entries(
             continue;
         }
         let file_type = entry.file_type()?;
-        if file_type.is_symlink() {
+        if file_type.is_symlink()
+            || (file_type.is_dir() && crate::harnesses::is_link(&entry.metadata()?))
+        {
             continue;
         }
         let path = entry.path();
@@ -1406,6 +1453,43 @@ mod tests {
             install_from_local_path(&store, &txt, None, false),
             Err(AppError::InvalidArgument(_))
         ));
+    }
+
+    #[test]
+    fn folder_selection_copies_nested_references_and_preserves_creators() {
+        let stage = tempfile::tempdir().unwrap();
+        let store = SkillStore::new(stage.path().join("store")).unwrap();
+        let root = stage.path().join("bundle");
+        for name in ["one", "nested/two", "node_modules/skip"] {
+            let dir = root.join(name);
+            fs::create_dir_all(dir.join("references/deep")).unwrap();
+            fs::write(
+                dir.join("SKILL.md"),
+                "---\nmetadata:\n  author: 'Team A'\n---\n# Skill",
+            )
+            .unwrap();
+            fs::write(dir.join("references/deep/SKILL.md"), "example").unwrap();
+        }
+        let folders = local_skill_folders(&root).unwrap();
+        assert_eq!(folders, [root.join("nested/two"), root.join("one")]);
+        for path in folders {
+            let slug = path.file_name().unwrap().to_str().unwrap();
+            install_from_local_path(&store, &path, Some(slug), false).unwrap();
+            assert_eq!(
+                store.get_skill(slug).unwrap().author.as_deref(),
+                Some("Team A")
+            );
+            assert_eq!(
+                fs::read_to_string(
+                    store
+                        .skill_dir(slug)
+                        .unwrap()
+                        .join("references/deep/SKILL.md")
+                )
+                .unwrap(),
+                "example"
+            );
+        }
     }
 
     #[test]

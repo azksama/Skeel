@@ -8,7 +8,8 @@ import { useI18n } from "../lib/i18n";
 import { githubUrl } from "../lib/maintenance";
 import { useWorkspace } from "../lib/workspace";
 import type { RepoSource } from "../types";
-import { Modal, SearchBox } from "./ui";
+import { Modal } from "./ui";
+import { FolderPicker } from "./FolderPicker";
 
 // An external URL only opens a local preview. No network request or write before consent.
 function Request({ url, close }: { url: string; close: () => void }) {
@@ -16,7 +17,6 @@ function Request({ url, close }: { url: string; close: () => void }) {
   const { refresh, selectSkill, navigate, notify } = useWorkspace();
   const [choices, setChoices] = useState<RepoSource[]>([]);
   const [selection, select] = useState("");
-  const [query, search] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const title = t("Ajouter à Skeel", "Add to Skeel");
@@ -24,16 +24,14 @@ function Request({ url, close }: { url: string; close: () => void }) {
   const [owner, repo, , ref, ...sub] = source.pathname.slice(1).split("/").map(decodeURIComponent);
   const hint = source.hash.match(/^#skeel-skill=([\w.-]+)$/)?.[1];
   source.hash = "";
-  const rows = choices.filter((s) => s.path.toLowerCase().includes(query.toLowerCase().trim()));
-  const pick = rows.find((c) => githubUrl(c) === selection);
   const direct = sub.length > 0 && !/^\.?skills$/i.test(sub[sub.length - 1]);
   async function submit(browse = false) {
     if (busy) return;
     setBusy(true);
     setError("");
     try {
-      if ((browse || !direct) && !choices.length) {
-        const list = await invoke<RepoSource[]>("github_skills", { url: source.href });
+      const list = await invoke<RepoSource[]>("github_skills", { url: source.href });
+      if (browse || !direct || list.length > 1) {
         const matches = hint
           ? list.filter((s) => {
               const folder = s.path.split("/").pop()?.toLowerCase();
@@ -44,8 +42,7 @@ function Request({ url, close }: { url: string; close: () => void }) {
         if (list.length === 1 || matches.length === 1) select(githubUrl(matches[0] || list[0]));
         return;
       }
-      if (choices.length && !pick) return;
-      const result = await installSkill({ source: pick ? githubUrl(pick) : source.href, overwrite: false });
+      const result = await installSkill({ source: source.href, overwrite: false });
       await refresh();
       selectSkill(result.slug);
       navigate("skills");
@@ -57,6 +54,9 @@ function Request({ url, close }: { url: string; close: () => void }) {
       setBusy(false);
     }
   }
+  if (choices.length) return <FolderPicker origin={source.href} initial={selection} close={close}
+    choices={choices.map((s) => ({ source: githubUrl(s), label: s.path || s.repo }))}
+    done={(slug) => { selectSkill(slug); navigate("skills"); close(); }} />;
   return (
     <Modal title={title} onClose={close} busy={busy} className="install-modal github-intake">
       <form
@@ -72,54 +72,28 @@ function Request({ url, close }: { url: string; close: () => void }) {
           </strong>
           <code>{hint ? "HEAD · " + hint : (ref || "HEAD") + " · " + (sub.join("/") || "/")}</code>
         </div>
-        {choices.length > 0 && (
-          <>
-            {choices.length > 6 && (
-              <SearchBox
-                value={query}
-                onChange={search}
-                placeholder={t("Rechercher un skill", "Search skills")}
-              />
-            )}
-            <fieldset className="github-choices" disabled={busy}>
-              <legend>{t("Choisir un skill", "Choose a skill")}</legend>
-              {rows.map((c) => (
-                <label key={c.path}>
-                  <input
-                    type="radio"
-                    name="choice"
-                    value={githubUrl(c)}
-                    checked={selection === githubUrl(c)}
-                    onChange={() => select(githubUrl(c))}
-                  />
-                  <code>{c.path || c.repo}</code>
-                </label>
-              ))}
-              {!rows.length && <p>{t("Aucun résultat", "No results")}</p>}
-            </fieldset>
-          </>
-        )}
         <p>
           {t(
             "Vérifiez l’auteur avant d’ajouter ces instructions et scripts à votre bibliothèque. Aucun fichier existant ne sera remplacé.",
             "Check the author before adding these instructions and scripts to your library. Existing files will be preserved.",
           )}
         </p>
+        <small>{t("Les agents connectés au MCP pourront lire ce skill, même si le dépôt est privé.", "Connected MCP agents can read this skill even if the repository is private.")}</small>
         {error && <p role="alert">{error}</p>}
         <footer className="row">
           <button type="button" className="text-button" disabled={busy} onClick={close}>
             {t("Annuler", "Cancel")}
           </button>
-          {direct && !choices.length && (
+          {direct && (
             <button type="button" className="text-button" disabled={busy} onClick={() => void submit(true)}>
               {t("Voir les skills", "View skills")}
             </button>
           )}
-          <button type="submit" className="btn primary" disabled={busy || (choices.length > 0 && !pick)}>
+          <button type="submit" className="btn primary" disabled={busy}>
             <Plus size={16} />
             {busy
               ? t("En cours…", "Working…")
-              : direct || choices.length
+              : direct
                 ? title
                 : t("Voir les skills", "View skills")}
           </button>

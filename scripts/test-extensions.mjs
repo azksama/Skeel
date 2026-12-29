@@ -153,7 +153,7 @@ async function run(kind) {
       const rect = await button.boundingBox();
       assert.ok(rect.width > 140 && rect.height >= 32);
     };
-    for (const url of [base, folder, file]) await check(url);
+    for (const url of ["https://github.com/demo/private-skills", base, folder, file]) await check(url);
     // Don't hand the real protocol to the host. Exercise click and verify the link.
     await p.evaluate(
       (sel) => document.querySelector(sel).addEventListener("click", (e) => e.preventDefault()),
@@ -170,7 +170,6 @@ async function run(kind) {
       base + "/pull/3",
       base + "/blob/main/README.md",
       "https://github.com/acme/project",
-      "https://github.com/demo/private-skills",
       "https://example.com/acme/skills",
     ]) {
       await p.goto(url);

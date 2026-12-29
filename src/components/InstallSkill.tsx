@@ -1,11 +1,14 @@
 import { useState } from "react";
 import { File, FolderOpen, Plus } from "lucide-react";
-import { installSkill, pickDirectory, pickSkillFile } from "../api/tauri";
+import { invoke } from "@tauri-apps/api/core";
+import { githubUrl } from "../lib/maintenance";
+import { installSkill, isTauriRuntime, pickDirectory, pickSkillFile } from "../api/tauri";
 import { errorMessage } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { displayPath, useWorkspace } from "../lib/workspace";
-import type { InstallRequest } from "../types";
+import type { InstallRequest, RepoSource } from "../types";
 import { Modal, Switch } from "./ui";
+import { FolderPicker, type FolderChoice } from "./FolderPicker";
 
 export function InstallFields({ value, onChange, disabled }: {
   value: InstallRequest;
@@ -57,13 +60,33 @@ export default function InstallSkill({ onClose, onInstalled }: {
   const [request, setRequest] = useState<InstallRequest>({ source: "" });
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [choices, setChoices] = useState<FolderChoice[]>([]);
+  const [wholeFolder, includeFolder] = useState(false);
+  const source = request.source.trim();
+  const github = /^https:\/\/github\.com\/[\w.-]+\/[\w.-]+(?:\/(?:tree\/.+|blob\/.+\/SKILL\.md)?|[?#].*)?$/i.test(source);
+  const localFile = !source.includes("://") && /[\\/]SKILL\.md$/i.test(source);
   const title = t("Installer un skill", "Install a skill");
 
   async function install() {
     setBusy(true);
     setError("");
     try {
-      const result = await installSkill({ ...request, source: request.source.trim(), name: request.name?.trim() || null });
+      let target = localFile && wholeFolder ? source.replace(/[\\/]SKILL\.md$/i, "") : source;
+      if (github && isTauriRuntime()) {
+        const list = await invoke<RepoSource[]>("github_skills", { url: source });
+        if (list.length > 1) {
+          setChoices(list.map((s) => ({ source: githubUrl(s), label: s.path || s.repo })));
+          return;
+        }
+      } else if (isTauriRuntime() && !target.includes("://")) {
+        const folders = await invoke<string[]>("local_skill_folders", { source: target });
+        if (folders.length > 1) {
+          setChoices(folders.map((path) => ({ source: path, label: path.slice(target.length).replace(/^[\\/]+/, "") || path })));
+          return;
+        }
+        if (folders.length) target = folders[0];
+      }
+      const result = await installSkill({ ...request, source: target, name: request.name?.trim() || null });
       await refresh();
       onInstalled(result.slug);
     } catch (e) {
@@ -73,19 +96,31 @@ export default function InstallSkill({ onClose, onInstalled }: {
     }
   }
 
+  if (choices.length) return <FolderPicker choices={choices} origin={source} name={request.name}
+    overwrite={request.overwrite} close={() => setChoices([])} done={onInstalled} />;
   return (
     <Modal title={title} onClose={onClose} busy={busy} className="install-modal">
       <form onSubmit={(event) => { event.preventDefault(); void install(); }}>
         <h2>{title}</h2>
         <p>{t("Choisissez un dossier, un fichier Markdown (.md) ou une archive ZIP. Vous pouvez aussi coller une URL.",
           "Choose a folder, a Markdown file (.md), a ZIP archive or paste a URL.")}</p>
-        <InstallFields value={request} onChange={setRequest} disabled={busy} />
+        <InstallFields value={request} onChange={(next) => {
+          if (next.source !== request.source) {
+            includeFolder(false);
+            setChoices([]);
+            setError("");
+          }
+          setRequest(next);
+        }} disabled={busy} />
+        {localFile && <Switch label={t("Inclure tout le dossier du skill", "Include the entire skill folder")}
+          checked={wholeFolder} onChange={includeFolder} />}
+        {github && <small>{t("Les agents connectés au MCP pourront lire ce skill, même si le dépôt est privé.", "Connected MCP agents can read this skill even if the repository is private.")}</small>}
         <p>{t("Destination","Destination")} · <code title={status.storePath}>{displayPath(status.storePath)}</code></p>
         {error && <p role="alert">{error}</p>}
         <footer className="row">
           <button type="button" className="text-button" disabled={busy} onClick={onClose}>{t("Annuler", "Cancel")}</button>
-          <button type="submit" className="btn primary" disabled={!request.source.trim() || busy}>
-            <Plus size={16} />{t("Installer le skill", "Install skill")}
+          <button type="submit" className="btn primary" disabled={!source || busy}>
+            <Plus size={16} />{busy ? t("En cours…", "Working…") : t("Installer le skill", "Install skill")}
           </button>
         </footer>
       </form>

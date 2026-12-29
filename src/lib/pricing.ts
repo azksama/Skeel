@@ -14,26 +14,42 @@ export function pricing(settings: AppSettings) {
   return models.find((m) => m.id === settings.apiPriceModel) ?? reference;
 }
 
+export function compareApiCosts(
+  totals: Pick<ToolTotals, "savedTokens" | "savedByModel" | "consumedTokens" | "consumedByModel">,
+  fallback: ReturnType<typeof pricing>,
+) {
+  // Attribute both sides of the comparison at the same rate. Unknown calls stay
+  // separate even when their reference price matches an identified model.
+  let saved = totals.savedTokens;
+  let used = totals.consumedTokens;
+  type ModelRow = typeof fallback & { tokens: number; consumed: number; reference: boolean;
+    amount: number; withSkeel: number; withoutSkeel: number };
+  const rows: ModelRow[] = [];
+  let savedCost = 0;
+  let usedCost = 0;
+  function add(model: typeof fallback, tokens: number, consumed: number, reference: boolean) {
+    if (!tokens && !consumed) return;
+    saved -= tokens;
+    used -= consumed;
+    savedCost += model.usd * tokens;
+    usedCost += model.usd * consumed;
+    rows.push({ ...model, tokens, consumed, reference, amount: model.usd * tokens / 1e6,
+      withSkeel: model.usd * consumed / 1e6, withoutSkeel: model.usd * (tokens + consumed) / 1e6 });
+  }
+  for (const model of models) {
+    add(model, Math.min(saved, totals.savedByModel?.[model.id] ?? 0),
+      Math.min(used, totals.consumedByModel?.[model.id] ?? 0), false);
+  }
+  add(fallback, saved, used, true);
+  return { rows, amount: savedCost / 1e6, withSkeel: usedCost / 1e6, withoutSkeel: (savedCost + usedCost) / 1e6 };
+}
+
 export function estimateApiCost(
   totals: Pick<ToolTotals, "savedTokens" | "savedByModel">,
   fallback: ReturnType<typeof pricing>,
 ) {
-  // Do not reprice identified calls when the user changes their reference model.
-  let remaining = totals.savedTokens;
-  const reported = [];
-  let weighted = 0;
-  for (const model of models) {
-    const tokens = Math.min(remaining, totals.savedByModel?.[model.id] ?? 0);
-    if (!tokens) continue;
-    remaining -= tokens;
-    weighted += model.usd * tokens;
-    reported.push({ ...model, tokens });
-  }
-  return {
-    reported,
-    remaining,
-    amount: (weighted + remaining * fallback.usd) / 1_000_000,
-  };
+  const { rows, amount } = compareApiCosts({ ...totals, consumedTokens: 0 }, fallback);
+  return { reported: rows.filter((m) => !m.reference), remaining: rows.find((m) => m.reference)?.tokens ?? 0, amount };
 }
 
 export function dollars(value: number, language: string) {

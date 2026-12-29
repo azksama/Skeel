@@ -1,4 +1,4 @@
-//! Opt-in GitHub authentication for read-only, public API calls.
+//! Opt-in GitHub authentication for read-only API calls.
 //! The webview receives the login and quota only, never a stored credential.
 #[cfg(windows)]
 use super::vault;
@@ -277,7 +277,7 @@ pub fn disconnect_github() -> AppResult<Account> {
 #[tauri::command]
 pub fn open_github_token_page() -> AppResult<()> {
     // GitHub defaults to public repository read access. Never request write scopes.
-    let url = "https://github.com/settings/personal-access-tokens/new?name=Skeel&description=Skeel%20public%20skills";
+    let url = "https://github.com/settings/personal-access-tokens/new?name=Skeel&description=Skeel%20skills";
     #[cfg(windows)]
     {
         use windows_sys::Win32::UI::{Shell::ShellExecuteW, WindowsAndMessaging::SW_SHOWNORMAL};
