@@ -27,7 +27,7 @@ export function skillIcon(slug: string) {
 }
 
 function SkillReader({ skill }: { skill: SkillMeta }) {
-  const { t, language, count } = useI18n();
+  const { t, language, count, number } = useI18n();
   const { refresh, selectSkill, notify, navigate, maintenance, harnesses } = useWorkspace();
   const version = maintenance.versions.find(v => v.slug === skill.slug);
   const copies = copiesIn(harnesses).filter(s=>s.storedSlug===skill.slug && s.copyState!=="nameOnly");
@@ -135,7 +135,7 @@ function SkillReader({ skill }: { skill: SkillMeta }) {
       </div>
       <footer className="file-footer">
         <code className="ellipsis" title={filePath(path)}>{displayPath(skill.path) + "/" + path}</code>
-        {file && <span>· {formatBytes(file.sizeBytes, language)}</span>}
+        {file && file.path === path && <span className="file-cost">· {formatBytes(file.sizeBytes, language)} · {t("≈ {n} tokens", "≈ {n} tokens", { n: number(file.estimatedTokens) })}</span>}
         {isMarkdown && <button className="text-button" type="button" onClick={() => setRaw(!raw)}>
           {raw ? t("Lecture", "Preview") : t("Texte brut", "Raw text")}
         </button>}
@@ -202,7 +202,12 @@ export default function SkillsView() {
                   onClick={() => selectSkill(skill.slug)}>
                   <Icon size={19} />
                   <strong className="ellipsis">{skill.slug}</strong>
-                  <small>{count(skillFiles(skill).length, "fichier", "file")}</small>
+                  <small className="skill-weight">
+                    <b title={t("Taille estimée de SKILL.md, hors références", "Estimated SKILL.md size, excluding references")}>
+                      {t("≈ {n} tokens", "≈ {n} tokens", { n: number(skill.estimatedTokens) })}
+                    </b>
+                    {count(skillFiles(skill).length, "fichier", "file")}
+                  </small>
                   <span className="ellipsis">{skill.description || skill.name}</span>
                 </button>
               );

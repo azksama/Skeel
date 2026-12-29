@@ -350,6 +350,7 @@ function mockRegisterSkill(
       scripts: fileNames.filter((f) => f.startsWith("scripts/")),
       source,
       installedAt: new Date().toISOString(),
+      estimatedTokens: estimateTokens(files["SKILL.md"]),
       sizeBytes: Object.values(files).reduce((acc, content) => acc + content.length, 0),
     },
     files,
@@ -660,7 +661,7 @@ export async function listSkills(): Promise<SkillMeta[]> {
   if (!isTauriRuntime()) {
     const state = getMock();
     return Array.from(state.skills.values())
-      .map((r) => clone(r.meta))
+      .map((r) => ({...clone(r.meta), estimatedTokens: estimateTokens(r.files["SKILL.md"])}))
       .sort((a, b) => a.name.localeCompare(b.name, "fr"));
   }
   return call<SkillMeta[]>("list_skills");

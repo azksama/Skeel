@@ -33,7 +33,7 @@ const LOCAL_ORIGINS: &[&str] = &[
     "https://tauri.localhost",
 ];
 const INSTRUCTIONS: &str =
-    "Skills: search → read by slug. Batch with execute. Use install/uninstall only on request.";
+    "Known slug: read directly. Otherwise search. An exact match returns SKILL.md, no second read. Batch with execute. Use install/uninstall only on request.";
 
 #[derive(Debug, Clone)]
 pub struct McpServerState {
@@ -105,11 +105,11 @@ fn tools_catalog() -> Vec<Value> {
     let text = json!({"type":"string"});
     let positive = json!({"type":"integer","minimum":1});
     vec![
-        json!({"name":"search","description":"Find skills (top 5, blank lists all). detail includes files.",
+        json!({"name":"search","description":"Unique exact slug or name returns SKILL.md. Otherwise top 5, blank lists all. Set limit for list only, detail for files.",
         "inputSchema":{"type":"object","properties":{
             "query":{"type":"string","default":""},"limit":positive,"tag":text,"detail":{"type":"boolean"}
         }}}),
-        json!({"name":"read","description":"Read skill file. Optional character offset and length.",
+        json!({"name":"read","description":"Read by slug, optional character offset and length. Missing slug suggests alternatives.",
             "inputSchema":{"type":"object","properties":{"skill":text,"path":{"type":"string","default":"SKILL.md"},
             "offset":{"type":"integer","minimum":0},"length":positive},"required":["skill"]}}),
         json!({"name":"execute","description":"JS, returns last expression. skills.list/search/read/listFiles/runScript; SKILL is the slug. Scripts run locally.",
@@ -218,11 +218,34 @@ fn tool_search(state: &McpServerState, args: &Value, context: &mut CallContext) 
     let query = args.get("query").and_then(Value::as_str).unwrap_or("");
     let detail = args.get("detail").and_then(Value::as_bool).unwrap_or(false);
     let tag = optional_string(args, "tag");
-    let limit = optional_u64(args, "limit")
-        .map(|v| v as usize)
-        .or_else(|| (!detail && !query.trim().is_empty()).then_some(5));
+    let limit = optional_u64(args, "limit").map(|v| v as usize);
+    let resolve = !query.trim().is_empty() && !detail && tag.is_none() && limit.is_none();
     match state.store.search(query, limit, tag.as_deref()) {
-        Ok(results) => {
+        Ok(mut results) => {
+            if resolve {
+                // Check *every* matching slug and title before applying top-k. A
+                // high score, a tag or even one partial hit never means identity.
+                let key = query.trim().to_lowercase();
+                let exact = |hit: &crate::models::SkillSearchResult| {
+                    hit.slug == key || hit.name.trim().to_lowercase() == key
+                };
+                let mut matches = results.iter().filter(|hit| exact(hit));
+                if let Some(hit) = matches.next() {
+                    if matches.next().is_none() {
+                        return match state.store.read_file(&hit.slug, None) {
+                            Ok(doc) => {
+                                *context =
+                                    CallContext::Search([hit.slug.clone()].into_iter().collect());
+                                tool_text_result(doc.content, false)
+                            }
+                            Err(err) => tool_text_result(err.to_string(), true),
+                        };
+                    }
+                    // If several names clash, put actual choices before unrelated keyword hits.
+                    results.retain(exact);
+                }
+                results.truncate(5);
+            }
             *context = CallContext::Search(results.iter().map(|hit| hit.slug.clone()).collect());
             if detail {
                 return tool_json_result(&results, false);
@@ -236,11 +259,97 @@ fn tool_search(state: &McpServerState, args: &Value, context: &mut CallContext) 
     }
 }
 
+// Bounded spelling distance is only used for suggestions, never for resolution.
+fn similar_label(query: &str, label: &str) -> usize {
+    let n = query.chars().count();
+    let m = label.chars().count();
+    if !(3..=96).contains(&n) || m > 160 {
+        return 0;
+    }
+    if query == label {
+        return 100;
+    }
+    let parts: Vec<_> = query.split('-').filter(|s| s.len() >= 3).collect();
+    let shared = parts
+        .iter()
+        .filter(|p| label.split('-').any(|w| w == **p))
+        .count();
+    let words = if parts.is_empty() {
+        0
+    } else {
+        shared * 60 / parts.len()
+    };
+    let max_edits = match n {
+        0..=6 => 1,
+        7..=14 => 2,
+        _ => 3,
+    };
+    if m.abs_diff(n) > max_edits {
+        return words;
+    }
+    let mut distance: Vec<usize> = (0..=m).collect();
+    for (i, a) in query.chars().enumerate() {
+        let mut diagonal = distance[0];
+        distance[0] = i + 1;
+        for (j, b) in label.chars().enumerate() {
+            let next = (diagonal + usize::from(a != b)).min(1 + distance[j].min(distance[j + 1]));
+            diagonal = std::mem::replace(&mut distance[j + 1], next);
+        }
+    }
+    if distance[m] <= max_edits {
+        90 - distance[m]
+    } else {
+        words
+    }
+}
+
+fn missing_skill(state: &McpServerState, skill: &str) -> Value {
+    let normalize = |s: &str| s.trim().to_lowercase().replace([' ', '_'], "-");
+    let key = normalize(skill);
+    // Use the ordinary search index. Do not send a guessed file to the caller.
+    let mut suggestions = Vec::new();
+    if let Ok(index) = state.store.search("", None, None) {
+        for hit in index {
+            let mut score = similar_label(&key, &normalize(&hit.slug))
+                .max(similar_label(&key, &normalize(&hit.name)));
+            if hit.tags.iter().any(|tag| normalize(tag) == key) {
+                score = score.max(30);
+            }
+            if score >= 30 {
+                suggestions.push((std::cmp::Reverse(score), hit.slug));
+            }
+        }
+        suggestions.sort();
+    }
+    let slugs: Vec<_> = suggestions
+        .into_iter()
+        .take(3)
+        .map(|(_, slug)| slug)
+        .collect();
+    tool_json_result(
+        &json!({"error":"Skill unavailable", "requested":skill, "suggestions":slugs}),
+        true,
+    )
+}
+
 fn tool_read(state: &McpServerState, args: &Value) -> Value {
     let result = (|| -> AppResult<Value> {
         let skill = required_string(args, "skill")?;
         let path = optional_string(args, "path");
-        let read = state.store.read_file(&skill, path.as_deref())?;
+        let read = match state.store.read_file(&skill, path.as_deref()) {
+            Ok(doc) => doc,
+            Err(AppError::SkillNotFound(_)) => return Ok(missing_skill(state, &skill)),
+            Err(AppError::InvalidArgument(_))
+                if skill.len() <= 96
+                    && skill
+                        .chars()
+                        .all(|c| c.is_alphanumeric() || " _-".contains(c))
+                    && state.store.skill_dir(&skill).is_err() =>
+            {
+                return Ok(missing_skill(state, &skill))
+            }
+            Err(e) => return Err(e),
+        };
         let offset = optional_u64(args, "offset").unwrap_or(0) as usize;
         let length = optional_u64(args, "length").unwrap_or(u64::MAX) as usize;
         let text = if offset == 0 && length == usize::MAX {
@@ -640,6 +749,85 @@ mod tests {
         )
         .await;
         assert_eq!(read["content"][0]["text"], "é日🔎");
+    }
+
+    #[tokio::test]
+    async fn exact_search_requires_one_identity_before_truncation_and_preserves_filters() {
+        let (_tmp, state) = make_state();
+        let add = |slug: &str, name: &str| {
+            let dir = state.store.skill_dir(slug).unwrap();
+            std::fs::create_dir_all(&dir).unwrap();
+            let text = format!("---\nname: {name}\n---\n# Internal instruction {slug}");
+            std::fs::write(dir.join("SKILL.md"), &text).unwrap();
+            text
+        };
+        let expected = add("design-kit", "Design Toolkit");
+        add("design-kit-web", "Web Components");
+        for query in ["design-kit", " DESIGN-KIT ", "Design Toolkit"] {
+            let doc = tool_call(&state, 1, "search", json!({"query":query})).await;
+            assert_eq!(doc["content"][0]["text"], expected);
+        }
+        for args in [
+            json!({"query":"design-kit","limit":1}),
+            json!({"query":"design-kit","detail":true}),
+            json!({"query":"design-kit","tag":"none"}),
+            json!({"query":"components"}),
+            json!({"query":"design"}),
+        ] {
+            let hits = parse_tool_json(&tool_call(&state, 2, "search", args).await);
+            assert!(hits.is_array());
+        }
+        for i in 0..7 {
+            add(&format!("other-{i}"), "Design Toolkit");
+        }
+        add("duplicate", "design-kit");
+        for (q, n) in [("design-kit", 2), ("Design Toolkit", 5)] {
+            let hits = parse_tool_json(&tool_call(&state, 3, "search", json!({"query":q})).await);
+            assert_eq!(hits.as_array().unwrap().len(), n);
+            assert!(!hits.to_string().contains("Internal instruction"));
+        }
+        let doc = tool_call(&state, 4, "read", json!({"skill":"design-kit"})).await;
+        assert_eq!(doc["content"][0]["text"], expected);
+    }
+
+    #[tokio::test]
+    async fn missing_slug_suggests_only_and_missing_reference_never_substitutes() {
+        let (_tmp, state) = make_state();
+        for slug in [
+            "pdf-export",
+            "pdf-import",
+            "pdf-tools",
+            "pdf-pages",
+            "kotlin",
+        ] {
+            let dir = state.store.skill_dir(slug).unwrap();
+            std::fs::create_dir(&dir).unwrap();
+            std::fs::write(
+                dir.join("SKILL.md"),
+                "---\nname: Sample\n---\n# Private instructions",
+            )
+            .unwrap();
+        }
+        for (name, first) in [("pdf-exprot", "pdf-export"), ("PDF Import", "pdf-import")] {
+            let reply = tool_call(&state, 1, "read", json!({"skill":name})).await;
+            assert_eq!(reply["isError"], true);
+            let info = parse_tool_json(&reply);
+            assert_eq!(info["requested"], name);
+            assert_eq!(info["suggestions"][0], first);
+            assert!(info["suggestions"].as_array().unwrap().len() <= 3);
+            assert!(!info.to_string().contains("Private instructions"));
+        }
+        let empty = tool_call(&state, 2, "read", json!({"skill":"unrelated"})).await;
+        assert_eq!(parse_tool_json(&empty)["suggestions"], json!([]));
+        for args in [
+            json!({"skill":"pdf-export","path":"references/absent.md"}),
+            json!({"skill":"../pdf-export"}),
+        ] {
+            let error = tool_call(&state, 3, "read", args).await;
+            assert_eq!(error["isError"], true);
+            assert!(!error.to_string().contains("suggestions"));
+        }
+        assert_eq!(state.metrics.load(&state.store).saved_tokens, 0);
     }
 
     #[tokio::test]

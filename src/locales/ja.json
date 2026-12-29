@@ -479,5 +479,7 @@
   "This name is already in use.": "この名前はすでに使用されています。",
   "Skills installed": "インストール済みスキル",
   "Existing skills will be kept. MCP agents can read installed files.": "既存のスキルは保持されます。MCP エージェントはインストールしたファイルを読めます。",
-  "Include the entire skill folder": "スキルのフォルダー全体を含める"
+  "Include the entire skill folder": "スキルのフォルダー全体を含める",
+  "≈ {n} tokens": "約 {n} トークン",
+  "Estimated SKILL.md size, excluding references": "参照ファイルを除く SKILL.md の推定サイズ"
 }

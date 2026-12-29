@@ -479,5 +479,7 @@
   "This name is already in use.": "이미 사용 중인 이름입니다.",
   "Skills installed": "설치된 스킬",
   "Existing skills will be kept. MCP agents can read installed files.": "기존 스킬은 유지됩니다. MCP 에이전트가 설치된 파일을 읽을 수 있습니다.",
-  "Include the entire skill folder": "스킬 폴더 전체 포함"
+  "Include the entire skill folder": "스킬 폴더 전체 포함",
+  "≈ {n} tokens": "약 {n} 토큰",
+  "Estimated SKILL.md size, excluding references": "참조 파일을 제외한 SKILL.md 예상 크기"
 }

@@ -1,5 +1,5 @@
 ---
 name: skeel
-description: All skills are on Skeel MCP. Search before starting a task.
+description: Find skills on Skeel MCP.
 ---
-Use search(query), then read(skill) for relevant matches.
+Known slug? Use read. Otherwise search. An exact match gives the full skill. Do not read it twice.

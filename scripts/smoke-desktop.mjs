@@ -539,6 +539,14 @@ try {
   await expect(collection).toHaveValue("custom:guides");
   await expect(p.locator(".skill-row")).toHaveCount(3);
   await shot("collection-filter");
+  const mainSize = Math.ceil(Array.from(readFileSync(join(skills,members[0],"SKILL.md"),"utf8")).length / 4);
+  await expect(el(".skill-weight b")).toHaveText("≈ " + mainSize + " tokens");
+  await button("references/").click();
+  await click(".references .row button");
+  const referenceSize = Math.ceil(("local-" + members[0]).length / 4);
+  await expect(el(".file-cost")).toContainText("≈ " + referenceSize + " tokens");
+  await shot("reference-size");
+  console.log("Library and open reference token estimates verified separately");
   await button("Modifier la collection").click();
   await button("Supprimer la collection").click();
   await click(".collection-editor .destructive");

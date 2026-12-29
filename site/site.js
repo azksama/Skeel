@@ -104,12 +104,13 @@ function showExample(index, announce = true) {
   $("#savings").textContent = copy.savings.replace("{n}", percent);
   document.documentElement.style.setProperty("--portion", `${100 * used / total}%`);
   $("#source").href = skill.source;
-  $("#search").textContent = `search("${skill.query}")`;
+  $("#search").textContent = `search("${skill.query}", 5)`;
   $("#read").textContent = `read("${skill.slug}")`;
   const hits = skill.hits === 1 ? copy.matchOne : copy.matchMany.replace("{n}", skill.hits);
   $("#match").textContent = hits + " · " + amount(search);
   $("#file-cost").textContent = copy.oneFile + " · " + amount(read);
   $("#estimate").textContent = "≈ " + copy.saved.replace("{n}", number(saved));
+  $("#direct-cost").textContent = copy.directCost.replace("{n}", number(read)).replace("{skill}", skill.slug);
   $("#formula").textContent = `${number(search)} + ${number(read)} = ${amount(used)}`;
   $("#difference").textContent = `${number(total)} − ${number(used)} = ${amount(saved)}`;
   if (announce && changed) {

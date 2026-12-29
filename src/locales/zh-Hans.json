@@ -479,5 +479,7 @@
   "This name is already in use.": "此名称已被使用。",
   "Skills installed": "已安装技能",
   "Existing skills will be kept. MCP agents can read installed files.": "现有技能将保留。MCP 智能体可读取已安装的文件。",
-  "Include the entire skill folder": "包含整个技能文件夹"
+  "Include the entire skill folder": "包含整个技能文件夹",
+  "≈ {n} tokens": "约 {n} 个 Token",
+  "Estimated SKILL.md size, excluding references": "SKILL.md 估算大小，不含引用文件"
 }

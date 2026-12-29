@@ -299,7 +299,7 @@
               <div class="cost-bar" aria-hidden="true"></div>
             </div>
             <ol>
-              <li><code id="search">search("frontend design")</code><span id="match">5 résultats · 274 tokens</span></li>
+              <li><code id="search">search("frontend design", 5)</code><span id="match">5 résultats · 274 tokens</span></li>
               <li><code id="read">read("frontend-design")</code><span id="file-cost">1 fichier · 2 341 tokens</span></li>
             </ol>
           </div>
@@ -309,6 +309,7 @@
               <p id="baseline" data-i18n="baseline">Si vous chargez les 20 fichiers SKILL.md pour trouver le bon, l’IA reçoit toutes leurs instructions. Ici, Skeel renvoie les résultats de la recherche, puis le seul fichier retenu. Le gain varie si votre agent filtre déjà les skills.</p>
               <p class="math" id="formula">274 + 2 341 = 2 615 tokens</p>
               <p class="math" id="difference">50 106 − 2 615 = 47 491 tokens</p>
+              <p id="direct-cost">Identifiant connu ? read("frontend-design") suffit et renvoie environ 2 341 tokens.</p>
               <p data-i18n="estimateNote">Mesure locale sur 20 fichiers publics. Skeel divise le nombre de caractères de chaque fichier ou réponse par quatre et arrondit au supérieur. Les requêtes, les définitions des outils et les fichiers annexes sont exclus. Le décompte facturé dépend du modèle.</p>
               <details id="sources" hidden>
                 <summary><span data-i18n="sources">Voir les 20 fichiers sources</span><i class="toggle" aria-hidden="true"></i></summary>

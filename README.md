@@ -52,6 +52,8 @@ Vous pouvez passer la configuration et la relancer depuis les réglages. L’ic�
 
 ## Bibliothèque et passage depuis SkillMode
 
+Dans **Mes skills**, chaque ligne indique le nombre estimé de tokens de `SKILL.md`, hors références. Le pied du lecteur affiche la taille en octets et le poids en tokens du fichier ouvert. Ces indications sont calculées localement, sans enregistrer d’appel MCP.
+
 Chaque skill occupe un dossier `~/.skeel/skills/<slug>/` avec un fichier `SKILL.md` et, éventuellement, des références et des scripts. Le **slug** est l’identifiant renvoyé par `search`. Les réglages sont dans `~/.skeel/settings.json`.
 
 Skeel choisit le premier dossier configuré par `SKEEL_HOME`, puis `SKILLMODE_HOME`, puis utilise `~/.skeel`. L’ancien dossier `~/.skillmode` reste intact. Pour le réutiliser, donnez son chemin absolu à `SKEEL_HOME` pour l’application **et** les éditeurs qui lancent Stdio. Vous pouvez aussi importer une copie des anciens skills dans la nouvelle bibliothèque. Skeel lit les métadonnées `.skillmode-meta.json` et écrit les nouvelles dans `.skeel-meta.json`.
@@ -201,8 +203,8 @@ Passez les paramètres par nom dans `params.arguments` de `tools/call`. Les para
 
 | Outil | Obligatoire | Facultatif | Effet |
 | --- | --- | --- | --- |
-| `search` | Aucun | `query` (défaut `""`), `limit` (entier ≥ 1), `tag`, `detail` | Par défaut, renvoie les cinq premiers résultats d’une recherche en format compact. Sans requête, liste tout l’index. `detail: true` donne les métadonnées complètes. |
-| `read` | `skill` | `path` (relatif, défaut `SKILL.md`), `offset` (≥ 0), `length` (≥ 1) | Renvoie tout le fichier ou un extrait en caractères Unicode. Le fichier est limité à 2 Mio. |
+| `search` | Aucun | `query` (défaut `""`), `limit` (entier ≥ 1), `tag`, `detail` | Une correspondance exacte et unique du slug ou du nom renvoie directement le texte de `SKILL.md`. Sinon, jusqu’à cinq résultats compacts. Sans requête, liste tout l’index. Spécifiez `limit`, `tag` ou `detail: true` pour toujours obtenir une liste. `detail: true` ajoute les métadonnées complètes. |
+| `read` | `skill` | `path` (relatif, défaut `SKILL.md`), `offset` (≥ 0), `length` (≥ 1) | Renvoie tout le fichier ou un extrait en caractères Unicode. Le fichier est limité à 2 Mio. Si le slug est absent, l’erreur contient jusqu’à trois identifiants proches dans `suggestions`. Aucun autre fichier n’est ouvert à sa place. |
 | `execute` | `code` | `skill`, `timeout_ms` (alias `timeoutMs`, entier ≥ 1) | Évalue le JavaScript. Le délai par défaut est de 5 000 ms, ajusté entre 100 et 30 000 ms. |
 | `install` | `source` | `name`, `overwrite` (booléen, défaut `false`) | Accepte un chemin local, une URL HTTP(S) directe ou un lien GitHub vers un dépôt, un dossier (`tree`) ou un fichier (`blob`). Le nom fourni sert à calculer le slug. |
 | `uninstall` | `skill` | Aucun | Supprime le skill de la bibliothèque centrale pour tous les clients. |
@@ -222,6 +224,8 @@ matches.map(({ slug }) => ({
   fichiers: skills.listFiles(slug)
 }));
 ```
+
+Avec un slug connu, appelez directement `read`. En cas de nom ambigu, choisissez un slug parmi les résultats de `search`. Les rapprochements approximatifs servent uniquement aux suggestions. Une erreur de chemin ou un fichier de référence manquant ne déclenche pas de substitution. Dans `execute`, `skills.search()` renvoie toujours une liste.
 
 Le bac à sable `boa_engine` évalue le code de façon synchrone. La dernière expression devient `result`, accompagnée de `ok`, `logs`, `durationMs` et `error`. La variable globale `SKILL` contient le slug fourni à `execute` ou `null`. Utilisez `skills.list()` pour obtenir les slugs et `skills.search(query, limit, tag)` pour filtrer les résultats. L’installation et la désinstallation passent par les outils MCP dédiés.
 

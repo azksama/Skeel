@@ -7,6 +7,7 @@ export interface SkillMeta {
   tags: string[];
   inferredTags?: string[];
   author?: string | null;
+  estimatedTokens: number;
   path: string;
   files: string[];
   scripts: string[];
@@ -27,6 +28,7 @@ export interface SkillSearchResult {
 }
 
 export interface SkillReadResult {
+  estimatedTokens: number;
   skill: string;
   path: string;
   content: string;

@@ -479,5 +479,7 @@
   "This name is already in use.": "此名稱已有人使用。",
   "Skills installed": "已安裝技能",
   "Existing skills will be kept. MCP agents can read installed files.": "將保留現有技能。MCP 代理程式可讀取已安裝的檔案。",
-  "Include the entire skill folder": "包含整個技能資料夾"
+  "Include the entire skill folder": "包含整個技能資料夾",
+  "≈ {n} tokens": "約 {n} 個 Token",
+  "Estimated SKILL.md size, excluding references": "SKILL.md 估計大小，不含參考資料"
 }

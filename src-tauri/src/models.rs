@@ -20,6 +20,8 @@ pub struct SkillMeta {
     pub inferred_tags: Vec<String>,
     #[serde(default)]
     pub author: Option<String>,
+    #[serde(default)]
+    pub estimated_tokens: u64,
     pub path: String,
     pub files: Vec<String>,
     pub scripts: Vec<String>,
@@ -48,6 +50,8 @@ pub struct SkillReadResult {
     pub path: String,
     pub content: String,
     pub size_bytes: u64,
+    #[serde(default)]
+    pub estimated_tokens: u64,
 }
 
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]

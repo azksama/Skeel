@@ -52,8 +52,9 @@ try {
     }
     assert.equal(Array.from(doc).length, entry.fileChars, slug);
     writeFileSync(join(dir, "SKILL.md"), doc);
-    request("search", { query });
+    request("search", { query, limit: 5 });
     request("read", { skill: slug });
+    request("search", { query: slug });
   }
   const run = spawnSync(exe, ["--mcp-stdio"], {
     windowsHide: true,
@@ -76,8 +77,10 @@ try {
   };
   const full = examples.reduce((n, e) => n + Math.ceil(e.fileChars / 4), 0);
   for (const [i, entry] of examples.entries()) {
-    const search = text(2 * i + 1),
-      doc = text(2 * i + 2);
+    const search = text(3 * i + 1),
+      doc = text(3 * i + 2),
+      direct = text(3 * i + 3);
+    assert.ok(doc === direct, "Incorrect exact match for " + entry.slug);
     const results = JSON.parse(search);
     assert.equal(results[0].slug, entry.slug);
     assert.equal(results.length, entry.hits, entry.slug);
@@ -85,7 +88,8 @@ try {
     assert.equal(doc, readFileSync(join(root, "skills", entry.slug, "SKILL.md"), "utf8"));
     console.log(entry.slug, Math.ceil(entry.searchChars / 4) + Math.ceil(entry.fileChars / 4), "/", full);
   }
-  console.log(examples.length, "examples checked with real search and read responses.");
+  const listed = examples.reduce((n, e) => n + Math.ceil(e.searchChars / 4), 0);
+  console.log(examples.length, "exact matches identical to read. Search + read", full + listed, "direct", full, "saved", listed);
 } finally {
   rmSync(root, { recursive: true, force: true });
 }

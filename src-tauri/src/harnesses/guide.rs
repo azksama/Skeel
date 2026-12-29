@@ -1,6 +1,7 @@
 //! Small, shared and reversible discovery hint. Never adopt a user's own directory.
 use super::*;
 const TEXT: &str = include_str!("../../data/guide.md");
+const PREVIOUS: &str = "---\nname: skeel\ndescription: All skills are on Skeel MCP. Search before starting a task.\n---\nUse search(query), then read(skill) for relevant matches.\n";
 const DIR: &str = "skeel";
 const MARKER: &str = ".skeel-managed";
 const SIGN: &str = "Skeel guide v1\n";
@@ -33,7 +34,10 @@ fn marker(dir: &Path) -> bool {
 pub(super) fn managed(dir: &Path) -> bool {
     marker(dir)
         && plain_file(&dir.join("SKILL.md"))
-        && fs::read_to_string(dir.join("SKILL.md")).is_ok_and(|v| v == TEXT)
+        && fs::read_to_string(dir.join("SKILL.md")).is_ok_and(|v| {
+            let text = v.replace("\r\n", "\n");
+            text == TEXT.replace("\r\n", "\n") || text == PREVIOUS
+        })
 }
 fn owner(dir: &Path, spec: &HarnessSpec) -> PathBuf {
     dir.join(format!(".skeel-client-{}", spec.id))
@@ -90,6 +94,12 @@ pub(super) fn install(spec: &HarnessSpec) -> AppResult<()> {
             return Err(AppError::Conflict(
                 "Guide personnel existant conservé.".into(),
             ));
+        }
+        let doc = dir.join("SKILL.md");
+        if fs::read_to_string(&doc)?.replace("\r\n", "\n") == PREVIOUS {
+            let tmp = tempfile::NamedTempFile::new_in(&dir)?;
+            fs::write(tmp.path(), TEXT)?;
+            tmp.persist(&doc).map_err(|e| e.error)?;
         }
         if !owns(&dir, spec) {
             create(&owner(&dir, spec), SIGN)?;
@@ -163,6 +173,17 @@ mod tests {
         assert!(managed(&dir));
         drop_owner(b).unwrap();
         assert!(!dir.exists());
+    }
+    #[test]
+    fn known_previous_guide_remains_managed_and_upgrades_on_install() {
+        let d = plain_test_home();
+        let a = HarnessSpec::client("test", "test", "json", None).skills(d.path().to_owned());
+        let dir = location(&a).unwrap();
+        install(&a).unwrap();
+        fs::write(dir.join("SKILL.md"), PREVIOUS.replace('\n', "\r\n")).unwrap();
+        assert!(managed(&dir));
+        install(&a).unwrap();
+        assert_eq!(fs::read_to_string(dir.join("SKILL.md")).unwrap(), TEXT);
     }
     #[test]
     fn existing_or_edited_guide_is_preserved() {

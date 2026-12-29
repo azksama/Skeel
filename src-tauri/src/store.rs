@@ -811,6 +811,7 @@ impl SkillStore {
             tags,
             inferred_tags,
             author: parsed.author,
+            estimated_tokens: crate::metrics::estimate_tokens(&text),
             path: self.root.join(slug).to_string_lossy().into_owned(),
             files,
             scripts,
@@ -1046,6 +1047,7 @@ impl SkillStore {
         Ok(SkillReadResult {
             skill: skill.to_string(),
             path: rel_display,
+            estimated_tokens: crate::metrics::estimate_tokens(&content),
             content,
             size_bytes,
         })
@@ -1460,6 +1462,25 @@ pub(crate) mod tests {
         assert_eq!(limited.len(), 2);
         assert_eq!(store.search("pdf", Some(1), None).unwrap().len(), 1);
         assert!(store.search("zzzz-nothing", None, None).unwrap().is_empty());
+    }
+
+    #[test]
+    fn token_weight_counts_the_main_document_and_references_separately() {
+        let temp = tempfile::tempdir().unwrap();
+        let store = SkillStore::new(temp.path().join("skills")).unwrap();
+        let dir = store.skill_dir("alpha").unwrap();
+        std::fs::create_dir_all(dir.join("references")).unwrap();
+        std::fs::write(dir.join("SKILL.md"), "é界🦀ab").unwrap();
+        std::fs::write(dir.join("references/notes.md"), "a".repeat(401)).unwrap();
+        assert_eq!(store.list_skills().unwrap()[0].estimated_tokens, 2);
+        assert_eq!(store.read_file("alpha", None).unwrap().estimated_tokens, 2);
+        assert_eq!(
+            store
+                .read_file("alpha", Some("references/notes.md"))
+                .unwrap()
+                .estimated_tokens,
+            101
+        );
     }
 
     #[test]

@@ -94,7 +94,7 @@ export function mockReadImpl(state: PreviewLibrary, skill: string, path?: string
   const requested = mockRelativePath(path?.trim() || "SKILL.md");
   const content = record.files[requested];
   if (typeof content !== "string") throw new Error(`Fichier introuvable dans « ${skill} » : ${requested}`);
-  return { skill, path: requested, content, sizeBytes: new TextEncoder().encode(content).length };
+  return { skill, path: requested, content, estimatedTokens: Math.ceil(Array.from(content).length / 4), sizeBytes: new TextEncoder().encode(content).length };
 }
 
 function mockToolApi(state: PreviewLibrary) {
