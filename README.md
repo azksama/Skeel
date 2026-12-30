@@ -1,92 +1,136 @@
-# Skeel
+<p align="center">
+  <a href="https://skeel.azks.fr/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="design/skeel-wordmark-white.svg">
+      <img src="design/skeel-wordmark-black.svg" alt="Skeel" width="196">
+    </picture>
+  </a>
+</p>
 
-**Une bibliothèque de skills pour tous vos éditeurs.** Au lieu de charger toutes les instructions à chaque tâche, votre agent recherche les skills utiles via MCP puis lit uniquement ceux dont il a besoin. L’accueil montre les tokens utilisés et économisés, avec le détail du calcul dans [Activité](#activité-et-estimation-des-tokens).
+<h1 align="center">All&nbsp;your&nbsp;skills. Fewer&nbsp;tokens.</h1>
 
-[Site officiel](https://skeel.azks.fr/) · [Mac Apple Silicon et Intel](https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg) · [Installer pour Windows x64](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe) · [Version portable](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip) · [Chrome et Firefox](#extensions-chrome-et-firefox) · [Toutes les versions](https://github.com/azksama/Skeel/releases)
+<p align="center">
+  Install skills once for Claude Code, Codex, Cursor, and <a href="#supported-mcp-clients">18&nbsp;more&nbsp;tools</a>.<br>
+  With Skeel, agents search your local library over MCP and read only what they need.
+</p>
+
+<p align="center">
+  <a href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe"><strong>Get&nbsp;for&nbsp;Windows</strong></a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg"><strong>Get&nbsp;for&nbsp;Mac</strong></a>
+  &emsp;
+  <a href="https://skeel.azks.fr/?lang=en#demo">Try&nbsp;the&nbsp;demo</a>&nbsp;&nbsp;·&nbsp;&nbsp;<a href="#browser-extensions">Chrome&nbsp;&amp;&nbsp;Firefox</a>
+</p>
+
+![Skeel Home showing estimated token savings, MCP status, recently added skills, and shortcuts to updates and imports](docs/images/home.png)
+
+<p align="center">
+  <sub>20 public skills · 20 demo tasks · <a href="#activity-and-token-estimates">How savings work</a></sub>
+</p>
+
+## How it works
+
+In the [interactive demo](https://skeel.azks.fr/?lang=en&skill=frontend-design#demo), your agent needs one skill to design a landing page. It searches for `frontend design` through Skeel’s local [Model Context Protocol (MCP) server](#connect-an-editor) and reads `frontend-design`. The other 19 files stay out of the conversation. If the agent knows the exact identifier, it can skip the search results entirely.
+
+| What the agent loads | Estimated input tokens |
+| --- | ---: |
+| All 20 `SKILL.md` files | 50,106 |
+| Search results and the selected skill | 2,615 |
+| Just the skill, by exact identifier | **2,341** |
+
+These estimates cover the skill text and search results. Actual savings depend on what your editor would otherwise load. [Reproduce the example](#verify-the-demo-and-run-additional-tests).
+
+[Quick start](#quick-start) · [Library](#your-skill-library) · [GitHub](#github-access) · [Editors](#connect-an-editor) · [Activity](#activity-and-token-estimates) · [MCP tools](#mcp-tools) · [Build from source](#development)
 
 ## Installation
 
-**macOS 12 ou ultérieur** — Ouvrez [Skeel-mac-Universal.dmg](https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg) et faites glisser Skeel dans Applications. La même application contient les architectures Apple Silicon et Intel. Sa signature locale ne comporte ni Developer ID ni notarisation Apple. macOS peut bloquer la première ouverture. Vérifiez le fichier avec `shasum -a 256 Skeel-mac-Universal.dmg` et comparez le résultat à [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt).
+| Platform | Download | Getting started |
+| --- | --- | --- |
+| Windows x64 | [Installer](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe) | Run `Skeel-win-Setup.exe`. The Velopack installer uses WebView2. |
+| Windows x64, portable | [Portable ZIP](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Portable.zip) | Extract the entire archive and run `Skeel.exe`. Keep the folder in place once you connect an editor. |
+| macOS 12 or later | [Universal DMG](https://github.com/azksama/Skeel/releases/latest/download/Skeel-mac-Universal.dmg) | Drag Skeel into Applications. The same app runs on Apple Silicon and Intel. |
 
-**Windows x64** — Téléchargez et lancez [Skeel-win-Setup.exe](https://github.com/azksama/Skeel/releases/latest/download/Skeel-win-Setup.exe). L’installation Velopack pour Windows x64 utilise WebView2. Les exécutables de cette version ne portent pas de signature Authenticode. Vous pouvez comparer leur empreinte avec [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt) via `Get-FileHash .\Skeel-win-Setup.exe -Algorithm SHA256` dans PowerShell. Si vous utilisiez la version 0.1.0, quittez-la depuis la zone de notification avant de lancer cet installateur.
+The Windows executables are unsigned. The Mac app has an ad hoc signature and no Apple notarization, so macOS may block the first launch. Check your download against [SHA256SUMS.txt](https://github.com/azksama/Skeel/releases/latest/download/SHA256SUMS.txt). [Browse all releases](https://github.com/azksama/Skeel/releases).
 
-Pour la version portable, extrayez le ZIP complet et lancez `Skeel.exe` à la racine. Elle utilise la même bibliothèque locale. Gardez le dossier à un emplacement stable si des éditeurs utilisent son exécutable. Pour associer les liens du navigateur, ouvrez **Réglages → Intégrations**.
+<details>
+<summary><strong>Verify a download and update Skeel</strong></summary>
 
-L’accueil donne accès à l’import, au catalogue, aux mises à jour et aux copies locales. Cliquez sur les statistiques pour ouvrir Activité. Survolez le point à côté de Réduire ou placez-y le focus pour vérifier l’état et le port du serveur HTTP MCP. Cliquez dessus pour ouvrir les réglages.
+On Windows, run this command in PowerShell from your download folder.
 
-### Mettre à jour Skeel
+```powershell
+Get-FileHash .\Skeel-win-Setup.exe -Algorithm SHA256
+```
 
-Dans **Réglages → Mises à jour**, choisissez **Stable** ou **Bêta**. Le canal Bêta inclut les versions stables plus récentes. Après la configuration initiale, Skeel consulte les publications GitHub au démarrage puis toutes les six heures. Vous pouvez désactiver ce contrôle ou le lancer manuellement.
+On macOS, run this command in Terminal from your download folder.
 
-Skeel vérifie la signature Ed25519 du manifeste avec la clé publique intégrée. Sur Mac, téléchargez le nouveau DMG, quittez Skeel et remplacez l’application. Sous Windows, seul **Installer et redémarrer** autorise le téléchargement du paquet et son application après contrôle SHA-256. **Plus tard** conserve la version en cours. Terminez les tâches qui utilisent le MCP avant le redémarrage.
+```sh
+shasum -a 256 Skeel-mac-Universal.dmg
+```
 
-## Compte GitHub
+The Mac build has no Developer ID signature. On Windows, quit version 0.1.0 from the system tray before running the new installer. The portable and installed versions share the same local library. To register browser links for a portable copy, open **Settings → Integrations**.
 
-Dans **Réglages → Intégrations → Connecter GitHub**, utilisez le compte déjà connecté à GitHub CLI ou créez un jeton à permissions fines. Pour un dépôt privé, sélectionnez le dépôt et accordez **Contents → Read-only**. L’organisation peut devoir approuver le jeton. L’application vérifie le compte, affiche le quota restant et l’heure de renouvellement. Le [quota REST habituel de GitHub](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) passe de 60 requêtes par heure et par IP à 5 000 par utilisateur authentifié. Les autres limites de GitHub s’appliquent toujours.
+Under **Settings → Updates**, choose **Stable** or **Beta**. Beta also includes newer stable releases. After setup, Skeel checks GitHub Releases at startup and every six hours. You can turn off automatic checks or select **Check now**.
 
-Pour la connexion CLI, lancez `gh auth status --hostname github.com`, puis `gh auth login --hostname github.com` si nécessaire. Sous Windows, `(Get-Command gh).Source` indique l’exécutable utilisé. Skeel vérifie les dossiers habituels de GitHub CLI, WinGet, Scoop et Chocolatey ainsi que les chemins d’application enregistrés. Pour éviter d’exécuter un programme fourni par un skill, il ignore les exécutables arbitraires du répertoire courant. **Rechercher GitHub CLI** relance la détection. Pour une installation personnalisée hors de ces emplacements, utilisez le jeton à permissions fines.
+- **Windows** checks the update manifest’s Ed25519 signature against the embedded public key. Choose **Install and restart** to download the package, verify its SHA-256 hash, and apply it. Finish any tasks using MCP first. **Later** keeps your current version.
+- **macOS** updates are manual. Download the new DMG, quit Skeel, and replace the app in Applications.
 
-Le Gestionnaire d’identifiants Windows conserve le nom du compte CLI ou le jeton personnel, séparément pour chaque bibliothèque. Les autres plateformes limitent la connexion à la session. Seule l’API `https://api.github.com` reçoit le jeton, avec les redirections automatiques désactivées. Pour un dépôt renommé, Skeel accepte uniquement une référence numérique de dépôt sur cette même API, vérifie son nom et enregistre son nouveau nom à la mise à jour. Pour un dépôt privé, collez l’adresse du dossier dans **Mes skills → Installer**. Un sélecteur apparaît si plusieurs skills sont disponibles. Skeel télécharge les fichiers sélectionnés par l’API GitHub et contrôle leur contenu. Les téléchargements publics sur les CDN restent anonymes. Le MCP ne peut pas emprunter la connexion pour installer un skill privé. Après son installation dans l’application, les agents reliés au MCP peuvent le lire.
+</details>
 
-**Déconnecter** oublie l’association dans Skeel et conserve la session GitHub CLI. Pour révoquer un jeton personnel, utilisez les réglages de votre compte GitHub.
+## Quick start
 
-## Extensions Chrome et Firefox
+1. **Connect your editor.** Open Skeel, choose your language, and select your editors. Start with **Stdio** so each editor can launch Skeel when needed.
+2. **Add a skill.** Import an existing skill during setup or open **Home → Browse catalog** and install `frontend-design` from the [46 curated skills](src/catalog.json).
+3. **Try it in your editor.** Restart the editor if needed, then give your agent a task.
 
-1. Dans **Réglages → Intégrations**, vérifiez les liens `skeel://`. Skeel détecte les navigateurs Windows enregistrés et les installations courantes sous Windows et macOS. Cliquez sur **Installer** à côté du navigateur ou sur **Navigateur non détecté** pour choisir sa famille. L’application prépare les fichiers localement dans `~/.skeel/browser-extensions/`. Vous pouvez aussi télécharger et décompresser l’une des deux archives ci-dessous.
-2. Confirmez le chargement dans le navigateur. Si le navigateur refuse l’ouverture directe de sa page interne, copiez l’adresse affichée dans sa barre d’adresse.
-   - [Chrome et variantes Chromium](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Chrome.zip), dont Helium, Brave et Edge. Ouvrez la page des extensions (par exemple `chrome://extensions`), activez le mode développeur, puis **Charger l’extension non empaquetée**. Choisissez le dossier indiqué et conservez-le.
-   - [Firefox et variantes](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Firefox.zip), dont Zen. Dans `about:debugging#/runtime/this-firefox`, cliquez sur **Charger un module complémentaire temporaire** et choisissez le fichier `manifest.json`. Ce module non signé doit être [rechargé après chaque redémarrage](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/).
-3. Ouvrez une fiche sur [skills.sh](https://www.skills.sh/vercel-labs/skills/find-skills) ou un [dépôt GitHub](https://github.com/anthropics/skills). Cliquez sur **Ajouter à Skeel** et acceptez l’ouverture de l’application. Le bouton suit les langues préférées du navigateur et apparaît au-dessus d’**Installs** sur skills.sh. Pour un dépôt, cliquez sur **Voir les skills**. Vérifiez le dépôt et le dossier proposés avant de confirmer l’ajout.
+> Use Skeel to read the frontend-design skill. Design a landing page for a coffee roaster that ships a different single-origin coffee every month.
 
-Les extensions reconnaissent aussi des fiches de [Awesome GitHub Copilot](https://awesome-copilot.github.com/skills/), [SkillsMP](https://skillsmp.com/skills), [LobeHub](https://lobehub.com/skills), [Skills Directory](https://www.skillsdirectory.com/), [SkillHub](https://www.skillhub.club/skills), [SkillsLLM](https://skillsllm.com/), [SkillsKit](https://www.skillskit.dev/) et [Skills.rest](https://skills.rest/). L’extension construit un lien GitHub à partir d’une source identifiable. Elle n’exécute aucune commande de la page, n’accède ni aux cookies ni au MCP et ne télécharge aucun fichier. Les annuaires ne garantissent pas la fiabilité des skills. Si une fiche est ambiguë, utilisez **Mes skills → Installer** avec l’adresse du dossier GitHub. Les archives sont distribuées hors boutique.
+Open **Home** and click the token counters to see what the agent loaded. Hover over the status dot next to the window controls, or focus it with the keyboard, to check the HTTP server and port. Click it to open Settings.
 
-## Premier démarrage en cinq étapes
+<details>
+<summary><strong>All five setup steps</strong></summary>
 
-1. **Langue** — Choisissez le français, l’anglais, l’allemand, le chinois simplifié ou traditionnel, le japonais ou le coréen.
-2. **Connexion MCP** — Sélectionnez les éditeurs à connecter parmi les [21 clients pris en charge](#les-21-clients-mcp) et choisissez Stdio ou HTTP local.
-3. **Import** — Vérifiez les chemins et sélectionnez les skills à copier. Skeel conserve les originaux par défaut.
-4. **Intégrations** — Activez si vous le souhaitez la synchronisation, connectez votre compte GitHub et préparez l’extension pour vos navigateurs.
-5. **Bilan** — Comparez le coût estimé des skills importés à celui d’une recherche suivie de la lecture du seul exemple indiqué. Ouvrez ensuite l’accueil.
+1. **Language** supports English, French, German, Simplified Chinese, Traditional Chinese, Japanese, and Korean.
+2. **MCP** lets you select editors and choose Stdio or local HTTP.
+3. **Import** shows the detected paths. Review the skills you want to copy. Skeel keeps your originals by default.
+4. **Integrations** lets you enable [automatic sync](#automatic-editor-sync), [connect GitHub](#github-access), and [set up browser extensions](#browser-extensions). All three are optional.
+5. **Summary** compares loading every imported skill with searching the index and reading the largest imported `SKILL.md` as an example. It counts each imported skill once and leaves your activity counters untouched.
 
-Vous pouvez passer la configuration et la relancer depuis les réglages. L’icône du bureau, les trois lames blanches de la zone de notification et l’écran d’installation Windows utilisent le [Logo 5 d’Argos Design](design/skeel-interfaces.md#identité).
+You can skip setup and return to it later with **Settings → Run initial setup again**.
 
-## Bibliothèque et passage depuis SkillMode
+</details>
 
-Dans **Mes skills**, chaque ligne indique le nombre estimé de tokens de `SKILL.md`, hors références. Le pied du lecteur affiche la taille en octets et le poids en tokens du fichier ouvert. Ces indications sont calculées localement, sans enregistrer d’appel MCP.
+## Your skill library
 
-Chaque skill occupe un dossier `~/.skeel/skills/<slug>/` avec un fichier `SKILL.md` et, éventuellement, des références et des scripts. Le **slug** est l’identifiant renvoyé par `search`. Les réglages sont dans `~/.skeel/settings.json`.
+Update a skill once and every connected editor gets the new version on its next read. In **My skills**, search by name, description, author, or tag. Each row shows the estimated token count for the main `SKILL.md`. Open a reference to see its own size and token count. Browsing the library in Skeel records no MCP calls.
 
-Skeel choisit le premier dossier configuré par `SKEEL_HOME`, puis `SKILLMODE_HOME`, puis utilise `~/.skeel`. L’ancien dossier `~/.skillmode` reste intact. Pour le réutiliser, donnez son chemin absolu à `SKEEL_HOME` pour l’application **et** les éditeurs qui lancent Stdio. Vous pouvez aussi importer une copie des anciens skills dans la nouvelle bibliothèque. Skeel lit les métadonnées `.skillmode-meta.json` et écrit les nouvelles dans `.skeel-meta.json`.
+![My skills with a keyboard accessibility checklist open, token estimates for each skill, and separate tabs for references and scripts](docs/images/library.png)
 
-## Synchronisation automatique des éditeurs
+### Add skills and create collections
 
-Dans **Intégrations**, activez **Synchroniser les skills des éditeurs** et confirmez. L’option est désactivée par défaut. Une fois la configuration terminée, tant que l’application est ouverte, même réduite, Skeel vérifie les dossiers habituels des éditeurs toutes les 30 secondes. Tous les skills existants et futurs sont concernés, même ceux qui ont été désélectionnés pendant l’import manuel. Les dossiers de projets ajoutés à la main sont exclus.
+- **From your editors.** Open **Home → Import skills**, check the detected folders, select the skills you want, and click **Import**. Review the report for any skipped duplicates.
+- **From a file or repository.** Open **My skills → Install** and choose a Markdown file, ZIP archive, local folder, or GitHub URL. If a folder contains several skills, pick individual entries or use **Select all**. With a search active, this selects the visible results. Batch installs preserve existing skills and let you retry individual failures.
+- **From the catalog.** Select **Install** to download the complete skill folder at a verified GitHub revision. Skeel does not run scripts during installation. Review the source and instructions before giving an agent access.
 
-Après deux contrôles identiques, Skeel importe les nouveaux skills sans écraser les versions existantes. Pour chaque copie intégralement vérifiée, y compris les doublons identiques, Skeel déplace l’original hors de l’éditeur dans `~/.skeel/backups/harnesses/sync-…/original/`. Le fichier voisin `source.json` indique l’ancien emplacement. Pour remettre un original, désactivez la synchronisation et replacez cette copie dans son dossier. Les conflits, liens, guides Skeel, composants système, dossiers contenant des éléments exclus de l’import et sources qui ne peuvent pas être déplacées restent en place. **Accueil → Copies locales** permet de comparer les copies restantes.
+Folder installs include nested files such as `references/`, `scripts/`, and `assets/`. A GitHub link to `SKILL.md` includes its containing folder. For a local `SKILL.md`, enable **Include the entire skill folder** to bring along the other files. Skeel skips or rejects symlinks, internal metadata, and directories such as `.git` and `node_modules`. It never follows links outside the skill folder.
 
-## Importer ses skills
+Open the selector above the search box to browse **collections**. Skeel groups two or more skills that share a repository, GitHub owner, or declared author (`author`, `creator`, or `metadata.author`). It ignores case and combines identical groups. Author labels help organize skills and do not verify identity.
 
-1. Ouvrez **Accueil → Importer des skills** et vérifiez les chemins détectés. Laissez **Supprimer les sources après copie vérifiée** désactivé pour conserver les originaux.
-2. Sélectionnez les skills à copier, cliquez sur **Importer** et consultez le rapport. Les doublons sont ignorés par défaut.
-3. Ouvrez **Mes skills** pour lire les fichiers copiés. Pour un ajout individuel, cliquez sur **Installer** et indiquez un fichier Markdown, une archive ZIP, un dossier ou une URL.
+Use the folder **+** button to create your own collection and the pencil to edit or delete it. A skill can belong to several collections. Deleting a collection keeps its files.
 
-> **La suppression est facultative.** Skeel vérifie que le `SKILL.md` installé est lisible et non vide. Avant de supprimer un dossier source, il vérifie aussi la présence et la taille en octets de chaque fichier à copier, sous-dossiers compris. En cas d’écart, il conserve la source. Si la source est un lien symbolique ou une jonction, le lien et sa cible sont conservés.
->
-> La suppression d’un dossier ordinaire inclut les éléments exclus de la copie, dont `.git`, `node_modules`, `target`, `__MACOSX`, `.skeel-meta.json`, `.skillmode-meta.json` et les liens internes.
+<details>
+<summary><strong>Import locations and optional source deletion</strong></summary>
 
-Les chemins commençant par `~` partent du dossier personnel, soit `%USERPROFILE%` sous Windows. Si plusieurs outils partagent un dossier, **Tout sélectionner** n’importe chaque source physique qu’une fois. Deux copies distinctes du même skill restent visibles.
+A path starting with `~` is relative to your home directory (`%USERPROFILE%` on Windows). If several editors share a folder, **Select all** imports each physical source once. Separate copies of the same skill remain visible.
 
-| Source | Dossiers examinés |
+| Source | Folders Skeel scans |
 | --- | --- |
 | Claude Code | `~/.claude/skills` |
 | Google Antigravity | `~/.gemini/skills`, `~/.gemini/antigravity/skills`, `~/.gemini/config/skills` |
 | Gemini CLI | `~/.gemini/skills` |
-| OpenCode | `~/.config/opencode/skills` et `opencode/skills` dans le dossier de configuration système de l’utilisateur |
+| OpenCode | `~/.config/opencode/skills` and `opencode/skills` in the user configuration directory |
 | OpenAI Codex | `~/.codex/skills` |
 | Cursor | `~/.cursor/skills` |
 | Windsurf | `~/.codeium/windsurf/skills` |
 | VS Code / Copilot | `~/.copilot/skills` |
-| GitHub Copilot CLI | `~/.copilot/skills` ou `$COPILOT_HOME/skills` |
+| GitHub Copilot CLI | `~/.copilot/skills` or `$COPILOT_HOME/skills` |
 | Cline (VS Code) | `~/.cline/skills` |
 | Roo Code (VS Code) | `~/.roo/skills` |
 | Kilo Code (VS Code) | `~/.kilocode/skills` |
@@ -96,171 +140,296 @@ Les chemins commençant par `~` partent du dossier personnel, soit `%USERPROFILE
 | Factory Droid | `~/.factory/skills` |
 | Agents Standard | `~/.agents/skills` |
 
-**+ Dossier projet** ajoute la racine choisie et ses sous-dossiers `.agents/skills`, `.claude/skills`, `.cursor/skills`, `.opencode/skills`, `.codex/skills` et `skills`. Dans chaque emplacement, Skeel propose les sous-dossiers contenant `SKILL.md` et les fichiers `.md` directs, sauf `README.md`. Vérifiez notamment les documents à la racine du projet.
+**+ Project folder** adds the selected root and its `.agents/skills`, `.claude/skills`, `.cursor/skills`, `.opencode/skills`, `.codex/skills`, and `skills` subfolders. In each location, Skeel lists subfolders containing `SKILL.md` and individual `.md` files other than `README.md`. Review Markdown documents in the project root carefully.
 
-## Dossiers et collections
+Leave **Delete sources after verifying copies** off to keep your originals. When enabled, Skeel checks that the installed `SKILL.md` is readable and nonempty. For folders, it also compares the presence and byte size of every file selected for copying, including nested files. It keeps the source on any mismatch. If the source is a symlink or junction, both the link and its target stay in place.
 
-Dans **Mes skills → Installer**, choisissez un dossier local ou collez le lien GitHub d’un dossier. Dans la liste, cochez les skills voulus ou cliquez sur **Tout sélectionner**. La sélection porte sur les résultats visibles si vous avez lancé une recherche. Les skills déjà présents sont conservés lors d’un ajout groupé. Les erreurs sont affichées individuellement et vous pouvez réessayer les éléments restants.
+> **Deleting a source folder also removes files excluded from the copy.** These include `.git`, `node_modules`, `target`, `__MACOSX`, `.skeel-meta.json`, `.skillmode-meta.json`, and links inside the folder.
 
-Un dossier de skill est copié avec ses sous-dossiers, notamment `references/`, `scripts/` et `assets/`. Les liens symboliques, les métadonnées internes et certains dossiers techniques tels que `.git` et `node_modules` sont exclus ou refusés. Les liens externes au dossier ne sont pas suivis. Une URL GitHub vers `SKILL.md` désigne son dossier. Pour un fichier `SKILL.md` local, activez **Inclure tout le dossier du skill** si vous souhaitez importer les fichiers voisins.
+</details>
 
-Dans **Mes skills**, ouvrez le sélecteur au-dessus de la recherche. Les collections automatiques rassemblent au moins deux skills du même dépôt, du même propriétaire GitHub ou du même auteur déclaré dans `author`, `creator` ou `metadata.author`. Le rapprochement ignore la casse. Les groupes identiques sont dédupliqués. Ces indications aident au classement et ne certifient pas l’identité de l’auteur. Utilisez le dossier **+** pour enregistrer une sélection personnelle puis le crayon pour la modifier ou la supprimer. Un skill peut appartenir à plusieurs collections. Supprimer une collection conserve tous les fichiers.
+<details>
+<summary><strong>Storage and migration from SkillMode</strong></summary>
 
-## Catalogue, sources et mises à jour des skills
+Each skill lives in `~/.skeel/skills/<slug>/` with its `SKILL.md`, references, and scripts. The **slug** is the identifier returned by `search`. Settings live in `~/.skeel/settings.json`.
 
-Depuis **Accueil → Parcourir le catalogue**, cherchez un des [46 skills sélectionnés](src/catalog.json) et cliquez sur **Installer**. Skeel télécharge le dossier complet de la révision GitHub vérifiée, y compris les références et les scripts. Il ne lance aucun script pendant l’installation. Vérifiez la provenance et les instructions avant de les confier à un agent.
+Skeel checks `SKEEL_HOME` first, then `SKILLMODE_HOME`, and defaults to `~/.skeel`. The old `~/.skillmode` folder stays intact. To reuse it, set `SKEEL_HOME` to its absolute path for both the desktop app and any editors that launch Stdio. You can also import copies of the old skills into the new library. Skeel reads `.skillmode-meta.json` and writes new metadata to `.skeel-meta.json`.
 
-Un petit classifieur local attribue des tags à partir du texte, en complément des tags de l’auteur. Les 71 catégories sont apprises à la compilation à partir d’[exemples](src-tauri/data/training.tsv) et d’[expressions caractéristiques](src-tauri/data/topics.tsv) avec des vecteurs TF-IDF et des centroïdes de classe. Le titre, la description et les expressions caractéristiques ont plus de poids. Le modèle peut s’abstenir si les indices sont insuffisants. Sur les 46 fiches du [test interne](scripts/check-tags.mjs), 78 des 85 tags proposés sont acceptés par la grille de référence, contre 63 sur 102 en 0.3.0. Ce jeu a aussi servi au réglage du modèle. La précision sur d’autres bibliothèques reste à mesurer. Le contenu ne quitte pas la machine pour ce classement et les fichiers d’origine restent intacts.
+</details>
 
-**Accueil → Mises à jour** montre la source, la révision connue et les changements disponibles. Skeel reconnaît les liens GitHub, les métadonnées Git, les fichiers de verrouillage et les déclarations du `SKILL.md`. Il compare aussi les fichiers à un [index local](src-tauri/data/sources.tsv) de 2 616 versions historiques de dix dépôts publics. Les indices partiels sont à confirmer. Un nom seul ne donne jamais l’autorisation d’installer une mise à jour. Pour une source inconnue ou déplacée, utilisez **Associer** ou **Source** et indiquez le dossier GitHub exact.
+<details>
+<summary><strong>How local tagging works</strong></summary>
 
-- **Vérifier maintenant** compare les fichiers du skill à la révision du dépôt. Un changement ailleurs dans le dépôt ne déclenche pas de mise à jour. La vérification utilise l’API de GitHub avec votre [compte facultatif](#compte-github). Pour les dépôts privés, ce compte doit toujours avoir accès au contenu.
-- **Tout mettre à jour** propose toutes les versions disponibles. Cochez des skills pour ne mettre à jour que la sélection. Une recherche ou un filtre limite l’action aux résultats affichés. Vérifiez la liste avant de confirmer. Une révision ou une copie locale modifiée entre-temps est écartée sans bloquer les autres mises à jour.
-- **Mettre à jour** installe la version proposée. La vérification périodique est indépendante du choix **Mise à jour automatique**, désactivé par défaut pour chaque skill. Activez cette dernière option uniquement pour les auteurs auxquels vous faites confiance.
-- Une modification locale d’un skill suivi suspend les mises à jour. La disparition du dossier distant préserve la copie locale. Avant chaque remplacement, la version existante est mise de côté dans `~/.skeel/backups/<slug>/`. **Restaurer** récupère la copie précédente et suspend l’automatisation.
-- **Accueil → Copies locales** distingue les copies identiques, les contenus divergents et les homonymes dans les dossiers des éditeurs. Vous pouvez copier le chemin et comparer les fichiers. Cette vue ne supprime rien.
+A small local classifier supplements the author’s tags. At build time, it learns 71 categories from [training examples](src-tauri/data/training.tsv) and [key phrases](src-tauri/data/topics.tsv) using TF-IDF vectors and class centroids. It gives more weight to titles, descriptions, and distinctive phrases. It can skip a prediction when there’s too little evidence. Classification runs on your machine and leaves the original files untouched.
 
-## Connecter un éditeur
+On the [internal set of 46 skills](scripts/check-tags.mjs), 78 of 85 suggested tags matched the reference labels, up from 63 of 102 in 0.3.0. The same set helped tune the classifier. Accuracy on other libraries remains unmeasured.
 
-Dans **Éditeurs**, choisissez le transport, puis cliquez sur **Installer** pour un éditeur ou sur **Installer sur les éditeurs détectés**. Relancez le client si nécessaire et vérifiez que le serveur `skeel` expose les cinq outils.
+</details>
 
-À la connexion, Skeel ajoute un [court guide en anglais](src-tauri/data/guide.md) dans `skeel/SKILL.md` du premier dossier de skills pris en charge. T3 Code utilise le dossier partagé `~/.agents/skills`. Si le client ne propose pas de dossier, le serveur transmet l’instruction à l’initialisation MCP. Pour les éditeurs déjà connectés, **Réglages → Mises à jour → Installer le guide** complète les guides manquants. Les fichiers personnels sont préservés. Un guide partagé reste en place tant qu’un client connecté l’utilise.
+### Automatic editor sync
 
-- **Stdio (recommandé)** — L’éditeur lance l’exécutable Skeel avec l’argument `--mcp-stdio`. L’application graphique peut rester fermée. Chaque ligne sur les flux standard contient un message JSON-RPC.
-- **HTTP local** — Envoyez les appels `POST` à `http://127.0.0.1:4123/mcp` par défaut. Vérifiez l’état avec `GET /health`. Sans flux SSE, `GET /mcp` renvoie `405` avec `Allow: POST`. Si le nouveau port est occupé, l’ancien reste actif. Après un changement de port, réinstallez la configuration HTTP des clients concernés.
+**Settings → Integrations → Sync editor skills** is off by default. Once you enable and confirm it, Skeel scans the standard editor folders every 30 seconds while the app is running, even when minimized. This covers existing and future skills, including those you skipped during manual import. It excludes project folders added by hand.
 
-Sur `/mcp` et `/health`, les clients sans en-tête `Origin` sont acceptés. Si cet en-tête est présent, seules les origines locales autorisées (localhost, boucle locale et Tauri, avec port facultatif) sont admises. Les autres reçoivent `403 Forbidden`. Voir le [transport HTTP MCP du 26 mars 2025](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http).
+After two identical scans, Skeel imports new skills without overwriting existing ones. **It moves each fully verified original out of the editor**, including identical duplicates, to `~/.skeel/backups/harnesses/sync-…/original/`. The adjacent `source.json` records the old path. To restore an original, disable sync and move the backup to that path.
 
-Avant de modifier une configuration existante, Skeel enregistre une copie voisine avec le suffixe `.skeel.bak`. Il écrit et synchronise la nouvelle configuration dans un fichier temporaire avant de remplacer l’original. Une nouvelle modification remplace la sauvegarde. Pour migrer une entrée `skillmode` détectée, choisissez **Réinstaller**. Skeel la remplace par `skeel`. **Désinstaller** retire les deux noms et conserve la bibliothèque.
+Conflicts, links, Skeel guides, system components, folders containing excluded items, and sources that cannot be moved stay in place. **Home → Local copies** lets you compare identical copies, changed files, and unrelated skills with the same name. You can copy paths from this view without deleting anything.
 
-### Confier l’installation à un agent IA
+### Skill updates
 
-1. Dans **Éditeurs**, sélectionnez **Stdio** ou **HTTP local**. Ouvrez **Instructions pour votre agent IA** et cliquez sur **Copier le prompt**.
-2. Collez le texte dans l’agent du client à configurer, sur la même machine. Le prompt reprend la commande, les arguments et le port actuels. L’onglet **T3 Code** prépare un appel à `t3_mcp_server_update`. **JSON / CLI** permet de copier séparément le bloc JSON standard et la [commande Claude Code](https://code.claude.com/docs/en/mcp) `claude mcp add`.
-3. Après reconnexion, vérifiez que `tools/list` annonce `search`, `read`, `execute`, `install` et `uninstall`. Un appel `search("")` teste la connexion sans modifier la bibliothèque. Une liste vide est valide.
+Open **Home → Updates** to review each skill’s source, revision, and available changes.
 
-### Les 21 clients MCP
+| Action | What happens |
+| --- | --- |
+| **Check now** | Compares the skill’s files with GitHub. Changes elsewhere in the repository do not trigger an update. |
+| **Update** | Installs the proposed revision and backs up the current version in `~/.skeel/backups/<slug>/`. |
+| **Update all** | Opens a review of available updates. Select individual skills or use a filter to limit the batch to visible results. If a revision or local copy changes during review, Skeel skips it and continues. |
+| **Automatic updates** | Opt in per skill for authors you trust. Periodic checks work independently of this setting. Local edits pause updates. |
+| **Restore** | Recovers the previous copy and pauses automatic updates. |
 
-`<config>` désigne le dossier de configuration utilisateur fourni par le système, généralement `%APPDATA%` sous Windows, `~/Library/Application Support` sous macOS ou `$XDG_CONFIG_HOME` (par défaut `~/.config`) sous Linux. Pour les extensions VS Code, `<extensions>` correspond à `<config>/Code/User/globalStorage`.
+Skeel recognizes GitHub links, Git metadata, lockfiles, and declarations in `SKILL.md`. It also compares files against a [local index](src-tauri/data/sources.tsv) of 2,616 historical versions across ten public repositories. Partial matches require confirmation. A name alone never authorizes an update.
 
-| Client | Fichier de configuration | Clé ou format |
+For an unknown or moved source, select **Link** or **Source** and provide the exact GitHub folder. If the remote folder disappears, Skeel keeps your local copy. Private repositories require a [connected account](#github-access) with continued read access.
+
+## GitHub access
+
+Under **Settings → Integrations → Connect GitHub**, use an existing GitHub CLI session or a fine-grained personal access token. Skeel displays the remaining quota and reset time. The [standard GitHub REST API limit](https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api) increases from 60 requests per hour per IP address to 5,000 per hour per authenticated user. Other GitHub limits still apply.
+
+For a **private repository**, give the token access to that repository with **Contents → Read-only**. Your organization may require approval. Paste the GitHub folder URL into **My skills → Install**, then review the selection. Skeel retrieves and verifies the selected files through GitHub’s API.
+
+> Agents cannot use your GitHub credentials through MCP to install private skills. Once you install a private skill in the app, connected agents can read it.
+
+<details>
+<summary><strong>Find GitHub CLI and manage credentials</strong></summary>
+
+Check your GitHub CLI session with `gh auth status --hostname github.com`. If needed, sign in with `gh auth login --hostname github.com`.
+
+On Windows, run `(Get-Command gh).Source` in PowerShell to find the executable. Skeel checks standard GitHub CLI, WinGet, Scoop, and Chocolatey locations as well as registered application paths. It ignores arbitrary executables in the working directory to avoid running a program bundled with a skill. Select **Find GitHub CLI** to scan again. For a custom location outside these paths, use a fine-grained token.
+
+Windows Credential Manager stores the CLI account name or personal token separately for each library. On other platforms, the connection lasts for the session. Skeel sends the token only to `https://api.github.com` and disables automatic redirects. For a renamed repository, it accepts only a numeric repository reference on the same API, verifies the name, and records the new name during the update. Public CDN downloads are anonymous.
+
+**Disconnect** removes the association in Skeel and keeps your GitHub CLI session. Revoke personal tokens in your GitHub account settings.
+
+</details>
+
+<a name="extensions-chrome-et-firefox"></a>
+
+## Browser extensions
+
+Add a skill from a GitHub repository or a directory such as [skills.sh](https://www.skills.sh/vercel-labs/skills/find-skills). The **Add to Skeel** button follows your browser’s language and appears above **Installs** on skills.sh.
+
+1. Open **Settings → Integrations** and check the `skeel://` link handler. Skeel detects registered Windows browsers and common installations on Windows and macOS.
+2. Select **Install** beside a browser or use **Browser not detected** to pick its family. Skeel prepares the files in `~/.skeel/browser-extensions/`. You can also download and extract one of the ZIPs below.
+3. Finish loading the extension in your browser. If the browser blocks a link to an internal page, paste the address into its address bar.
+
+| Browser | Manual installation |
+| --- | --- |
+| [Chrome, Edge, Brave, Helium, and other Chromium browsers](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Chrome.zip) | Open the extensions page, such as `chrome://extensions`. Turn on **Developer mode**, choose **Load unpacked**, and select the extracted folder. Keep it in place. |
+| [Firefox, Zen, and other Firefox browsers](https://github.com/azksama/Skeel/releases/latest/download/Skeel-Firefox.zip) | Open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on**, and select `manifest.json`. The unsigned extension must be [reloaded after each restart](https://extensionworkshop.com/documentation/develop/temporary-installation-in-firefox/). |
+
+Open a [GitHub skill repository](https://github.com/anthropics/skills) or a skill page, choose **Add to Skeel** or **Review in Skeel**, and allow the browser to open the app. For a repository, click **View skills**. Check the source and folder before confirming the installation.
+
+<details>
+<summary><strong>Supported directories and extension permissions</strong></summary>
+
+The extensions also recognize skill pages on [Awesome GitHub Copilot](https://awesome-copilot.github.com/skills/), [SkillsMP](https://skillsmp.com/skills), [LobeHub](https://lobehub.com/skills), [Skills Directory](https://www.skillsdirectory.com/), [SkillHub](https://www.skillhub.club/skills), [SkillsLLM](https://skillsllm.com/), [SkillsKit](https://www.skillskit.dev/), and [Skills.rest](https://skills.rest/).
+
+The extension builds a GitHub link from an identifiable source. It never executes page commands, accesses cookies or MCP, or downloads files. A directory listing does not guarantee that a skill is trustworthy. If the source is unclear, paste the exact GitHub folder URL into **My skills → Install**. The ZIPs are distributed outside browser stores.
+
+</details>
+
+## Connect an editor
+
+Open **Editors**, choose the transport, and select **Install** beside one client or **Install on detected editors**. Restart open clients as needed. Check that the `skeel` server exposes [all five tools](#mcp-tools).
+
+![Skeel detecting eight editors and showing five connected over Stdio, with installation instructions on the left](docs/images/editors.png)
+
+| Transport | How it works |
+| --- | --- |
+| **Stdio** (recommended) | The editor starts Skeel with `--mcp-stdio` and exchanges one JSON-RPC message per line. The desktop app can stay closed. |
+| **Local HTTP** | The desktop app serves `POST http://127.0.0.1:4123/mcp` by default. Check the server with `GET /health`. Reinstall the affected client configurations after changing the port. |
+
+> [!IMPORTANT]
+> The desktop app starts the HTTP server even when you prefer Stdio. It listens on `127.0.0.1` without authentication. To use Stdio alone, choose **Quit** from the tray or menu bar. Closing the window only hides it.
+
+Skeel installs a [short English guide](src-tauri/data/guide.md) in `skeel/SKILL.md` under the first supported skills folder. T3 Code uses the shared `~/.agents/skills` directory. For clients without a skills folder, Skeel sends the instructions during MCP initialization. Use **Settings → Updates → Install guide** to add missing guides to existing connections. Skeel preserves personal files and keeps a shared guide while another connected client uses it.
+
+<details>
+<summary><strong>Let an agent configure the connection</strong></summary>
+
+1. In **Editors**, choose **Stdio** or **Local HTTP**. Under **Instructions for your AI agent**, click **Copy prompt**.
+2. Paste the prompt into the client you want to configure on the same machine. It includes the current executable, arguments, and port. The **T3 Code** tab prepares a `t3_mcp_server_update` call. The **JSON / CLI** tab lets you copy standard JSON or the [Claude Code command](https://code.claude.com/docs/en/mcp) `claude mcp add`.
+3. Reconnect and verify that `tools/list` returns `search`, `read`, `execute`, `install`, and `uninstall`. Call `search` with an empty query to test the connection without changing the library. An empty list is valid.
+
+</details>
+
+<details>
+<summary><strong>Configuration backups, startup, and HTTP behavior</strong></summary>
+
+Before changing an existing configuration, Skeel saves a sibling file with the suffix `.skeel.bak`. It writes and syncs a temporary file before replacing the original. Each subsequent change replaces the backup. **Reinstall** migrates a detected `skillmode` entry to `skeel`. **Uninstall** removes both entries and keeps your library.
+
+On Windows, macOS, and Linux, **Launch at startup** starts Skeel in the background at sign-in with `--hidden`. Use the tray or menu bar icon to **Open Skeel** or **Quit**.
+
+If a new HTTP port is busy, the old one stays active. Skeel does not serve an SSE stream, so `GET /mcp` returns `405` with `Allow: POST`. Both `/mcp` and `/health` accept clients without an `Origin` header. When the header is present, only permitted local origins (localhost, loopback, and Tauri, with an optional port) are accepted. Other origins receive `403 Forbidden`. See the [MCP HTTP transport specification](https://modelcontextprotocol.io/specification/2025-03-26/basic/transports#streamable-http).
+
+</details>
+
+### Supported MCP clients
+
+| Where you work | Supported clients |
+| --- | --- |
+| Editors | Cursor, Google Antigravity, Kiro, Trae, VS Code / Copilot, Windsurf, Zed |
+| Extensions | Cline, Continue, Kilo Code, Roo Code |
+| Agents and desktop apps | Amp, Amazon Q CLI, Claude Code, Claude Desktop, Codex, Factory Droid, Gemini CLI, GitHub Copilot CLI, OpenCode, T3 Code |
+
+<details>
+<summary><strong>Configuration paths for all 21 clients</strong></summary>
+
+T3 Code, Claude Desktop, Zed, Continue, and Amazon Q CLI use MCP without a dedicated import directory. Agents Standard and project folders are import sources only.
+
+`<config>` is the operating system’s user configuration folder, usually `%APPDATA%` on Windows, `~/Library/Application Support` on macOS, or `$XDG_CONFIG_HOME` on Linux (default `~/.config`). For VS Code extensions, `<extensions>` means `<config>/Code/User/globalStorage`.
+
+| Client | Configuration file | Key or format |
 | --- | --- | --- |
 | Claude Code | `~/.claude.json` | `mcpServers` |
-| T3 Code | `~/.t3/userdata/settings.json` | `mcpServers.skeel` avec `enabled` et `transport.type` |
+| T3 Code | `~/.t3/userdata/settings.json` | `mcpServers.skeel` with `enabled` and `transport.type` |
 | Claude Desktop | `<config>/Claude/claude_desktop_config.json` | `mcpServers` |
-| Google Antigravity | `~/.gemini/config/mcp_config.json` ou `~/.gemini/antigravity/mcp_config.json` | `mcpServers` |
-| OpenCode | `~/.config/opencode/opencode.json` ou `<config>/opencode/opencode.json` | `mcp`, type `local` ou `remote` |
-| OpenAI Codex | `~/.codex/config.toml` | TOML, table `[mcp_servers.skeel]` |
+| Google Antigravity | `~/.gemini/config/mcp_config.json` or `~/.gemini/antigravity/mcp_config.json` | `mcpServers` |
+| OpenCode | `~/.config/opencode/opencode.json` or `<config>/opencode/opencode.json` | `mcp`, type `local` or `remote` |
+| OpenAI Codex | `~/.codex/config.toml` | TOML table `[mcp_servers.skeel]` |
 | Cursor | `~/.cursor/mcp.json` | `mcpServers` |
-| Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers`, champ `serverUrl` en HTTP |
-| VS Code / Copilot | `<config>/Code/User/mcp.json` | `servers`, type `stdio` ou `http` |
-| [Zed](https://zed.dev/docs/ai/mcp) | `<config>/Zed/settings.json` sous Windows, `~/.config/zed/settings.json` sous macOS et Linux | `context_servers`, commentaires JSONC conservés |
-| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `~/.gemini/settings.json` | `mcpServers`, champ `httpUrl` en HTTP |
-| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) | `~/.copilot/mcp-config.json` ou `$COPILOT_HOME/mcp-config.json` | `mcpServers` |
+| Windsurf | `~/.codeium/windsurf/mcp_config.json` | `mcpServers`, `serverUrl` for HTTP |
+| VS Code / Copilot | `<config>/Code/User/mcp.json` | `servers`, type `stdio` or `http` |
+| [Zed](https://zed.dev/docs/ai/mcp) | `<config>/Zed/settings.json` on Windows, `~/.config/zed/settings.json` on macOS and Linux | `context_servers`, preserves JSONC comments |
+| [Gemini CLI](https://geminicli.com/docs/tools/mcp-server/) | `~/.gemini/settings.json` | `mcpServers`, `httpUrl` for HTTP |
+| [GitHub Copilot CLI](https://docs.github.com/en/copilot/how-tos/copilot-cli/customize-copilot/add-mcp-servers) | `~/.copilot/mcp-config.json` or `$COPILOT_HOME/mcp-config.json` | `mcpServers` |
 | Cline (VS Code) | `<extensions>/saoudrizwan.claude-dev/settings/cline_mcp_settings.json` | `mcpServers` |
 | Roo Code (VS Code) | `<extensions>/rooveterinaryinc.roo-cline/settings/mcp_settings.json` | `mcpServers` |
 | Kilo Code (VS Code) | `<extensions>/kilocode.kilo-code/settings/mcp_settings.json` | `mcpServers` |
 | Kiro | `~/.kiro/settings/mcp.json` | `mcpServers` |
-| Trae | `~/.trae/mcp.json` ou, en son absence, `<config>/Trae/User/mcp.json` si ce fichier existe | `mcpServers` |
-| Amp | `~/.config/amp/settings.json` | Clé littérale `"amp.mcpServers"` |
-| [Continue](https://docs.continue.dev/customize/deep-dives/mcp) | `~/.continue/mcpServers/skeel.json` | `mcpServers`, sans toucher à `config.yaml` |
+| Trae | `~/.trae/mcp.json`, falling back to `<config>/Trae/User/mcp.json` if it exists | `mcpServers` |
+| Amp | `~/.config/amp/settings.json` | Literal key `"amp.mcpServers"` |
+| [Continue](https://docs.continue.dev/customize/deep-dives/mcp) | `~/.continue/mcpServers/skeel.json` | `mcpServers`, leaves `config.yaml` untouched |
 | Factory Droid | `~/.factory/mcp.json` | `mcpServers` |
 | Amazon Q CLI | `~/.aws/amazonq/mcp.json` | `mcpServers` |
 
-T3 Code, Claude Desktop, Zed, Continue et Amazon Q CLI accèdent à la bibliothèque via MCP sans dossier d’import dédié. Agents Standard et les dossiers projets servent uniquement à l’import.
+</details>
 
-Sous Windows, macOS et Linux, activez **Lancer au démarrage** pour ouvrir Skeel en arrière-plan à chaque connexion (`--hidden`). Fermer la fenêtre la masque. Dans la zone de notification ou la barre des menus, utilisez le menu de l’icône pour **Ouvrir Skeel** ou **Quitter**.
+## Activity and token estimates
 
-> L’application de bureau démarre le serveur HTTP même lorsque le transport préféré est Stdio. Il écoute sur `127.0.0.1` sans authentification. Pour utiliser uniquement Stdio, quittez l’application via son icône.
+Click the counters on **Home** to compare **Without Skeel** (loading every `SKILL.md`) with **With Skeel** (the text returned by MCP). Switch between tokens and USD over 7, 30, or 90 days, including today. Hover over the chart or use the arrow keys to explore a day. Group the table by model, day, or MCP tool.
 
-## Activité et estimation des tokens
+![Activity comparing the estimated input cost of loading every skill with the cost of search and read responses, with a seven-day chart and a breakdown by model](docs/images/activity.png)
 
-Le compteur persistant `~/.skeel/metrics.json` est commun aux processus Stdio et au serveur HTTP. Chaque appel à un des cinq outils incrémente le compteur correspondant, y compris si l’outil renvoie une erreur. Les écritures passent par un verrou interprocessus et un remplacement atomique. Le fichier conserve les cumuls, la date de dernière activité et les compteurs quotidiens par outil sur 90 jours, sans les requêtes ni le contenu des réponses.
+*The Home and Activity screenshots use the [public demo](site/skills.js) data for 20 searches, each followed by one read. Dates and model assignments are illustrative. Dollar amounts are estimates.*
 
-Dans **Activité**, choisissez 7, 30 ou 90 jours, aujourd’hui inclus. Survolez une courbe ou utilisez les flèches du clavier pour lire le détail de la journée. Les courbes comparent le chargement intégral (**Sans Skeel**) et les réponses effectivement renvoyées (**Avec Skeel**) en tokens ou en dollars. Le tableau permet de passer du modèle au jour ou à l’outil MCP. Le gain moyen divise les tokens économisés par le nombre total d’appels de cette période. Les cumuls antérieurs à la 0.3.1 restent visibles sous le tableau. Le détail par date commence au premier appel après la mise à niveau.
+**The skill you read counts toward usage.** In the landing page example, the library contains an estimated 50,106 tokens. The search results cost 274 tokens and the selected file costs 2,341. That leaves **47,491 tokens saved** against the full-library baseline. An exact lookup also skips the 274 tokens of search results.
 
-La méthode locale `local_chars_div_4` divise le nombre de caractères Unicode par quatre et arrondit à l’entier supérieur. Elle estime le texte que l’outil renvoie à l’agent. La facturation et le tokenizer du modèle peuvent donner des valeurs différentes.
+<details>
+<summary><strong>How Skeel counts tokens and groups calls</strong></summary>
 
-- Une recherche et les lectures consécutives des skills qu’elle a renvoyés partagent **un seul chargement intégral**. Skeel déduit le texte des résultats puis chaque réponse de lecture, extraits inclus. Exemple avec Frontend Design dans la démo du site, 50 106 − 274 − 2 341 = **47 491 tokens économisés**. Le gain de la séquence est attribué à la recherche et ne descend jamais sous zéro. Le tableau compte séparément les tokens consommés par chaque outil.
-- Le serveur rapproche ces appels en mémoire pendant cinq minutes, sur le même jour local et pour le même modèle reconnu. Une nouvelle recherche, un autre outil, une lecture hors résultats, une remise à zéro ou une écriture d’un autre processus coupe le rapprochement. Il s’agit d’une estimation, car deux clients HTTP peuvent partager un serveur. Une lecture isolée ou un appel `execute` dispose de sa propre référence. Les erreurs ne produisent aucune économie.
-- Avant la 0.3.1, chaque lecture pouvait compter un autre chargement complet. Ces anciens cumuls, signalés dans l’application, peuvent surestimer les gains. Leur ordre d’exécution n’a pas été conservé et ne peut pas être reconstitué.
-- Pour `install` et `uninstall`, la référence est le coût de la réponse. Ces appels ne produisent aucune économie.
-- Le **Bilan** de démarrage utilise les seuls skills importés, dédupliqués. Il additionne le coût de leur index de recherche et celui du plus grand `SKILL.md` retenu comme exemple. Ce calcul ne modifie jamais le compteur.
+The local `local_chars_div_4` estimate divides the Unicode character count by four and rounds up. Your model’s tokenizer and actual bill may differ.
 
-### Économie au tarif API
+- A search and consecutive reads of its results share one full-library baseline. Each response, including partial reads, reduces the savings credited to the search, down to zero. The table counts each tool’s usage separately.
+- Skeel associates calls in memory for up to five minutes on the same local day and for the same recognized model. A new search, another tool, a read outside the results, a reset, or a write by another process ends the sequence. Multiple HTTP clients can share one server, so grouping is approximate.
+- A standalone `read` or `execute` gets its own baseline. Errors, `install`, and `uninstall` contribute no savings. Average savings per call divide the period’s savings by the total number of calls.
+- Before 0.3.1, each read could count another full library load. Skeel flags these historical totals because they may overstate savings. The original call order was never recorded. Daily tracking begins with the first call after upgrading.
 
-**Accueil** affiche un équivalent en dollars. Dans **Activité**, cliquez sur **Économie API estimée** pour afficher la répartition et choisir le modèle de référence ou un tarif personnalisé en USD par million de tokens d’entrée. Chaque colonne de prix additionne, pour chaque modèle, le nombre de tokens multiplié par son tarif et divisé par un million. La différence avant arrondi donne l’économie. Le calcul porte sur les réponses de Skeel et n’inclut pas les autres échanges de la conversation. La période sélectionnée dispose de son propre montant.
+The Stdio and HTTP servers share `~/.skeel/metrics.json`. All five tools increment their counters even on errors. Skeel uses an interprocess lock and atomic file replacement. It stores totals, the last activity timestamp, and 90 days of daily counts per tool. It does not store queries or response text in the metrics file.
 
-Le [protocole MCP](https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolrequestparams) ne requiert pas d’identifiant de modèle. Si le client connaît le modèle, il peut renseigner `params._meta["skeel.azks.fr/model"]`, `params._meta.model` ou `params._meta.modelId` sur chaque `tools/call`. Un processus Stdio dédié peut également déclarer `SKEEL_MODEL`. Seuls les identifiants reconnus sont comptabilisés séparément. Les appels sans modèle reconnu et les cumuls antérieurs suivent le modèle de référence, initialement **GPT-6.3 Astra**. Ce choix est modifiable et ne présume pas du modèle utilisé. Changer la référence recalcule uniquement cette part.
+Resetting **Activity** clears totals and daily history, keeps your skills, and recalculates the current library size.
 
-La [grille locale](src/api-pricing.json) utilise les prix standard d’entrée texte en contexte court, relevés le 29 décembre 2026 chez [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing) et [Google](https://aistudio.google.com/docs/pricing). Le contexte long, les tarifs régionaux, les caches, les lots, les abonnements et les remises ne sont pas pris en compte. Le calcul local repose sur le scénario de chargement intégral décrit ci-dessus. Il ne consulte aucun compte de facturation.
+</details>
 
-La remise à zéro dans **Activité** efface les cumuls et l’historique quotidien. Elle conserve les skills et recalcule le coût de la bibliothèque actuelle.
+<details>
+<summary><strong>Model detection and API pricing</strong></summary>
 
-## Les cinq outils MCP
+Select **Estimated API savings** in Activity to inspect the breakdown, change the reference model, or enter a custom price in USD per million input tokens. Skeel multiplies each model’s tokens by its rate per million and sums the charges for each column. It calculates savings before rounding. Only Skeel’s responses are included. The rest of the conversation is outside the estimate.
 
-Passez les paramètres par nom dans `params.arguments` de `tools/call`. Les paramètres sont des chaînes sauf indication contraire. Utilisez le slug pour `skill`.
+The [MCP specification](https://modelcontextprotocol.io/specification/2025-11-25/schema#calltoolrequestparams) does not require the client to identify its model. A client can supply `params._meta["skeel.azks.fr/model"]`, `params._meta.model`, or `params._meta.modelId` on each `tools/call`. A dedicated Stdio process can also set `SKEEL_MODEL`.
 
-| Outil | Obligatoire | Facultatif | Effet |
+Skeel tracks recognized models separately. Calls without a recognized model and older totals use a configurable reference, initially **GPT-6.3 Astra**. Changing the reference recalculates only that portion.
+
+The [local price table](src/api-pricing.json) uses standard short-context text input prices recorded on December 29, 2026 from [OpenAI](https://developers.openai.com/api/docs/pricing/), [Anthropic](https://platform.claude.com/docs/en/about-claude/pricing), and [Google](https://aistudio.google.com/docs/pricing). It excludes long-context and regional rates, caching, batching, subscriptions, and discounts. Skeel calculates these estimates locally without accessing a billing account.
+
+</details>
+
+## MCP tools
+
+Pass named arguments in `params.arguments` of `tools/call`. Use the skill’s slug for `skill`. Arguments are strings unless noted otherwise.
+
+| Tool | Required | Optional | Behavior |
 | --- | --- | --- | --- |
-| `search` | Aucun | `query` (défaut `""`), `limit` (entier ≥ 1), `tag`, `detail` | Une correspondance exacte et unique du slug ou du nom renvoie directement le texte de `SKILL.md`. Sinon, jusqu’à cinq résultats compacts. Sans requête, liste tout l’index. Spécifiez `limit`, `tag` ou `detail: true` pour toujours obtenir une liste. `detail: true` ajoute les métadonnées complètes. |
-| `read` | `skill` | `path` (relatif, défaut `SKILL.md`), `offset` (≥ 0), `length` (≥ 1) | Renvoie tout le fichier ou un extrait en caractères Unicode. Le fichier est limité à 2 Mio. Si le slug est absent, l’erreur contient jusqu’à trois identifiants proches dans `suggestions`. Aucun autre fichier n’est ouvert à sa place. |
-| `execute` | `code` | `skill`, `timeout_ms` (alias `timeoutMs`, entier ≥ 1) | Évalue le JavaScript. Le délai par défaut est de 5 000 ms, ajusté entre 100 et 30 000 ms. |
-| `install` | `source` | `name`, `overwrite` (booléen, défaut `false`) | Accepte un chemin local, une URL HTTP(S) directe ou un lien GitHub vers un dépôt, un dossier (`tree`) ou un fichier (`blob`). Le nom fourni sert à calculer le slug. |
-| `uninstall` | `skill` | Aucun | Supprime le skill de la bibliothèque centrale pour tous les clients. |
+| `search` | None | `query` (default `""`), `limit` (integer ≥ 1), `tag`, `detail` (boolean) | A unique exact slug or name returns the full `SKILL.md` text. Other queries return up to five compact matches by default. An empty query lists the index. Use `limit`, `tag`, or `detail: true` to force a list. Detailed results include full metadata. |
+| `read` | `skill` | `path` (relative, default `SKILL.md`), `offset` (integer ≥ 0), `length` (integer ≥ 1) | Returns a file or a range of Unicode characters. The file size limit is 2 MiB. A missing slug returns an error with up to three similar identifiers in `suggestions`. |
+| `execute` | `code` | `skill`, `timeout_ms` (alias `timeoutMs`, integer ≥ 1) | Evaluates JavaScript. The default timeout is 5,000 ms, clamped to 100–30,000 ms. |
+| `install` | `source` | `name`, `overwrite` (boolean, default `false`) | Accepts a local path, direct HTTP(S) URL, or GitHub repository, folder (`tree`), or file (`blob`) link. An optional name determines the slug. |
+| `uninstall` | `skill` | None | Deletes the shared skill from the central library for all clients. |
 
-Les réponses MCP se lisent dans `result.content[0].text`. En cas de succès, `read` renvoie le texte brut et les autres outils du JSON sérialisé. Vérifiez `result.isError` avant de traiter la réponse.
+Check `result.isError` before processing `result.content[0].text`. A successful `read` or unique exact `search` returns plain text. Other successful responses contain serialized JSON.
 
-### Exemple dans le Playground
+If you know the slug, call `read` directly. If a name is ambiguous, choose a slug from the results. Approximate matches are suggestions only. Skeel never substitutes another file for a missing skill, invalid path, or missing reference.
 
-Dans l’application de bureau, **Playground** permet de tester les cinq outils sur la bibliothèque réelle. Ouvrez **execute**, collez ce script puis utilisez **Ctrl+Entrée** ou **⌘+Entrée**. Il extrait un aperçu des trois premiers skills liés aux PDF et renvoie `[]` si la recherche est vide.
+### Try a batch in Playground
+
+**Playground** runs the five tools against your actual library. Choose **execute**, paste the script below, and press **Ctrl+Enter** or **⌘+Enter**. It previews up to three PDF-related skills and returns `[]` when there are no matches.
 
 ```js
 const matches = skills.search("pdf", 3);
-console.log("Résultats", matches.length);
+console.log("Matches", matches.length);
 matches.map(({ slug }) => ({
   slug,
-  apercu: skills.read(slug).slice(0, 180),
-  fichiers: skills.listFiles(slug)
+  preview: skills.read(slug).slice(0, 180),
+  files: skills.listFiles(slug)
 }));
 ```
 
-Avec un slug connu, appelez directement `read`. En cas de nom ambigu, choisissez un slug parmi les résultats de `search`. Les rapprochements approximatifs servent uniquement aux suggestions. Une erreur de chemin ou un fichier de référence manquant ne déclenche pas de substitution. Dans `execute`, `skills.search()` renvoie toujours une liste.
+Inside `execute`, `skills.search(query, limit, tag)` always returns a list. Use `skills.list()` for slugs. The global `SKILL` holds the slug passed to `execute` or `null`. The `boa_engine` sandbox evaluates code synchronously and returns the last expression as `result` alongside `ok`, `logs`, `durationMs`, and `error`. Use the dedicated MCP tools for installation and removal.
 
-Le bac à sable `boa_engine` évalue le code de façon synchrone. La dernière expression devient `result`, accompagnée de `ok`, `logs`, `durationMs` et `error`. La variable globale `SKILL` contient le slug fourni à `execute` ou `null`. Utilisez `skills.list()` pour obtenir les slugs et `skills.search(query, limit, tag)` pour filtrer les résultats. L’installation et la désinstallation passent par les outils MCP dédiés.
+> [!WARNING]
+> `skills.runScript(slug, path, args)` runs a file from `scripts/` in a system process with your user permissions. Use it only with trusted clients and scripts you have reviewed.
 
-> **Exécution locale.** `skills.runScript(slug, chemin, args)` lance un fichier de `scripts/` dans un processus système avec vos droits. Réservez cette fonction aux scripts vérifiés et aux clients de confiance.
+## Development
 
-## Développer, tester et créer un installateur
+Install Node.js with npm, Rust with Cargo, and the [Tauri v2 prerequisites](https://v2.tauri.app/start/prerequisites/) for your platform. You’ll need Microsoft C++ tools and WebView2 on Windows, Xcode Command Line Tools on macOS, or WebKitGTK and AppIndicator libraries on Linux.
 
-Installez Node.js avec npm, Rust avec Cargo et les [prérequis de Tauri v2](https://v2.tauri.app/start/prerequisites/) de votre système. Prévoyez les outils C++ Microsoft et WebView2 sous Windows, les outils de ligne de commande Xcode sous macOS, ou WebKitGTK et les bibliothèques AppIndicator sous Linux.
-
-Depuis la racine du dépôt, les commandes sont identiques dans PowerShell sous Windows et dans un terminal sous macOS ou Linux.
+Run these commands from the repository root in PowerShell or a macOS or Linux terminal.
 
 ```sh
-# Installer les dépendances et lancer l’application de bureau
+# Install dependencies and start the desktop app
 npm install
 npm run tauri dev
 
-# Vérifier Rust, TypeScript, les traductions et l’interface en mémoire
+# Check Rust, TypeScript, translations, and the bundled UI
 cargo test --manifest-path src-tauri/Cargo.toml --locked
 npm run build
 npx playwright install chromium
 npm run test:ui
 
-# Produire les paquets Tauri pour le système courant
+# Build packages for the current platform
 npm run tauri build
 ```
 
-Les paquets se trouvent par défaut dans `src-tauri/target/release/bundle/`. La commande `npm run dev` seule sert la prévisualisation Vite sur le port 1420 avec des données simulées. Utilisez Tauri pour tester la bibliothèque locale et le moteur Boa.
+Packages go to `src-tauri/target/release/bundle/` by default. Running `npm run dev` alone serves a Vite preview on port 1420 with sample data. Use Tauri to test the local library and Boa runtime.
 
-### Image macOS universelle
+<details>
+<summary><strong>Build the universal macOS disk image</strong></summary>
 
-Depuis un Mac, installez les deux cibles avec `rustup target add aarch64-apple-darwin x86_64-apple-darwin` puis lancez `bash scripts/pack-macos.sh` après `npm ci`. Le [workflow macOS](.github/workflows/macos.yml) fabrique et vérifie l’application, les deux architectures, la signature locale, les appels MCP et le DMG dans `dist-macos/`.
+On a Mac, install both Rust targets and run the packaging script.
 
-### Installateur Windows avec Velopack
+```sh
+rustup target add aarch64-apple-darwin x86_64-apple-darwin
+npm ci
+bash scripts/pack-macos.sh
+```
 
-Depuis la racine du dépôt, utilisez Windows PowerShell 5.1 ou ultérieur avec la commande `vpk` dans le PATH ou le runtime .NET 8. En l’absence de `vpk`, le script télécharge la dernière version stable depuis NuGet et la réutilise depuis `.tools/vpk/`.
+The [macOS workflow](.github/workflows/macos.yml) builds the app and checks both architectures, the ad hoc signature, MCP calls, and the DMG in `dist-macos/`.
+
+</details>
+
+<details>
+<summary><strong>Build the Windows installer and browser extensions</strong></summary>
+
+Use Windows PowerShell 5.1 or later with `vpk` on your PATH or the .NET 8 runtime installed. If `vpk` is missing, the script downloads the latest stable version from NuGet and caches it in `.tools/vpk/`.
 
 ```powershell
 npm run pack:velopack
@@ -268,14 +437,27 @@ npm run pack:extensions
 npm run test:desktop
 ```
 
-Le script utilise la version du projet, le [visuel Argos de 520 × 300](design/skeel-splash.png) et l’icône Windows. Les sorties sont dans `dist-velopack/<version>/releases/` et `dist-extensions/`. Les modes `--mcp-stdio` et `mcp` démarrent le serveur avant Velopack et Tauri.
+The Velopack script uses the project version, the [520 × 300 installer artwork](design/skeel-splash.png), and the Windows icon. Outputs go to `dist-velopack/<version>/releases/` and `dist-extensions/`. The `--mcp-stdio` and `mcp` modes start the server before Velopack and Tauri.
 
-Pour la publication officielle, `npm run pack:velopack -- -SignFeed` requiert la clé privée du responsable de publication, protégée par DPAPI hors du dépôt. Publiez le paquet complet, le manifeste et sa signature sous le tag correspondant, par exemple `v0.3.1` pour `releases.win.json`. Les versions `X.Y.Z-beta.N` utilisent `releases.win-beta.json` et une préversion GitHub. La clé publique est dans [update-key.hex](src-tauri/data/update-key.hex). Le contrôle `.\scripts\sign-update.ps1 -Feed <chemin> -VerifyOnly` vérifie la signature et les paquets sans clé privée.
+For official releases, `npm run pack:velopack -- -SignFeed` requires the maintainer’s DPAPI-protected private key kept outside the repository. Publish the full package, manifest, and signature under the matching tag, such as `v0.3.1` for `releases.win.json`. Versions matching `X.Y.Z-beta.N` use `releases.win-beta.json` and a GitHub prerelease.
 
-### Vérifications supplémentaires
+The public key is in [update-key.hex](src-tauri/data/update-key.hex). Verify the signature and packages without the private key using `.\scripts\sign-update.ps1 -Feed <path> -VerifyOnly`.
 
-- `node scripts/check-tags.mjs` évalue le classement local des 46 fiches épinglées. `node scripts/test-site-ui.mjs` vérifie les sept langues du site sur quatre profils de navigateur avec Chromium.
-- `npm run test:desktop` lance le binaire Windows dans un profil de test temporaire, avec une bibliothèque isolée et des ports libres. La variable `SKEEL_LIVE_GITHUB=1` ajoute le téléchargement de skills publics. Le test des mises à jour groupées utilise une bibliothèque temporaire. Avec `SKEEL_TEST_CLI=1`, il vérifie aussi un compte GitHub CLI existant et oublie le lien de test. Si Skeel tourne déjà, utilisez un binaire de recette construit avec un identifiant Tauri distinct.
-- `npm run test:extensions` utilise les deux dossiers générés par `pack:extensions`. Installez les moteurs avec `npx playwright install chromium firefox` et fournissez le chemin du module `web-ext` 10 via `SKEEL_WEB_EXT`. Utilisez `SKEEL_LIVE_GITHUB=1` pour tester les pages GitHub réelles. La variable `SKEEL_LIVE_DIRECTORIES=1` ajoute les tests de fiches réelles des annuaires joignables.
-- Pour régénérer les empreintes, clonez sans checkout les six dépôts du catalogue dans un même dossier, sous la forme `auteur_depot`. Conservez l’URL HTTPS d’origine avec le suffixe `.git`, puis exécutez `node scripts/index-sources.mjs <dossier>`.
-- Le [site vitrine](site/index.html) est un site statique séparé. Les repères de conception de [l’application](design/skeel-interfaces.md) et du [site](site/DESIGN.md) décrivent les maquettes Argos Design. Après compilation du binaire Windows, `npm run test:site` télécharge les 20 fichiers publics épinglés et reproduit les recherches et les lectures via Stdio dans un dossier temporaire.
+</details>
+
+### Verify the demo and run additional tests
+
+After building the Windows binary, run `npm run test:site`. It downloads the [20 pinned public files](site/skills.js) into a temporary directory, repeats the searches and reads over Stdio, and checks that each exact lookup returns the same text as `read`.
+
+<details>
+<summary><strong>Test commands and source index maintenance</strong></summary>
+
+- **Tagging.** `node scripts/check-tags.mjs` checks the local classifier against 46 pinned skills.
+- **Website.** `node scripts/test-site-ui.mjs` checks seven languages across four browser profiles in Chromium.
+- **Windows desktop.** `npm run test:desktop` launches the binary with a temporary profile, an isolated library, and available ports. Batch updates also run in a temporary library. Set `SKEEL_LIVE_GITHUB=1` to download public skills. Set `SKEEL_TEST_CLI=1` to test an existing GitHub CLI account and remove the test association afterward. If Skeel is already running, use a test build with a separate Tauri identifier.
+- **Extensions.** `npm run test:extensions` uses both folders generated by `npm run pack:extensions`. Install browsers with `npx playwright install chromium firefox` and set `SKEEL_WEB_EXT` to the path of the `web-ext` 10 module. Set `SKEEL_LIVE_GITHUB=1` for live GitHub pages and `SKEEL_LIVE_DIRECTORIES=1` to test available directory listings.
+- **Source index.** Clone each repository listed in [the catalog](src/catalog.json) with `--no-checkout` into a common directory. Name each clone `owner_repo` and keep its HTTPS origin ending in `.git`. Run `node scripts/index-sources.mjs <directory>` to regenerate the fingerprints.
+
+</details>
+
+The [website](site/index.html) is a separate static site. The [desktop design notes](design/skeel-interfaces.md) and [website design notes](site/DESIGN.md) document the Argos Design mockups. The app, tray icon, and Windows installer use [logo concept 5](design/skeel-interfaces.md#identité).
