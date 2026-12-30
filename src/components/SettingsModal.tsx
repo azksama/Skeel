@@ -3,16 +3,18 @@ import { RotateCcw, SlidersHorizontal, X } from "lucide-react";
 import { errorMessage } from "../lib/format";
 import { useI18n, type Language } from "../lib/i18n";
 import { displayPath, useWorkspace } from "../lib/workspace";
-import { Autostart, Choices, Connections, CopyLine, Transport } from "./ui";
+import { Autostart, Choices, Connections, CopyLine, Switch, Transport } from "./ui";
 import { MaintenanceSettings } from "./Maintenance";
 import LanguagePicker from "./LanguagePicker";
 import Integrations from "./Integrations";
+import ProjectProfiles from "./ProjectProfiles";
 type Panel = "server" | "updates" | "integrations";
 
 export default function SettingsModal({ initial, onClose, onReplay }: { initial: Panel; onClose: () => void; onReplay: () => void }) {
   const { t } = useI18n();
   const { settings, status, save, navigate, notify } = useWorkspace();
   const [port, setPort] = useState(String(settings.port));
+  const [httpReadOnly, setHttpReadOnly] = useState(settings.httpReadOnly ?? false);
   const [transport, setTransport] = useState(settings.preferredTransport);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
@@ -33,7 +35,7 @@ export default function SettingsModal({ initial, onClose, onReplay }: { initial:
       if (nextLanguage) {
         await save({ language: nextLanguage });
       } else {
-        await save({ port: Number(port), preferredTransport: transport });
+        await save({ port: Number(port), preferredTransport: transport, httpReadOnly });
         notify(t("Réglages enregistrés.", "Settings saved."));
         onClose();
       }
@@ -88,6 +90,9 @@ export default function SettingsModal({ initial, onClose, onReplay }: { initial:
                 <Transport compact value={transport} onChange={setTransport} />
               </div>
             </div>
+            <Switch label={t("HTTP en lecture seule", "Read-only HTTP")} checked={httpReadOnly}
+              description={t("Autoriser uniquement la recherche et la lecture. Bloquer les scripts, les installations et les suppressions.", "Allow search and read only. Block scripts, installs and removals.")}
+              onChange={setHttpReadOnly} disabled={busy} />
             <div className="row">
               <button type="button" className="btn" onClick={() => navigate("editors")} disabled={busy}>
                 <SlidersHorizontal size={16} />{t("Gérer les éditeurs", "Manage editors")}
@@ -95,6 +100,7 @@ export default function SettingsModal({ initial, onClose, onReplay }: { initial:
               <button type="submit" className="btn primary" disabled={busy}>{t("Enregistrer", "Save")}</button>
             </div>
           </form>
+          <ProjectProfiles />
         </section>}
       </div>
     </section>

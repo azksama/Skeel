@@ -1,0 +1,24 @@
+exact	unity-sparks	unity-sparks
+title	Native bridges	rust-ffi
+ambiguity	UI Review	ui-android,ui-web
+typo	unty-sparks	unity-sparks
+typo	fronted-design	frontend-design
+lexical	docker container images	containers
+lexical	Unity audio mixer levels	unity-sound
+lexical	PostgreSQL backups and snapshots	db-snapshots
+synonym	spreadsheet formulas	xlsx
+synonym	slide deck	pptx
+french	bruitages pour un jeu Unity	unity-sound
+french	créer des effets de particules	unity-sparks
+german	Tabellenkalkulation	xlsx
+chinese	制作幻灯片	pptx
+complex	inspect the keyboard accessibility of HTML forms in a browser	ui-web
+complex	Rust bindings for a Tauri app	rust-ffi
+reference	walarchiveretention	db-snapshots
+multi	unity particles and audio mixer	unity-sparks,unity-sound
+multi	frontend-design and webapp-testing	frontend-design,webapp-testing
+negative	hello there	-
+negative	what is the capital of Greece	-
+negative	two plus five	-
+negative	unrelated-zzq172	-
+negative	no skill needed thanks	-

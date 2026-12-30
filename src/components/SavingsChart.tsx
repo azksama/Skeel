@@ -83,6 +83,7 @@ export default function SavingsChart({ metrics }: { metrics: TokenMetrics }) {
   ] as const;
   const rows = [
     ["search", t("Chercher un skill", "Search skills"), metrics.searchCalls],
+    ["resolve", t("Résoudre une demande", "Resolve skills"), metrics.resolveCalls ?? 0],
     ["read", t("Lire un fichier", "Read a file"), metrics.readCalls],
     ["execute", t("Exécuter du JavaScript", "Run JavaScript"), metrics.executeCalls],
     ["install", t("Installer un skill", "Install a skill"), metrics.installCalls],

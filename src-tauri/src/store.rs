@@ -616,7 +616,7 @@ fn truncate_chars(s: &str, max: usize) -> String {
     }
 }
 
-fn make_snippet(body: &str, terms: &[String], fallback: &str) -> String {
+pub(crate) fn make_snippet(body: &str, terms: &[String], fallback: &str) -> String {
     let cleaned = collapse_whitespace(body);
     let lower = cleaned.to_lowercase();
     let total_chars = cleaned.chars().count();
@@ -652,10 +652,11 @@ fn make_snippet(body: &str, terms: &[String], fallback: &str) -> String {
 #[derive(Debug, Clone)]
 pub struct SkillStore {
     root: PathBuf,
+    pub(crate) index: std::sync::Arc<crate::index::Index>,
 }
 
 impl SkillStore {
-    pub fn default_base_dir() -> AppResult<PathBuf> {
+    fn base_path() -> AppResult<PathBuf> {
         let configured = ["SKEEL_HOME", "SKILLMODE_HOME"]
             .into_iter()
             .filter_map(std::env::var_os)
@@ -666,8 +667,23 @@ impl SkillStore {
                 .ok_or_else(|| AppError::internal("Dossier personnel introuvable"))?
                 .join(".skeel"),
         };
+        Ok(dir)
+    }
+
+    pub fn default_base_dir() -> AppResult<PathBuf> {
+        let dir = Self::base_path()?;
         std::fs::create_dir_all(&dir)?;
         Ok(dir)
+    }
+
+    /// Prompt suggestions must not create a library in an unconfigured account.
+    pub(crate) fn existing_library() -> Option<Self> {
+        let base = Self::base_path().ok()?;
+        let root = base.join("skills");
+        (base.is_absolute() && root.is_dir() && !root.is_symlink()).then(|| Self {
+            root,
+            index: Default::default(),
+        })
     }
 
     pub fn default_root() -> AppResult<PathBuf> {
@@ -678,7 +694,10 @@ impl SkillStore {
 
     pub fn new(root: PathBuf) -> AppResult<Self> {
         std::fs::create_dir_all(&root)?;
-        Ok(Self { root })
+        Ok(Self {
+            root,
+            index: Default::default(),
+        })
     }
 
     pub fn root(&self) -> &Path {
@@ -703,7 +722,10 @@ impl SkillStore {
             std::fs::create_dir_all(parent)?;
         }
         let json = serde_json::to_string_pretty(settings)?;
-        std::fs::write(path, json)?;
+        let mut temp = tempfile::NamedTempFile::new_in(path.parent().unwrap_or(Path::new(".")))?;
+        std::io::Write::write_all(&mut temp, json.as_bytes())?;
+        temp.as_file().sync_all()?;
+        temp.persist(path).map_err(|e| e.error)?;
         Ok(())
     }
 
@@ -743,37 +765,24 @@ impl SkillStore {
             .is_ok_and(|dir| find_skill_markdown(&dir).is_some())
     }
 
-    // Les métriques n'ont besoin ni des scripts, ni des références, ni de leurs tailles.
-    pub(crate) fn skill_markdowns(&self) -> AppResult<Vec<(String, PathBuf)>> {
-        let mut files = Vec::new();
-        for entry in std::fs::read_dir(&self.root)? {
-            let entry = entry?;
-            if !entry.file_type()?.is_dir() {
-                continue;
-            }
-            let slug = entry.file_name().to_string_lossy().into_owned();
-            if let Ok(dir) = self.canonical_skill_dir(&slug) {
-                if let Some(markdown) = find_skill_markdown(&dir) {
-                    files.push((slug, markdown));
-                }
-            }
-        }
-        files.sort_by(|a, b| a.0.cmp(&b.0));
-        Ok(files)
+    pub fn list_skills(&self) -> AppResult<Vec<SkillMeta>> {
+        self.index.list(self)
     }
 
-    pub fn list_skills(&self) -> AppResult<Vec<SkillMeta>> {
-        self.skill_markdowns()?
-            .into_iter()
-            .map(|(slug, _)| self.get_skill(&slug))
-            .collect()
+    pub(crate) fn changed(&self, slug: &str) {
+        self.index.changed(self, slug);
     }
 
     pub fn get_skill(&self, slug: &str) -> AppResult<SkillMeta> {
+        Ok(self.inspect(slug)?.0)
+    }
+
+    pub(crate) fn inspect(&self, slug: &str) -> AppResult<(SkillMeta, String)> {
         let dir = self.canonical_skill_dir(slug)?;
         let markdown_path =
             find_skill_markdown(&dir).ok_or_else(|| AppError::SkillNotFound(slug.to_string()))?;
         let raw = std::fs::read(&markdown_path)?;
+        self.index.record_read();
         let text = String::from_utf8_lossy(&raw);
         let parsed = parse_frontmatter(text.as_ref());
         let inferred_tags = crate::tagger::classify(slug, &parsed, &raw);
@@ -804,21 +813,24 @@ impl SkillStore {
         let (source, installed_at) = read_source_metadata(&dir);
         let installed_at = installed_at.unwrap_or_else(|| directory_mtime(&dir));
 
-        Ok(SkillMeta {
-            slug: slug.to_string(),
-            name,
-            description,
-            tags,
-            inferred_tags,
-            author: parsed.author,
-            estimated_tokens: crate::metrics::estimate_tokens(&text),
-            path: self.root.join(slug).to_string_lossy().into_owned(),
-            files,
-            scripts,
-            source,
-            installed_at,
-            size_bytes,
-        })
+        Ok((
+            SkillMeta {
+                slug: slug.to_string(),
+                name,
+                description,
+                tags,
+                inferred_tags,
+                author: parsed.author,
+                estimated_tokens: crate::metrics::estimate_tokens(&text),
+                path: self.root.join(slug).to_string_lossy().into_owned(),
+                files,
+                scripts,
+                source,
+                installed_at,
+                size_bytes,
+            },
+            text.into_owned(),
+        ))
     }
 
     pub fn list_files(&self, skill: &str) -> AppResult<Vec<String>> {
@@ -857,137 +869,7 @@ impl SkillStore {
         limit: Option<usize>,
         tag: Option<&str>,
     ) -> AppResult<Vec<SkillSearchResult>> {
-        let skills = self.list_skills()?;
-        let tag_filter = tag
-            .map(|t| t.trim().to_lowercase())
-            .filter(|t| !t.is_empty());
-        let skills: Vec<SkillMeta> = skills
-            .into_iter()
-            .filter(|s| match &tag_filter {
-                Some(tf) => s.tags.iter().any(|t| t.trim().to_lowercase() == *tf),
-                None => true,
-            })
-            .collect();
-
-        let trimmed = query.trim();
-        if trimmed.is_empty() {
-            let mut results: Vec<SkillSearchResult> = skills
-                .into_iter()
-                .map(|s| {
-                    let snippet = truncate_chars(&collapse_whitespace(&s.description), 240);
-                    SkillSearchResult {
-                        slug: s.slug,
-                        name: s.name,
-                        description: s.description,
-                        tags: s.tags,
-                        score: 1.0,
-                        snippet,
-                        files: s.files,
-                        scripts: s.scripts,
-                    }
-                })
-                .collect();
-            results.sort_by(|a, b| {
-                a.name
-                    .to_lowercase()
-                    .cmp(&b.name.to_lowercase())
-                    .then_with(|| a.slug.cmp(&b.slug))
-            });
-            if let Some(limit) = limit {
-                results.truncate(limit);
-            }
-            return Ok(results);
-        }
-
-        let mut terms: Vec<String> = Vec::new();
-        for raw in trimmed.split_whitespace() {
-            let term = raw.to_lowercase();
-            if !term.is_empty() && !terms.contains(&term) {
-                terms.push(term);
-            }
-        }
-        let query_lower = trimmed.to_lowercase();
-        let mut results = Vec::new();
-
-        for s in skills {
-            let dir = self.skill_dir(&s.slug)?;
-            let body = match find_skill_markdown(&dir) {
-                Some(path) => std::fs::read(&path)
-                    .map(|bytes| {
-                        let text = String::from_utf8_lossy(&bytes).into_owned();
-                        parse_frontmatter(&text).body
-                    })
-                    .unwrap_or_default(),
-                None => String::new(),
-            };
-
-            let slug_l = s.slug.to_lowercase();
-            let name_l = s.name.to_lowercase();
-            let desc_l = s.description.to_lowercase();
-            let body_l = body.to_lowercase();
-            let tags_l: Vec<String> = s.tags.iter().map(|t| t.to_lowercase()).collect();
-            let files_l: Vec<String> = s
-                .files
-                .iter()
-                .chain(s.scripts.iter())
-                .map(|f| f.to_lowercase())
-                .collect();
-
-            let mut score = 0.0_f64;
-            for term in &terms {
-                let mut term_score = 0.0_f64;
-                if slug_l.contains(term.as_str()) {
-                    term_score += 6.0;
-                }
-                if name_l.contains(term.as_str()) {
-                    term_score += 5.0;
-                }
-                if tags_l.iter().any(|t| t.contains(term.as_str())) {
-                    term_score += 4.0;
-                }
-                if desc_l.contains(term.as_str()) {
-                    term_score += 2.0;
-                }
-                if files_l.iter().any(|f| f.contains(term.as_str())) {
-                    term_score += 1.5;
-                }
-                if !body_l.is_empty() {
-                    let occurrences = body_l.matches(term.as_str()).count().min(3);
-                    term_score += occurrences as f64 * 0.75;
-                }
-                score += term_score;
-            }
-            if slug_l == query_lower || name_l == query_lower {
-                score += 8.0;
-            }
-            if score <= 0.0 {
-                continue;
-            }
-
-            let snippet = make_snippet(&body, &terms, &s.description);
-            results.push(SkillSearchResult {
-                slug: s.slug,
-                name: s.name,
-                description: s.description,
-                tags: s.tags,
-                score,
-                snippet,
-                files: s.files,
-                scripts: s.scripts,
-            });
-        }
-
-        results.sort_by(|a, b| {
-            b.score
-                .partial_cmp(&a.score)
-                .unwrap_or(std::cmp::Ordering::Equal)
-                .then_with(|| a.name.to_lowercase().cmp(&b.name.to_lowercase()))
-                .then_with(|| a.slug.cmp(&b.slug))
-        });
-        if let Some(limit) = limit {
-            results.truncate(limit);
-        }
-        Ok(results)
+        Ok(crate::discovery::search(self, query, limit, tag, None, false)?.hits)
     }
 
     pub fn read_file(
@@ -1038,6 +920,7 @@ impl SkillStore {
         }
 
         let bytes = std::fs::read(&canon_target)?;
+        self.index.record_read();
         let size_bytes = bytes.len() as u64;
         let content = match String::from_utf8(bytes) {
             Ok(text) => text,
@@ -1134,6 +1017,7 @@ impl SkillStore {
         } else {
             std::fs::remove_file(&dir)?;
         }
+        self.changed(&slug);
         Ok(UninstallResult {
             slug,
             removed: true,

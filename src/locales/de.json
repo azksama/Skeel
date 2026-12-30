@@ -1,4 +1,19 @@
 {
+  "Choose a unique ID of 1 to 128 bytes.": "Wähle eine eindeutige ID mit 1 bis 128 Bytes.",
+  "Search profiles": "Suchprofile",
+  "Set SKEEL_PROJECT in your editor to the project ID. Separate values with commas.": "Setze SKEEL_PROJECT im Editor auf die Projekt-ID. Trenne Werte mit Kommas.",
+  "Profile": "Profil",
+  "New profile": "Neues Profil",
+  "Project ID": "Projekt-ID",
+  "Technologies": "Technologien",
+  "Priority categories": "Bevorzugte Kategorien",
+  "Preferred skills": "Bevorzugte Skills",
+  "Priority collections": "Bevorzugte Sammlungen",
+  "Remember selections": "Auswahl merken",
+  "History stays local to this project. Turning it off clears saved selections.": "Der Verlauf bleibt lokal für dieses Projekt. Deaktivieren löscht die gespeicherte Auswahl.",
+  "Delete profile": "Profil löschen",
+  "Read-only HTTP": "HTTP nur zum Lesen",
+  "Allow search and read only. Block scripts, installs and removals.": "Nur Suche und Lesen zulassen. Skripte, Installationen und Löschungen blockieren.",
   " updated. Previous copy backed up.": " aktualisiert. Vorherige Version gesichert.",
   ", including search.": ", inklusive Suche.",
   "1. Open this address in your browser.": "1. Öffnen Sie diese Adresse im Browser.",
@@ -481,5 +496,11 @@
   "Existing skills will be kept. MCP agents can read installed files.": "Vorhandene Skills bleiben erhalten. MCP-Agenten können installierte Dateien lesen.",
   "Include the entire skill folder": "Gesamten Skill-Ordner einbeziehen",
   "≈ {n} tokens": "≈ {n} Tokens",
-  "Estimated SKILL.md size, excluding references": "Geschätzte Größe von SKILL.md ohne Referenzen"
+  "Estimated SKILL.md size, excluding references": "Geschätzte Größe von SKILL.md ohne Referenzen",
+  "Resolve skills": "Skills auflösen",
+  "Automatic resolution": "Automatische Auswahl",
+  "Over Stdio, resolve can load a high-confidence match without running scripts.": "Über Stdio kann resolve eindeutige Treffer laden, ohne Skripte auszuführen.",
+  "Codex project guide": "Codex-Projektleitfaden",
+  "Send Codex up to four preferred skill IDs at Stdio startup. Reconnect after changes.": "Beim Start von Stdio bis zu vier bevorzugte Skill-IDs an Codex senden. Nach Änderungen neu verbinden.",
+  "One request per line (up to 8)": "Eine Anfrage pro Zeile (max. 8)"
 }

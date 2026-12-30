@@ -34,8 +34,10 @@ export function mcpInstructions(status: ServerStatus, transport: McpTransport, l
     : `url = ${JSON.stringify(url)}`;
   const zed = local ? { source: "custom", ...stdio, env: {} } : { source: "custom", ...http };
   const openCode = local ? { type: "local", command: [command, ...args] } : { type: "remote", url };
+  // A blank, unbounded search sends the whole catalog to the model.
+  const probe = JSON.stringify({ limit: 1, budget: 24 });
   if (language !== "fr") {
-    const check = 'Reload MCP if needed. Verify search, read, execute, install and uninstall with tools/list. Call search with {"query":""}. Report the result or exact error. Do not install or remove any skills.';
+    const check = `Reload MCP if needed. Verify search and read via tools/list, then ping if available. Only if the client exposes tools alone, call search with ${probe}. An empty list is valid. Report status or the exact error. Do not install or remove skills.`;
     const t3Prompt = [
       `Configure the skeel MCP server in T3 Code over ${label}. ${local ? "" : "Keep Skeel open. "}Use t3_mcp_server_update with these parameters. Do not edit settings.json directly.`,
       JSON.stringify(t3, null, 2),
@@ -63,8 +65,8 @@ export function mcpInstructions(status: ServerStatus, transport: McpTransport, l
     return { prompt, t3Prompt, json: JSON.stringify(json, null, 2), cli, shell };
   }
   const check = [
-    "Recharge la connexion MCP si nécessaire. Vérifie via tools/list que skeel expose les cinq outils search, read, execute, install et uninstall.",
-    'Appelle ensuite search("") avec les arguments MCP {"query":""}. Une liste vide est valide. Indique le résultat ou l’erreur exacte, sans installer ni supprimer de skill.',
+    "Recharge la connexion MCP si nécessaire. Vérifie search et read via tools/list, puis utilise ping si disponible.",
+    `Si le client ne donne accès qu’aux outils, appelle search avec ${probe}. Une liste vide est valide. Indique le statut ou l’erreur exacte, sans installer ni supprimer de skill.`,
   ].join("\n");
   const t3Prompt = [
     `Configure le serveur MCP skeel dans T3 Code en ${label}. ${local ? "" : "Laisse Skeel ouvert. "}Utilise t3_mcp_server_update avec ces paramètres, sans modifier directement settings.json.`,

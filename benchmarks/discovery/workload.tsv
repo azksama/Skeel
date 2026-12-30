@@ -1,0 +1,241 @@
+exact	unity-sound	unity-sound
+exact	unity-framerate	unity-framerate
+exact	containers	containers
+exact	db-snapshots	db-snapshots
+exact	photo-cleanup	photo-cleanup
+exact	ui-web	ui-web
+exact	android-start	android-start
+exact	ui-android	ui-android
+exact	godot-levels	godot-levels
+exact	rust-ffi	rust-ffi
+exact	voice-cleanup	voice-cleanup
+exact	sheet-graphs	sheet-graphs
+exact	access-doc	access-doc
+exact	translate-text	translate-text
+exact	memo	memo
+exact	mcp-builder	mcp-builder
+exact	gh-address-comments	gh-address-comments
+exact	writing-plans	writing-plans
+exact	android-cli	android-cli
+exact	improve-animations	improve-animations
+exact	camerax	camerax
+exact	play-policy-insights	play-policy-insights
+exact	remotion-best-practices	remotion-best-practices
+exact	agp-9-upgrade	agp-9-upgrade
+exact	pptx	pptx
+exact	edge-to-edge	edge-to-edge
+exact	doc-coauthoring	doc-coauthoring
+exact	aspnet-core	aspnet-core
+exact	animation-vocabulary	animation-vocabulary
+exact	appfunctions	appfunctions
+exact	testing-setup	testing-setup
+exact	r8-analyzer	r8-analyzer
+exact	verified-email	verified-email
+exact	cloudflare-deploy	cloudflare-deploy
+exact	agent-browser	agent-browser
+exact	canvas-design	canvas-design
+exact	pdf	pdf
+exact	docx	docx
+exact	skill-creator	skill-creator
+exact	react-native-skills	react-native-skills
+exact	vercel-composition-patterns	vercel-composition-patterns
+exact	jupyter-notebook	jupyter-notebook
+title	Particle Workshop	unity-sparks
+title	SPATIAL MIX	unity-sound
+title	Frame Timing	unity-framerate
+title	ship IMAGES	containers
+title	Cold Storage	db-snapshots
+title	Photo lab	photo-cleanup
+title	Audio Lab	voice-cleanup
+title	Launch report	android-start
+title	Rust style	rust-format
+title	REST contracts	contract-rest
+title	Inclusive documents	access-doc
+title	Localize strings	translate-text
+title	MEETING MINUTES	memo
+ambiguity	ui REVIEW	ui-web,ui-android
+ambiguity	LEVEL EDITOR	godot-levels,unity-levels
+typo	unity-sonud	unity-sound
+typo	unity-frameratez	unity-framerate
+typo	voic-cleanup	voice-cleanup
+typo	sheet-graps	sheet-graphs
+typo	translat-text	translate-text
+typo	webap-testing	webapp-testing
+typo	vercel-react-best-practise	vercel-react-best-practices
+typo	tseting-setup	testing-setup
+typo	cloudflar-deploy	cloudflare-deploy
+typo	adapitve	adaptive
+typo	doc-coathoring	doc-coauthoring
+typo	jupter-notebook	jupyter-notebook
+typo	mcp-builer	mcp-builder
+typo	db-snapshos	db-snapshots
+typo	animaion-vocabulary	animation-vocabulary
+typo	androud-start	android-start
+typo	writng-plans	writing-plans
+typo	gh-adress-comments	gh-address-comments
+typo	agnt-browser	agent-browser
+typo	react-native-skilss	react-native-skills
+lexical	Unity VFX for spells	unity-sparks
+lexical	profile Unity rendering bottlenecks	unity-framerate
+lexical	balance sound effects	unity-sound
+lexical	integrate Rust Tauri commands	rust-ffi
+lexical	inspect Kotlin mobile screen layouts	ui-android
+lexical	keyboard accessibility of browser forms	ui-web
+lexical	reproducible Docker layers	containers
+lexical	restore PostgreSQL snapshots	db-snapshots
+lexical	improve image sharpness	photo-cleanup
+lexical	denoise microphone recordings	voice-cleanup
+lexical	measure Kotlin cold starts	android-start
+lexical	enforce conventions with rustfmt	rust-format
+lexical	Godot platformer collision shapes	godot-levels
+lexical	Unity tilemaps and collision	unity-levels
+lexical	label sales axes	sheet-graphs
+lexical	iOS SwiftUI screens	swift-screen
+lexical	validate JSON responses	contract-rest
+lexical	PDF screen reader	access-doc
+lexical	translate interface strings	translate-text
+lexical	transcripts into action items	memo
+lexical	polish a distinctive web interface	frontend-design
+lexical	Next.js rendering performance	vercel-react-best-practices
+lexical	identify root cause of a bug	systematic-debugging
+lexical	diagnose GitHub Actions checks	gh-fix-ci
+lexical	adapt to screen sizes	adaptive
+lexical	implement an MCP server	mcp-builder
+lexical	co-write a document	doc-coauthoring
+lexical	website usability review	web-design-guidelines
+lexical	Playwright local app testing	webapp-testing
+lexical	respond to pull request feedback	gh-address-comments
+lexical	describe interface motion	animation-vocabulary
+lexical	combine PDFs	pdf
+lexical	edit Excel workbook	xlsx
+lexical	revise Word documents	docx
+lexical	PowerPoint slides	pptx
+lexical	reproducible notebook	jupyter-notebook
+lexical	ASP.NET Core services	aspnet-core
+lexical	deploy to Cloudflare	cloudflare-deploy
+lexical	reusable React components	vercel-composition-patterns
+lexical	React Native application	react-native-skills
+lexical	write tests before changing behavior	test-driven-development
+lexical	verify result before delivery	verification-before-completion
+lexical	verifiable steps for feature	writing-plans
+lexical	build and refine a skill	skill-creator
+lexical	design touch interactions	gestures
+lexical	mobile conventions	mobile-native
+lexical	transition timing	improve-animations
+lexical	polish visual details	emil-design-eng
+lexical	upgrade Android Gradle Plugin	agp-9-upgrade
+lexical	integrate CameraX	camerax
+lexical	Android command line	android-cli
+lexical	Android functions for assistants	appfunctions
+lexical	system bars insets	edge-to-edge
+lexical	Jetpack Compose navigation	navigation-3
+lexical	set up Android tests	testing-setup
+lexical	migrate XML views	migrate-xml-views-to-jetpack-compose
+lexical	Wear OS screens	wear-compose-m3
+lexical	R8 optimizations	r8-analyzer
+lexical	Google Play requirements	play-policy-insights
+lexical	email verification	verified-email
+lexical	automate browser interactions	agent-browser
+lexical	clarify design decisions	brainstorming
+lexical	Remotion videos	remotion-best-practices
+lexical	optimize PostgreSQL queries	supabase-postgres-best-practices
+lexical	posters and graphic compositions	canvas-design
+lexical	find skills for a task	find-skills
+multilingual	effets visuels dans Unity	unity-sparks
+multilingual	mixage sonore Unity	unity-sound
+multilingual	fluidité et saccades dans Unity	unity-framerate
+multilingual	sauvegarder une base de données PostgreSQL	db-snapshots
+multilingual	débruiter la voix	voice-cleanup
+multilingual	débruiter une photographie	photo-cleanup
+multilingual	traduire une interface	translate-text
+multilingual	résumer une réunion	memo
+multilingual	démarrage Android	android-start
+multilingual	graphiques CSV	sheet-graphs
+multilingual	conteneurs Docker	containers
+multilingual	liaisons Rust	rust-ffi
+multilingual	feuille de calcul Excel	xlsx
+multilingual	diaporama PowerPoint	pptx
+multilingual	écran iOS avec Xcode	swift-screen
+multilingual	niveaux de plateformes Godot	godot-levels
+multilingual	Sitzungsprotokoll	memo
+multilingual	Stimme Rauschen	voice-cleanup
+multilingual	Folien	pptx
+multilingual	Unity Partikeleffekte	unity-sparks
+multilingual	Unity Bilder pro Sekunde	unity-framerate
+multilingual	PostgreSQL Datensicherung	db-snapshots
+multilingual	Übersetzung	translate-text
+multilingual	电子表格	xlsx
+multilingual	投影片	pptx
+multilingual	Unity 音效	unity-sound
+multilingual	Unity 帧率	unity-framerate
+multilingual	照片降噪	photo-cleanup
+multilingual	会议摘要	memo
+multilingual	Android 啟動	android-start
+multilingual	翻譯介面	translate-text
+multilingual	資料庫備份	db-snapshots
+multilingual	Unity パーティクル	unity-sparks
+multilingual	スプレッドシート	xlsx
+multilingual	スライド	pptx
+multilingual	翻訳	translate-text
+multilingual	議事録の要約	memo
+multilingual	写真のノイズ	photo-cleanup
+multilingual	음성 잡음	voice-cleanup
+multilingual	Unity 사운드	unity-sound
+multilingual	번역	translate-text
+multilingual	슬라이드	pptx
+multilingual	회의록 요약	memo
+multilingual	Unity 최적화	unity-framerate
+multi	VFX in Unity|Unity sound effects	unity-sparks|unity-sound
+multi	db-snapshots|containers	db-snapshots|containers
+multi	Swift layouts|Kotlin Compose Android inspection	swift-screen|ui-android
+multi	rustfmt|Native bridges	rust-format|rust-ffi
+multi	sales charts|Excel workbook	sheet-graphs|xlsx
+multi	meeting minutes|translate-text	memo|translate-text
+multi	improve photograph sharpness|speech recordings	photo-cleanup|voice-cleanup
+multi	webapp-testing|keyboard accessibility	webapp-testing|ui-web
+multi	UI Review|adaptive	ui-web,ui-android|adaptive
+multi	extract PDFs|PDF reader support	pdf|access-doc
+multi	cloudflare-deploy|gh-fix-ci	cloudflare-deploy|gh-fix-ci
+multi	docx|pptx|xlsx	docx|pptx|xlsx
+multi	REST contracts|ASP.NET Core	contract-rest|aspnet-core
+multi	Godot platformer|Unity tilemap	godot-levels|unity-levels
+multi	Kotlin cold start|Unity frame times	android-start|unity-framerate
+multi	Docker layers|database snapshots	containers|db-snapshots
+multi	mcp-builder|skill-creator	mcp-builder|skill-creator
+multi	posters|polished web interfaces	canvas-design|frontend-design
+multi	android-cli|camerax|navigation-3	android-cli|camerax|navigation-3
+multi	spatial mix|capital of Peru	unity-sound|-
+multi	zzzznotinstalled|pptx	-|pptx
+multi	meeting minutes|memo	memo|memo
+multi	Ship images|containers|Ship images	containers|containers|containers
+multi	Level editor|UI Review	unity-levels,godot-levels|ui-android,ui-web
+negative	salut	-
+negative	combien font 12 plus 7	-
+negative	quelle est la capitale de la Norvège	-
+negative	tell me a joke about owls	-
+negative	how many days in May	-
+negative	bonsoir à tous	-
+negative	oui merci	-
+negative	good evening	-
+negative	lunar eclipses	-
+negative	name a classical composer	-
+negative	what is 8 multiplied by 6	-
+negative	tea or coffee	-
+negative	quarante deux en chiffres	-
+negative	simply reply OK	-
+negative	capitalize banana	-
+negative	is Saturn bigger than Mars	-
+negative	azbyxw930155	-
+negative	こんにちは	-
+negative	감사합니다	-
+negative	谢谢	-
+negative	danke schön	-
+negative	which ocean borders Chile	-
+negative	how many letters in apple	-
+negative	what color is snow	-
+negative	list three prime numbers	-
+negative	which month follows July	-
+negative	twelve divided by four	-
+negative	what is the opposite of cold	-
+negative	first letter of zebra	-
+negative	est-ce que tu es là	-

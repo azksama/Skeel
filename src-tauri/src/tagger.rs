@@ -5,7 +5,7 @@ use std::{
     sync::{LazyLock, Mutex},
 };
 #[path = "../tokenize.rs"]
-mod tokenize;
+pub(crate) mod tokenize;
 
 type Weights = HashMap<&'static str, Vec<(&'static str, f32, bool)>>;
 static MODEL: LazyLock<Weights> = LazyLock::new(|| {
@@ -66,6 +66,26 @@ fn features(text: &str) -> HashSet<&'static str> {
         }
     }
     found
+}
+
+// Project onto the same learned topic centroids as classification, before
+// the display threshold. Keep weak, ambiguous training cues small.
+pub(crate) fn project(text: &str) -> BTreeMap<String, f32> {
+    let mut scores = BTreeMap::<String, f32>::new();
+    let mut signals = features(text).into_iter().collect::<Vec<_>>();
+    signals.sort_unstable();
+    for term in signals {
+        for &(topic, weight, defining) in &MODEL[term] {
+            let value = if defining {
+                1.0 + weight.min(1.) * 0.25
+            } else {
+                weight.min(1.) * 0.3
+            };
+            let score = scores.entry(topic.to_owned()).or_default();
+            *score = (*score + value).min(2.);
+        }
+    }
+    scores
 }
 
 fn excerpt(text: &str, max: usize) -> &str {

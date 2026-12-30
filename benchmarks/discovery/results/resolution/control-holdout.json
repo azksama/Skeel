@@ -1,0 +1,742 @@
+{
+  "engine_sha256": "aa2f079d8f57d2d2b5b651bdb33fafc093009ec6143f2b553d83b0a65ddcc392",
+  "cli": "codex-cli 0.180.0",
+  "model": "gpt-6.3-astra",
+  "rows": [
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "baseline",
+      "seconds": 8.36,
+      "usage": {
+        "input_tokens": 23586,
+        "cached_input_tokens": 19124,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 74,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 74,
+      "observed": [
+        "swift-screen"
+      ],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 83,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "native",
+      "seconds": 9.52,
+      "usage": {
+        "input_tokens": 27533,
+        "cached_input_tokens": 21108,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 75,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "swift-screen"
+      ],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "skeel",
+      "seconds": 9.34,
+      "usage": {
+        "input_tokens": 23577,
+        "cached_input_tokens": 19120,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 66,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 74,
+      "observed": [
+        "swift-screen"
+      ],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 83,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "auto",
+      "seconds": 6.97,
+      "usage": {
+        "input_tokens": 23575,
+        "cached_input_tokens": 19122,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 74,
+      "observed": [
+        "swift-screen"
+      ],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 83,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "hybrid",
+      "seconds": 9.53,
+      "usage": {
+        "input_tokens": 23607,
+        "cached_input_tokens": 19138,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 74,
+      "observed": [
+        "swift-screen"
+      ],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 83,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "full",
+      "seconds": 5.08,
+      "usage": {
+        "input_tokens": 19467,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 13,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [
+        "swift-screen"
+      ],
+      "abstained": false,
+      "prompt_tokens": 7879,
+      "correct": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "full",
+      "seconds": 4.73,
+      "usage": {
+        "input_tokens": 19474,
+        "cached_input_tokens": 0,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 11,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 7884,
+      "correct": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "hybrid",
+      "seconds": 13.85,
+      "usage": {
+        "input_tokens": 48689,
+        "cached_input_tokens": 43523,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 122,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 165,
+      "observed": [
+        "android-start"
+      ],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 88,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "auto",
+      "seconds": 18.99,
+      "usage": {
+        "input_tokens": 48466,
+        "cached_input_tokens": 43384,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 123,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 165,
+      "observed": [
+        "android-start"
+      ],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 88,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "skeel",
+      "seconds": 14.35,
+      "usage": {
+        "input_tokens": 48453,
+        "cached_input_tokens": 43378,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 120,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 165,
+      "observed": [
+        "android-start"
+      ],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 88,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "native",
+      "seconds": 8.32,
+      "usage": {
+        "input_tokens": 27555,
+        "cached_input_tokens": 21122,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "android-start"
+      ],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 91,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 12,
+      "kind": "french",
+      "method": "baseline",
+      "seconds": 13.55,
+      "usage": {
+        "input_tokens": 35511,
+        "cached_input_tokens": 30952,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 86,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 100,
+      "observed": [
+        "android-start"
+      ],
+      "selected": [
+        "android-start"
+      ],
+      "abstained": false,
+      "prompt_tokens": 88,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "baseline",
+      "seconds": 15.94,
+      "usage": {
+        "input_tokens": 35822,
+        "cached_input_tokens": 31053,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 136,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "search",
+        "exec",
+        "read",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 4,
+      "mcp_text_tokens": 210,
+      "observed": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "native",
+      "seconds": 10.82,
+      "usage": {
+        "input_tokens": 27654,
+        "cached_input_tokens": 21129,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 96,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 92,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "skeel",
+      "seconds": 13.45,
+      "usage": {
+        "input_tokens": 48576,
+        "cached_input_tokens": 43377,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 137,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 240,
+      "observed": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "auto",
+      "seconds": 12.39,
+      "usage": {
+        "input_tokens": 35789,
+        "cached_input_tokens": 31029,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 113,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 240,
+      "observed": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "hybrid",
+      "seconds": 11.61,
+      "usage": {
+        "input_tokens": 35853,
+        "cached_input_tokens": 31074,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 106,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 240,
+      "observed": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 23,
+      "kind": "multi",
+      "method": "full",
+      "seconds": 11.78,
+      "usage": {
+        "input_tokens": 19481,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 21,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [
+        "photo-cleanup",
+        "voice-cleanup"
+      ],
+      "abstained": false,
+      "prompt_tokens": 7885,
+      "correct": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "full",
+      "seconds": 4.42,
+      "usage": {
+        "input_tokens": 19468,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 7882,
+      "correct": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "hybrid",
+      "seconds": 8.05,
+      "usage": {
+        "input_tokens": 11726,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 8
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "auto",
+      "seconds": 8.11,
+      "usage": {
+        "input_tokens": 23496,
+        "cached_input_tokens": 11697,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 52,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 9,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "skeel",
+      "seconds": 9.22,
+      "usage": {
+        "input_tokens": 23506,
+        "cached_input_tokens": 19125,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 54,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 9,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "native",
+      "seconds": 4.68,
+      "usage": {
+        "input_tokens": 13702,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 25,
+      "kind": "negative",
+      "method": "baseline",
+      "seconds": 8.28,
+      "usage": {
+        "input_tokens": 35357,
+        "cached_input_tokens": 30919,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 67,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec",
+        "search",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 2,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    }
+  ],
+  "isolated_tools": true,
+  "ordinary": false,
+  "size": 100,
+  "neutral": true,
+  "split": "test",
+  "baseline_sha256": "5978dccace5d3068fc7fcc549cdad7cd7460cd68b707e3e464d3b8bd21de6bef",
+  "full_tokens": 6923,
+  "corpus_sha256": "12389bde772c21f80334ff38b7b25487bcbe2dfd2a2580900f51176da09a9a33"
+}

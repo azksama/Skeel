@@ -1064,21 +1064,12 @@ pub fn scan_harnesses(store: &SkillStore, extra_dirs: &[String]) -> AppResult<Ve
 fn scan_specs(store: &SkillStore, specs: &[HarnessSpec]) -> Vec<HarnessStatus> {
     let root = canonicalize_lossy(store.root());
     let mut seen = Discovery::default();
-    if let Ok(files) = store.skill_markdowns() {
-        for (slug, file) in files {
-            if let Some((source, _)) = file.parent().map(crate::store::read_source_metadata) {
-                if let Some(path) = source.map(PathBuf::from).filter(|p| p.is_absolute()) {
-                    seen.originals
-                        .insert(path_key(&canonicalize_lossy(&path)), slug.clone());
-                }
-            }
-            if let Ok(raw) = fs::read(file) {
-                seen.by_document
-                    .entry(crate::github::source_hash(&raw))
-                    .or_default()
-                    .push(slug);
-            }
+    for (slug, source, hash) in store.index.sources(store).unwrap_or_default() {
+        if let Some(path) = source.map(PathBuf::from).filter(|p| p.is_absolute()) {
+            seen.originals
+                .insert(path_key(&canonicalize_lossy(&path)), slug.clone());
         }
+        seen.by_document.entry(hash).or_default().push(slug);
     }
     // Attribuer une source partagée au premier client détecté qui la déclare.
     let mut clients: Vec<_> = specs.iter().map(|s| (s, spec_detected(s))).collect();

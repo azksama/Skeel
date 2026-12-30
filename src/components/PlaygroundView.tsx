@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Play } from "lucide-react";
-import { executeCode, installSkill, isTauriRuntime, readSkillFile, searchSkills, uninstallSkill } from "../api/tauri";
+import { executeCode, installSkill, isTauriRuntime, readSkillFile, resolveSkills, searchSkills, uninstallSkill } from "../api/tauri";
 import { errorMessage, formatDuration, prettyJson } from "../lib/format";
 import { useI18n } from "../lib/i18n";
 import { skillFiles, useWorkspace } from "../lib/workspace";
@@ -9,7 +9,7 @@ import { InstallFields } from "./InstallSkill";
 import { Checkbox } from "./Sources";
 import { Choices, CopyButton } from "./ui";
 
-const tools = ["search", "read", "execute", "install", "uninstall"] as const;
+const tools = ["search", "read", "resolve", "execute", "install", "uninstall"] as const;
 type Tool = typeof tools[number];
 type Output = { result: unknown; error?: string | null; duration: number; logs: string[] };
 const signatures = [
@@ -56,12 +56,16 @@ function CodeEditor({ code, onChange }: { code: string; onChange: (value: string
 
 export default function PlaygroundView() {
   const { t, count, language } = useI18n();
-  const { skills, selectedSlug, refresh, selectSkill } = useWorkspace();
+  const { skills, settings, selectedSlug, refresh, selectSkill } = useWorkspace();
   const initialSlug = skills.find((s) => s.slug === selectedSlug)?.slug ?? skills[0]?.slug ?? "";
   const [tool, setTool] = useState<Tool>("execute");
   const [code, setCode] = useState(() => sample(initialSlug, language === "fr"));
   const [timeout, setTimeoutMs] = useState("5000");
   const [query, setQuery] = useState("");
+  const [requests, setRequests] = useState(initialSlug);
+  const [auto, setAuto] = useState(false);
+  const [project, setProject] = useState("");
+  const intents = requests.split(/\r?\n/).map(s => s.trim()).filter(Boolean);
   const [limit, setLimit] = useState("");
   const [tag, setTag] = useState("");
   const [slug, setSlug] = useState(initialSlug);
@@ -74,7 +78,7 @@ export default function PlaygroundView() {
   const output = outputs[tool];
   const result = output ? output.error ?? prettyJson(output.result) : "";
   const active = skills.find((s) => s.slug === slug);
-  const disabled = busy || (tool === "execute" && !code.trim()) || (tool === "install" && !install.source.trim())
+  const disabled = busy || (tool === "resolve" && (!intents.length || intents.length > 8 || intents.some(q => Array.from(q).length > 512))) || (tool === "execute" && !code.trim()) || (tool === "install" && !install.source.trim())
     || (tool === "uninstall" && (!active || !confirmed)) || (tool === "read" && !active);
 
   useEffect(() => {
@@ -102,6 +106,9 @@ export default function PlaygroundView() {
           next.duration = response.durationMs;
           break;
         }
+        case "resolve":
+          next.result = await resolveSkills(intents, auto, project || undefined);
+          break;
         case "search":
           next.result = await searchSkills(query, limit ? Number(limit) : undefined, tag.trim() || undefined);
           break;
@@ -164,6 +171,18 @@ export default function PlaygroundView() {
             <div>{signatures.map((signature) => <code key={signature} title={signature}>{signature.split("(")[0]}</code>)}</div>
           </div>
         </> : <div className="play-form">
+          {tool === "resolve" && <>
+            <label className="field">{t("Une demande par ligne (8 maximum)", "One request per line (up to 8)")}
+              <textarea name="queries" rows={4} value={requests} onChange={e => setRequests(e.target.value)} />
+            </label>
+            {!!Object.keys(settings.projects ?? {}).length && <label className="field">{t("Profil", "Profile")}
+              <select value={project} onChange={e => setProject(e.target.value)}>
+                <option value="">{t("Par défaut", "Default")}</option>
+                {Object.keys(settings.projects ?? {}).sort().map(p => <option key={p}>{p}</option>)}
+              </select>
+            </label>}
+            {isTauriRuntime() && <Checkbox checked={auto} onChange={setAuto} label={t("Résolution automatique", "Automatic resolution")} />}
+          </>}
           {tool === "search" && <>
             <label className="field">{t("Recherche", "Query")}
               <input value={query} onChange={(e) => setQuery(e.target.value)} placeholder={t("Tous les skills", "All skills")} />

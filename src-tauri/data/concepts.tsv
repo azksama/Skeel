@@ -1,0 +1,30 @@
+particles	vfx|visual effects|particle|particles|particules|effets visuels|partikeleffekte|粒子|特效|パーティクル|파티클
+graphics	render|rendering|rendu|shader|shaders|gpu|渲染|렌더링
+frame-rate	framerate|frame times|fps|saccades|fluidité|bilder pro sekunde|帧率|幀率|フレームレート
+profiling	profile|profiling|performance|bottlenecks|optimisation|optimization|optimiser|leistungsanalyse|性能|최적화
+startup	startup|launch|cold start|cold starts|démarrage|lancement|startzeit|启动|啟動|起動|시작
+sound	audio|sound|mixing|mixer|sonore|sonores|bruitage|bruitages|mixage|tonspur|音效|音声|オーディオ|사운드
+voice	speech|voice|recording|recordings|microphone|voix|parole|enregistrement|stimme|语音|語音|音声|음성
+denoise	noise|denoise|denoising|bruit|débruiter|rauschen|降噪|ノイズ|잡음
+photo	photo|photos|photography|photograph|photographs|photographie|cliché|fotografie|照片|写真|사진
+presentation	pptx|slides|slide deck|presentations|powerpoint|diapositives|diaporama|présentation|folien|幻灯片|投影片|スライド|슬라이드
+sheet	xlsx|excel|spreadsheet|spreadsheets|workbook|tableur|feuilles de calcul|tabellenkalkulation|电子表格|試算表|スプレッドシート|스프레드시트
+chart	chart|charts|graphs|plot|plotting|visualize|diagram|graphiques|graphique|courbe|diagramm|图表|圖表|グラフ|차트
+database	database|databases|sql|base de données|datenbank|数据库|資料庫|データベース|데이터베이스
+backup	backup|backups|back up|snapshot|snapshots|restore|sauvegarde|sauvegarder|restaurer|datensicherung|备份|備份|バックアップ|백업
+platform	unity|unity3d|ユニティ|유니티
+tiles	tiles|tilemap|tilemaps|platformer|level editor|plateformes|niveaux|平台游戏|タイルマップ
+containers	docker|containers|container|conteneurs|conteneur|containerize|容器|コンテナ|컨테이너
+bindings	ffi|bindings|interop|bridge|bridges|liaisons|绑定|バインディング
+formatting	format|formatting|formatter|rustfmt|prettier|formatage|formatierung|格式化|フォーマット
+mobile	mobile|phone|smartphone|téléphone|手机|手機|スマホ|모바일
+ios	swift|swiftui|xcode|ios|iphone|ipad
+compose	compose|jetpack compose|kotlin|科特林
+browser	webapp|browser|playwright|navigateur|navegador|浏览器|瀏覽器|ブラウザ|브라우저
+localize	translation|translate|languages|localization|localize|i18n|traduire|traduction|localiser|langues|übersetzen|übersetzung|翻译|翻譯|翻訳|번역
+meeting	meeting|minutes|transcript|transcripts|réunion|compte rendu|besprechung|sitzungsprotokoll|会议|會議|議事録|회의록
+summarize	summarize|summary|condense|résumer|résumé|synthèse|zusammenfassen|摘要|要約|요약
+schema	openapi|schemas|schema|swagger|schéma|スキーマ
+access	a11y|accessibility|wcag|screen reader|accessible|accessibilité|lecteur d écran|barrierefrei|barrierefreiheit|无障碍|無障礙|アクセシビリティ|접근성
+document	docx|word document|word documents|traitement de texte|dokumente|文档|文件|文書
+pdf	pdf|acrobat|pdfs|pypdf

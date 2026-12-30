@@ -1,4 +1,19 @@
 {
+  "Choose a unique ID of 1 to 128 bytes.": "1～128 バイトの一意の ID を指定してください。",
+  "Search profiles": "検索プロファイル",
+  "Set SKEEL_PROJECT in your editor to the project ID. Separate values with commas.": "エディターで SKEEL_PROJECT にプロジェクト ID を設定します。複数の値はコンマで区切ります。",
+  "Profile": "プロファイル",
+  "New profile": "新規プロファイル",
+  "Project ID": "プロジェクト ID",
+  "Technologies": "技術",
+  "Priority categories": "優先カテゴリー",
+  "Preferred skills": "優先スキル",
+  "Priority collections": "優先コレクション",
+  "Remember selections": "選択を記憶する",
+  "History stays local to this project. Turning it off clears saved selections.": "履歴はプロジェクトごとにローカルに保存されます。オフにすると選択履歴が消去されます。",
+  "Delete profile": "プロファイルを削除",
+  "Read-only HTTP": "HTTP を読み取り専用にする",
+  "Allow search and read only. Block scripts, installs and removals.": "検索と読み取りのみ許可し、スクリプトの実行、インストール、削除をブロックします。",
   " updated. Previous copy backed up.": " を更新し、以前のバージョンをバックアップしました。",
   ", including search.": "（検索を含む）。",
   "1. Open this address in your browser.": "1. ブラウザーでこのアドレスを開きます。",
@@ -481,5 +496,11 @@
   "Existing skills will be kept. MCP agents can read installed files.": "既存のスキルは保持されます。MCP エージェントはインストールしたファイルを読めます。",
   "Include the entire skill folder": "スキルのフォルダー全体を含める",
   "≈ {n} tokens": "約 {n} トークン",
-  "Estimated SKILL.md size, excluding references": "参照ファイルを除く SKILL.md の推定サイズ"
+  "Estimated SKILL.md size, excluding references": "参照ファイルを除く SKILL.md の推定サイズ",
+  "Resolve skills": "スキルの解決",
+  "Automatic resolution": "自動選択",
+  "Over Stdio, resolve can load a high-confidence match without running scripts.": "Stdio では、resolve が確度の高い候補を読み込みます。スクリプトは実行しません。",
+  "Codex project guide": "Codex プロジェクトガイド",
+  "Send Codex up to four preferred skill IDs at Stdio startup. Reconnect after changes.": "Stdio の起動時に優先スキルの ID を最大 4 件 Codex に送信します。変更後は再接続してください。",
+  "One request per line (up to 8)": "1 行につき 1 件（最大 8 件）"
 }

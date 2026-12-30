@@ -260,7 +260,9 @@ try {
   await expect(p.locator(".usage-breakdown tbody tr")).toHaveCount(6);
   await shot("daily-cost");
   await button("Outils MCP").click();
-  await expect(p.locator(".tool-breakdown:not(.tool-labels)")).toHaveCount(5);
+  const toolRows = p.locator(".tool-breakdown:not(.tool-labels)");
+  await expect(toolRows).toHaveCount(6);
+  await expect(toolRows.filter({ hasText: "resolve" })).toHaveCount(1);
   console.log("Prices with and without Skeel, USD chart and model/day/tool breakdowns passed");
   assert.equal((await invoke("get_settings")).apiInputPrice, 2.5);
   await home();
@@ -302,6 +304,21 @@ try {
   await shot("editors");
   await click(".topnav nav button:nth-child(4)");
   await shot("playground");
+  const countersBeforePreview = readFileSync(join(root, "metrics.json"), "utf8");
+  await p.locator(".play-tools").getByText("resolve", { exact: true }).click();
+  await el(".play-form textarea").fill("review-example\nunit-example\nreview-example");
+  await click(".play-tools button[type=submit]");
+  const resolutionOutput = el(".play-output .result pre");
+  await expect(resolutionOutput).toContainText("matches");
+  const [manifest, ...bodies] = JSON.parse(await resolutionOutput.innerText());
+  assert.deepEqual(JSON.parse(manifest), {
+    matches: ["review-example", "unit-example", "review-example"],
+    files: ["review-example", "unit-example"],
+  });
+  assert.deepEqual(bodies, ["review-example", "unit-example"].map(slug =>
+    readFileSync(join(skills, slug, "SKILL.md"), "utf8")));
+  assert.equal(readFileSync(join(root, "metrics.json"), "utf8"), countersBeforePreview);
+  console.log("Tauri resolution, deduplication, intact files and unchanged model metrics passed");
   await home();
   const max = () => invoke("plugin:window|is_maximized", { label: "main" });
   const min = () => invoke("plugin:window|is_minimized", { label: "main" });

@@ -12,10 +12,21 @@ use std::process::ExitCode;
 fn run_stdio() -> AppResult<()> {
     let runtime = tokio::runtime::Runtime::new()?;
     let store = SkillStore::new(SkillStore::default_root()?)?;
-    runtime.block_on(mcp::run_stdio_server(McpServerState::new(store)))
+    let mut state = McpServerState::new(store);
+    if std::env::args().any(|arg| arg == "--read-only") {
+        state = state.read_only();
+    }
+    runtime.block_on(mcp::run_stdio_server(state))
 }
 
 fn main() -> ExitCode {
+    if std::env::args_os()
+        .nth(1)
+        .is_some_and(|a| a == "--codex-hint")
+    {
+        skeel_lib::run_codex_hint();
+        return ExitCode::SUCCESS;
+    }
     if std::env::args().any(|arg| arg == "--mcp-stdio" || arg == "mcp") {
         if let Err(error) = run_stdio() {
             eprintln!("Serveur MCP stdio : {error}");

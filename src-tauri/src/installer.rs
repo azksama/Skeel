@@ -976,6 +976,7 @@ pub(crate) fn build_result(
     slug: &str,
     overwritten: bool,
 ) -> AppResult<InstallResult> {
+    store.changed(slug);
     let meta = store.get_skill(slug)?;
     Ok(InstallResult {
         slug: meta.slug,

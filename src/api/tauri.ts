@@ -113,7 +113,7 @@ const demoFiles: Record<string, Record<string, string>> = {
 
 function emptyMetrics(): TokenMetrics {
   return {
-    totalCalls: 0, searchCalls: 0, readCalls: 0, executeCalls: 0, installCalls: 0, uninstallCalls: 0,
+    totalCalls: 0, searchCalls: 0, resolveCalls: 0, readCalls: 0, executeCalls: 0, installCalls: 0, uninstallCalls: 0,
     consumedTokens: 0, baselineTokens: 0, savedTokens: 0, savingsPercent: 0,
     storeFullLoadTokens: 0, estimationMethod: "local_chars_div_4", updatedAt: null,
   };
@@ -247,6 +247,7 @@ function getMock(): MockState {
   const settings: AppSettings = {
     port: MOCK_DEFAULT_PORT,
     preferredTransport: "stdio",
+    httpReadOnly: false,
     customScanDirs: [],
     language: "fr",
     onboardingCompleted: false,
@@ -638,7 +639,9 @@ export async function saveSettings(settings: AppSettings): Promise<AppSettings> 
       throw new Error("Le port doit être un nombre compris entre 1024 et 65535.");
     }
     state.settings = {
+      ...settings,
       port,
+      httpReadOnly: settings.httpReadOnly ?? false,
       preferredTransport: settings.preferredTransport === "http" ? "http" : "stdio",
       customScanDirs: [...(settings.customScanDirs ?? [])],
       language: settings.language,
@@ -672,6 +675,26 @@ export async function searchSkills(query: string, limit?: number, tag?: string):
     return clone(mockSearchImpl(getMock(), query, limit, tag));
   }
   return call<SkillSearchResult[]>("search_skills", { query, limit, tag });
+}
+
+export async function resolveSkills(queries: string[], auto: boolean, project?: string): Promise<string[]> {
+  if (isTauriRuntime()) return call<string[]>("resolve_skills", { queries, auto, project });
+  // Browser fixtures have no local ranking model. Never simulate confident loading.
+  const state = getMock();
+  const files = new Map<string, string>();
+  const matches = queries.map(q => {
+    const exact = [...state.skills.values()].filter(({ meta }) =>
+      [meta.slug, meta.name].some(v => v.toLowerCase() === q.toLowerCase()));
+    if (exact.length === 1) {
+      const slug = exact[0].meta.slug;
+      files.set(slug, mockReadImpl(state, slug).content);
+      return slug;
+    }
+    const rows = exact.length ? exact.map(r => r.meta) : mockSearchImpl(state, q, 5);
+    return rows.length ? rows.map(({ slug, description }) => ({ slug, description })) : null;
+  });
+  if (queries.length === 1) return files.size ? [...files.values()] : [matches[0] ? JSON.stringify(matches[0]) : "No match. Retry only with new details."];
+  return [JSON.stringify({ matches, files: [...files.keys()] }), ...files.values()];
 }
 
 export async function readSkillFile(skill: string, path?: string): Promise<SkillReadResult> {

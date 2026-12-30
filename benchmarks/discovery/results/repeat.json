@@ -1,0 +1,68 @@
+{
+  "engine_sha256": "cdd83d0e39ff8fd0cced01f655e63878080ded279b784abd96b8a5985498e9ac",
+  "os": "Windows-11-10.0.26200-SP0",
+  "cpu": "AMD64 Family 26 Model 68 Stepping 0, AuthenticAMD",
+  "tokenizer": "o200k_base",
+  "mode": "default",
+  "perf": {
+    "10000": {
+      "corpus": "217d9a3e83f208ad61d86bba737e940456e5a82c85b30896175deb7d45c975fb",
+      "cold_ms": 40807.678,
+      "cold": {
+        "ms": 40800.327,
+        "cpu_ms": 9562.5,
+        "ops": 60004,
+        "rss_mib": 12.0,
+        "input": 13,
+        "output": 63
+      },
+      "exact": {
+        "n": 20,
+        "median": 8193.204,
+        "p95": 8804.01,
+        "cpu_ms": 165203.12,
+        "max_rss_mib": 15.34,
+        "ops": 60004.95,
+        "input": 13,
+        "output": 63
+      },
+      "rank": {
+        "n": 20,
+        "median": 8346.693,
+        "p95": 10504.654,
+        "cpu_ms": 172609.38,
+        "max_rss_mib": 15.89,
+        "ops": 60002.95,
+        "input": 17,
+        "output": 118
+      },
+      "read": {
+        "n": 20,
+        "median": 1948.332,
+        "p95": 2280.597,
+        "cpu_ms": 39937.5,
+        "max_rss_mib": 17.14,
+        "ops": 20005,
+        "input": 13,
+        "output": 63
+      },
+      "edit_ms": 10771.051,
+      "delete_ms": 11093.313,
+      "restore_ms": 8141.393,
+      "concurrent": {
+        "n": 6,
+        "median": 13097.246,
+        "p95": 14113.317,
+        "cpu_ms": 69734.38,
+        "max_rss_mib": 15.35,
+        "ops": 60005,
+        "input": 13,
+        "output": 63
+      },
+      "interleaved_baselines": 4.0,
+      "index_bytes_open": 0,
+      "index_bytes": 0,
+      "restart_ms": 8085.403
+    }
+  }
+}

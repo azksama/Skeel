@@ -1,5 +1,5 @@
 ---
 name: skeel
-description: Find skills on Skeel MCP.
+description: Use Skeel MCP when a skill is needed.
 ---
-Known slug? Use read. Otherwise search. An exact match gives the full skill. Do not read it twice.
+Call resolve({queries}). Use read({skill}) only for picks lacking SKILL.md.

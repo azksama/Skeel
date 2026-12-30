@@ -2,6 +2,11 @@
 use super::*;
 const TEXT: &str = include_str!("../../data/guide.md");
 const PREVIOUS: &str = "---\nname: skeel\ndescription: All skills are on Skeel MCP. Search before starting a task.\n---\nUse search(query), then read(skill) for relevant matches.\n";
+const PREVIOUS_DIRECT: &str = "---\nname: skeel\ndescription: Find skills on Skeel MCP.\n---\nKnown slug? Use read. Otherwise search. An exact match gives the full skill. Do not read it twice.\n";
+const PREVIOUS_BATCH: &str = "---\nname: skeel\ndescription: Find skills on Skeel MCP.\n---\nKnown slug? read(skill). Else search(query). Exact returns SKILL.md. Batch independent calls.\n";
+fn previous(text: &str) -> bool {
+    matches!(text, PREVIOUS | PREVIOUS_DIRECT | PREVIOUS_BATCH)
+}
 const DIR: &str = "skeel";
 const MARKER: &str = ".skeel-managed";
 const SIGN: &str = "Skeel guide v1\n";
@@ -36,7 +41,7 @@ pub(super) fn managed(dir: &Path) -> bool {
         && plain_file(&dir.join("SKILL.md"))
         && fs::read_to_string(dir.join("SKILL.md")).is_ok_and(|v| {
             let text = v.replace("\r\n", "\n");
-            text == TEXT.replace("\r\n", "\n") || text == PREVIOUS
+            text == TEXT.replace("\r\n", "\n") || previous(&text)
         })
 }
 fn owner(dir: &Path, spec: &HarnessSpec) -> PathBuf {
@@ -96,7 +101,8 @@ pub(super) fn install(spec: &HarnessSpec) -> AppResult<()> {
             ));
         }
         let doc = dir.join("SKILL.md");
-        if fs::read_to_string(&doc)?.replace("\r\n", "\n") == PREVIOUS {
+        let existing = fs::read_to_string(&doc)?.replace("\r\n", "\n");
+        if previous(&existing) {
             let tmp = tempfile::NamedTempFile::new_in(&dir)?;
             fs::write(tmp.path(), TEXT)?;
             tmp.persist(&doc).map_err(|e| e.error)?;
@@ -180,10 +186,15 @@ mod tests {
         let a = HarnessSpec::client("test", "test", "json", None).skills(d.path().to_owned());
         let dir = location(&a).unwrap();
         install(&a).unwrap();
-        fs::write(dir.join("SKILL.md"), PREVIOUS.replace('\n', "\r\n")).unwrap();
-        assert!(managed(&dir));
-        install(&a).unwrap();
-        assert_eq!(fs::read_to_string(dir.join("SKILL.md")).unwrap(), TEXT);
+        for version in [PREVIOUS, PREVIOUS_DIRECT, PREVIOUS_BATCH] {
+            fs::write(dir.join("SKILL.md"), version.replace('\n', "\r\n")).unwrap();
+            assert!(managed(&dir));
+            install(&a).unwrap();
+            assert_eq!(fs::read_to_string(dir.join("SKILL.md")).unwrap(), TEXT);
+        }
+        for hint in ["read({skill})", "resolve({queries})", "SKILL.md"] {
+            assert!(TEXT.contains(hint));
+        }
     }
     #[test]
     fn existing_or_edited_guide_is_preserved() {

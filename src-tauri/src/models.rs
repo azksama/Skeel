@@ -204,13 +204,31 @@ pub struct SkillCollection {
     pub slugs: Vec<String>,
 }
 
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
+pub struct DiscoveryProfile {
+    pub technologies: Vec<String>,
+    pub categories: Vec<String>,
+    pub collections: Vec<String>,
+    pub preferred: std::collections::BTreeSet<String>,
+    pub history: bool,
+    #[serde(rename = "codexGuide")]
+    pub codex_guide: bool,
+    #[serde(rename = "autoResolve")]
+    pub auto_resolve: bool,
+}
+
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct AppSettings {
     #[serde(default)]
+    pub projects: std::collections::BTreeMap<String, DiscoveryProfile>,
+    #[serde(default)]
     pub collections: Vec<SkillCollection>,
     pub port: u16,
     pub preferred_transport: McpTransport,
+    #[serde(default)]
+    pub http_read_only: bool,
     pub custom_scan_dirs: Vec<String>,
     #[serde(default = "default_language")]
     pub language: String,
@@ -242,9 +260,11 @@ fn default_language() -> String {
 impl Default for AppSettings {
     fn default() -> Self {
         Self {
+            projects: Default::default(),
             collections: Vec::new(),
             port: 4123,
             preferred_transport: McpTransport::Stdio,
+            http_read_only: false,
             custom_scan_dirs: Vec::new(),
             language: default_language(),
             onboarding_completed: false,
@@ -276,6 +296,8 @@ pub type DayTotals = std::collections::BTreeMap<String, ToolTotals>;
 #[derive(Debug, Clone, Default, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct TokenMetrics {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub generation: Option<String>,
     #[serde(default)]
     pub legacy_saved_tokens: u64,
     #[serde(default, skip_serializing_if = "std::collections::BTreeMap::is_empty")]
@@ -286,6 +308,8 @@ pub struct TokenMetrics {
     pub daily: std::collections::BTreeMap<chrono::NaiveDate, DayTotals>,
     pub total_calls: u64,
     pub search_calls: u64,
+    #[serde(default)]
+    pub resolve_calls: u64,
     pub read_calls: u64,
     pub execute_calls: u64,
     pub install_calls: u64,
@@ -314,6 +338,8 @@ pub struct OnboardingSavingsEstimate {
 
 #[derive(Debug, thiserror::Error)]
 pub enum AppError {
+    #[error("Index local : {0}")]
+    Index(#[from] rusqlite::Error),
     #[error("Erreur d'entrée/sortie : {0}")]
     Io(#[from] std::io::Error),
     #[error("Erreur JSON : {0}")]
@@ -355,6 +381,7 @@ impl AppError {
 
     pub fn code(&self) -> &'static str {
         match self {
+            Self::Index(_) => "index_error",
             Self::Io(_) => "io_error",
             Self::Json(_) => "json_error",
             Self::Http(_) => "http_error",

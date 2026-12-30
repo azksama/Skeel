@@ -1,4 +1,19 @@
 {
+  "Choose a unique ID of 1 to 128 bytes.": "请选择 1 到 128 字节的唯一标识。",
+  "Search profiles": "搜索配置",
+  "Set SKEEL_PROJECT in your editor to the project ID. Separate values with commas.": "在编辑器中将 SKEEL_PROJECT 设为项目 ID。用逗号分隔多个值。",
+  "Profile": "配置",
+  "New profile": "新建配置",
+  "Project ID": "项目 ID",
+  "Technologies": "技术",
+  "Priority categories": "优先类别",
+  "Preferred skills": "优先技能",
+  "Priority collections": "优先集合",
+  "Remember selections": "记住选择",
+  "History stays local to this project. Turning it off clears saved selections.": "历史记录仅保存在本地，按项目隔离。关闭后会清除已保存的选择。",
+  "Delete profile": "删除配置",
+  "Read-only HTTP": "HTTP 只读",
+  "Allow search and read only. Block scripts, installs and removals.": "仅允许搜索和读取。禁止运行脚本、安装和删除。",
   " updated. Previous copy backed up.": " 已更新，之前的版本已备份。",
   ", including search.": "，包含搜索消耗。",
   "1. Open this address in your browser.": "1. 在浏览器中打开此地址。",
@@ -481,5 +496,11 @@
   "Existing skills will be kept. MCP agents can read installed files.": "现有技能将保留。MCP 智能体可读取已安装的文件。",
   "Include the entire skill folder": "包含整个技能文件夹",
   "≈ {n} tokens": "约 {n} 个 Token",
-  "Estimated SKILL.md size, excluding references": "SKILL.md 估算大小，不含引用文件"
+  "Estimated SKILL.md size, excluding references": "SKILL.md 估算大小，不含引用文件",
+  "Resolve skills": "解析技能",
+  "Automatic resolution": "自动匹配",
+  "Over Stdio, resolve can load a high-confidence match without running scripts.": "通过 Stdio，resolve 可以加载高度匹配的技能，不会执行脚本。",
+  "Codex project guide": "Codex 项目指南",
+  "Send Codex up to four preferred skill IDs at Stdio startup. Reconnect after changes.": "在 Stdio 启动时向 Codex 发送最多四个首选技能 ID。更改后请重新连接。",
+  "One request per line (up to 8)": "每行一个请求（最多 8 个）"
 }

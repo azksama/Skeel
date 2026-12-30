@@ -158,10 +158,55 @@ async function exercise(lang, viewport) {
         await screen("collection", ".collection-editor");
         await page.keyboard.press("Escape");
       }
-      if (name === "editors") assert.ok(await page.locator(".editor-item img.editor-icon").count());
+      if (name === "playground") {
+        await page.locator(".play-tools").getByText("resolve", { exact: true }).click();
+        const queries = page.locator(".play-form textarea");
+        const submit = page.locator(".play-tools button[type=submit]");
+        await queries.fill(Array(9).fill("unknown").join("\n"));
+        await expect(submit).toBeDisabled();
+        await queries.fill("no-skill-xt89\nno-skill-fk73");
+        await submit.click();
+        await expect(page.locator(".play-output .result")).toContainText("matches");
+        await screen("resolve", ".play-form textarea");
+      }
+      if (name === "editors") {
+        assert.ok(await page.locator(".editor-item img.editor-icon").count());
+        for (const tab of [0, 1]) {
+          if (tab) await page.locator(".editor-rail").getByText("T3 Code", { exact: true }).click();
+          const prompt = await page.locator(".editor-rail pre.instructions").innerText();
+          assert.match(prompt, /tools\/list.*ping/);
+          assert.ok(prompt.includes('{"limit":1,"budget":24}'));
+          assert.ok(!prompt.includes('{"query":""}'));
+        }
+      }
     }
     await click(".preferences-link");
     await screen("settings", ".preferences");
+    const httpPolicy = page.locator(".settings-main > form .switch-row");
+    await expect(httpPolicy).toHaveAttribute("aria-checked", "false");
+    await httpPolicy.click();
+    await expect(httpPolicy).toHaveAttribute("aria-checked", "true");
+    await click(".settings-main > form button[type=submit]");
+    await click(".preferences-link");
+    await expect(httpPolicy).toHaveAttribute("aria-checked", "true");
+    const profile = page.locator(".project-profiles");
+    await profile.locator("summary").click();
+    await profile.locator("[name=project]").fill("preview-game");
+    await profile.locator("[name=technologies]").fill("Unity, C#");
+    const preferences = profile.locator(".switch-row");
+    await expect(preferences).toHaveCount(3);
+    for (const toggle of await preferences.all()) {
+      await expect(toggle).toHaveAttribute("aria-checked","false");
+      await toggle.click();
+    }
+    await profile.locator("button[type=submit]").click();
+    await expect(profile.locator("select")).toHaveValue("preview-game");
+    await expect(preferences.first()).toHaveAttribute("aria-checked", "true");
+    await profile.locator("select").selectOption("");
+    await profile.locator("select").selectOption("preview-game");
+    await expect(profile.locator("[name=technologies]")).toHaveValue("Unity, C#");
+    for (const toggle of await preferences.all()) await expect(toggle).toHaveAttribute("aria-checked","true");
+    await profile.locator("summary").click();
     await click(".language-menu summary");
     await expect(page.locator(".language-menu input:checked")).toHaveValue(lang);
     await page.locator(".language-menu input").last().scrollIntoViewIfNeeded();

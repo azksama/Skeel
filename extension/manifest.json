@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Skeel — Add agent skills",
   "description": "Review public skills from GitHub, skills.sh and supported skill directories in Skeel.",
-  "version": "0.3.1",
+  "version": "0.4.0",
   "homepage_url": "https://github.com/azksama/Skeel",
   "icons": {
     "32": "icon-32.png",

@@ -1,6 +1,6 @@
 [package]
 name = "skeel"
-version = "0.3.1"
+version = "0.4.0-beta.1"
 edition = "2021"
 description = "Skeel — Code Mode MCP Server & Skills Manager"
 
@@ -40,6 +40,9 @@ semver = "1"
 ring = "0.17"
 percent-encoding = "2"
 zeroize = "1"
+rusqlite = { version = "0.44.0", features = ["bundled"] }
+notify = "9.0.1"
+unicode-normalization = "0.1.26"
 
 [target.'cfg(windows)'.dependencies]
 windows-registry = "0.6"

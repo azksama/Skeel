@@ -142,10 +142,22 @@ export interface ServerStatus {
 
 export interface SkillCollection { name: string; slugs: string[] }
 
+export interface DiscoveryProfile {
+  technologies: string[];
+  categories: string[];
+  collections: string[];
+  preferred: string[];
+  history: boolean;
+  codexGuide?: boolean;
+  autoResolve?: boolean;
+}
+
 export interface AppSettings {
+  projects?: Record<string, DiscoveryProfile>;
   collections?: SkillCollection[];
   port: number;
   preferredTransport: McpTransport;
+  httpReadOnly: boolean;
   customScanDirs: string[];
   language: "fr" | "en" | "de" | "zh-Hans" | "zh-Hant" | "ja" | "ko";
   onboardingCompleted: boolean;
@@ -194,6 +206,7 @@ export interface TokenMetrics {
   daily?: Record<string, Record<string, ToolTotals>>;
   totalCalls: number;
   searchCalls: number;
+  resolveCalls?: number;
   readCalls: number;
   executeCalls: number;
   installCalls: number;

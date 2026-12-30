@@ -1,0 +1,110 @@
+{
+  "engine_sha256": "aa2f079d8f57d2d2b5b651bdb33fafc093009ec6143f2b553d83b0a65ddcc392",
+  "cli": "codex-cli 0.180.0",
+  "model": "gpt-6.3-astra",
+  "rows": [
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "baseline",
+      "seconds": 16.05,
+      "usage": {
+        "input_tokens": 23593,
+        "cached_input_tokens": 19125,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 73,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 84,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "native",
+      "seconds": 15.44,
+      "usage": {
+        "input_tokens": 60678,
+        "cached_input_tokens": 47742,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 127,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec",
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 2,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "skeel",
+      "seconds": 17.72,
+      "usage": {
+        "input_tokens": 23582,
+        "cached_input_tokens": 19125,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 73,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 84,
+      "correct": true,
+      "exact_reads": true
+    }
+  ],
+  "isolated_tools": true,
+  "ordinary": false,
+  "size": 10000,
+  "neutral": true,
+  "split": "validation",
+  "baseline_sha256": "5978dccace5d3068fc7fcc549cdad7cd7460cd68b707e3e464d3b8bd21de6bef",
+  "full_tokens": 836645,
+  "corpus_sha256": "7b8cf7d15238ce7240a7261cefdd3ad2b42491e6c25082af441d4340b729853d"
+}

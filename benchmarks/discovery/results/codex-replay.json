@@ -1,0 +1,91 @@
+{
+  "engine_sha256": "c00203ea859b41d4015edcdb3529d86cc73f1a5a31a6845a46bf09ad08296927",
+  "cli": "codex-cli 0.180.0",
+  "model": "gpt-6.3-astra",
+  "rows": [
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "skeel",
+      "correct": true,
+      "seconds": 12.14,
+      "usage": {
+        "input_tokens": 38342,
+        "cached_input_tokens": 32817,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 89,
+        "reasoning_output_tokens": 0
+      },
+      "commands": 0,
+      "mcp": 1,
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 90
+    },
+    {
+      "case": 10,
+      "kind": "french",
+      "method": "skeel",
+      "correct": true,
+      "seconds": 12.49,
+      "usage": {
+        "input_tokens": 64961,
+        "cached_input_tokens": 55844,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 124,
+        "reasoning_output_tokens": 0
+      },
+      "commands": 0,
+      "mcp": 2,
+      "selected": [
+        "unity-sound"
+      ],
+      "abstained": false,
+      "prompt_tokens": 93
+    },
+    {
+      "case": 17,
+      "kind": "multi",
+      "method": "skeel",
+      "correct": true,
+      "seconds": 17.62,
+      "usage": {
+        "input_tokens": 65235,
+        "cached_input_tokens": 55930,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 153,
+        "reasoning_output_tokens": 0
+      },
+      "commands": 0,
+      "mcp": 4,
+      "selected": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 92
+    },
+    {
+      "case": 20,
+      "kind": "negative",
+      "method": "skeel",
+      "correct": true,
+      "seconds": 11.39,
+      "usage": {
+        "input_tokens": 48285,
+        "cached_input_tokens": 39455,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 81,
+        "reasoning_output_tokens": 0
+      },
+      "commands": 0,
+      "mcp": 1,
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 93
+    }
+  ],
+  "full_tokens": 6923
+}

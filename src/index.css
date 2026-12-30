@@ -341,6 +341,14 @@ dialog::backdrop { background: rgb(0 0 0 / .55); }
 .settings-main form { margin-top: 36px; border-top: 1px solid var(--line); padding-top: 26px; display: grid; gap: 24px; }
 .settings-main .field:first-child { width: 29%; }
 .settings-main .field:nth-child(2) { width: 55%; }
+.project-profiles { border-top: 1px solid var(--line); margin-top: 24px; padding-top: 20px; }
+.project-profiles summary { cursor: pointer; font-weight: 600; }
+.project-profiles > p { margin-top: 12px; }
+.settings-main .project-profiles form { margin-top: 18px; border: 0; padding: 0; gap: 18px; }
+.settings-main .project-profiles .field { width: 100%; }
+.project-profiles fieldset { display: grid; gap: 8px; border: 0; padding: 0; }
+.project-profiles legend { font-weight: 600; margin-bottom: 10px; }
+.project-profiles .btn.primary { margin-left: auto; }
 .install-modal { width: min(520px, 90vw); border-radius: 12px; border: 1px solid var(--stroke); max-height: calc(100% - 40px); }
 .install-modal form { padding: 30px 36px; display: grid; gap: 16px; }
 .github-cli { display: grid; gap: 6px; padding-bottom: 16px; border-bottom: 1px solid var(--line); }

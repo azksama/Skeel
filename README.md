@@ -30,10 +30,10 @@ In the [interactive demo](https://skeel.azks.fr/?lang=en&skill=frontend-design#d
 | What the agent loads | Estimated input tokens |
 | --- | ---: |
 | All 20 `SKILL.md` files | 50,106 |
-| Search results and the selected skill | 2,615 |
+| Search results and the selected skill | 2,617 |
 | Just the skill, by exact identifier | **2,341** |
 
-These estimates cover the skill text and search results. Actual savings depend on what your editor would otherwise load. [Reproduce the example](#verify-the-demo-and-run-additional-tests).
+These estimates cover the skill text and search results. The [discovery benchmark](benchmarks/discovery/README.md) also measures native Codex and full session usage. Actual savings depend on what your editor would otherwise load. [Reproduce the example](#verify-the-demo-and-run-additional-tests).
 
 [Quick start](#quick-start) · [Library](#your-skill-library) · [GitHub](#github-access) · [Editors](#connect-an-editor) · [Activity](#activity-and-token-estimates) · [MCP tools](#mcp-tools) · [Build from source](#development)
 
@@ -236,7 +236,7 @@ The extension builds a GitHub link from an identifiable source. It never execute
 
 ## Connect an editor
 
-Open **Editors**, choose the transport, and select **Install** beside one client or **Install on detected editors**. Restart open clients as needed. Check that the `skeel` server exposes [all five tools](#mcp-tools).
+Open **Editors**, choose the transport, and select **Install** beside one client or **Install on detected editors**. Restart open clients as needed. Check that the `skeel` server exposes the [MCP tools](#mcp-tools) allowed by its access mode.
 
 ![Skeel detecting eight editors and showing five connected over Stdio, with installation instructions on the left](docs/images/editors.png)
 
@@ -246,16 +246,16 @@ Open **Editors**, choose the transport, and select **Install** beside one client
 | **Local HTTP** | The desktop app serves `POST http://127.0.0.1:4123/mcp` by default. Check the server with `GET /health`. Reinstall the affected client configurations after changing the port. |
 
 > [!IMPORTANT]
-> The desktop app starts the HTTP server even when you prefer Stdio. It listens on `127.0.0.1` without authentication. To use Stdio alone, choose **Quit** from the tray or menu bar. Closing the window only hides it.
+> The desktop app starts the HTTP server even when you prefer Stdio. It listens on `127.0.0.1` and accepts local clients without a token by default. **Settings → MCP server → Read-only HTTP** limits access to `search`, `resolve` and `read`. For separate client permissions, see [access controls](docs/discovery.md#access-controls). To use Stdio alone, choose **Quit** from the tray or menu bar. Closing the window only hides it.
 
-Skeel installs a [short English guide](src-tauri/data/guide.md) in `skeel/SKILL.md` under the first supported skills folder. T3 Code uses the shared `~/.agents/skills` directory. For clients without a skills folder, Skeel sends the instructions during MCP initialization. Use **Settings → Updates → Install guide** to add missing guides to existing connections. Skeel preserves personal files and keeps a shared guide while another connected client uses it.
+Skeel installs a [short English guide](src-tauri/data/guide.md) in `skeel/SKILL.md` under the first supported skills folder. T3 Code uses the shared `~/.agents/skills` directory. Skeel also sends a short hint during MCP initialization. [Codex gets `resolve` at startup and a `read` hint with unbudgeted choices over Stdio](docs/discovery.md#codex-tool-calls). The optional project guide adds up to four preferred IDs. Use **Settings → Updates → Install guide** to add missing guides or refresh older Skeel-managed copies. Skeel preserves personal files and keeps a shared guide while another connected client uses it.
 
 <details>
 <summary><strong>Let an agent configure the connection</strong></summary>
 
 1. In **Editors**, choose **Stdio** or **Local HTTP**. Under **Instructions for your AI agent**, click **Copy prompt**.
 2. Paste the prompt into the client you want to configure on the same machine. It includes the current executable, arguments, and port. The **T3 Code** tab prepares a `t3_mcp_server_update` call. The **JSON / CLI** tab lets you copy standard JSON or the [Claude Code command](https://code.claude.com/docs/en/mcp) `claude mcp add`.
-3. Reconnect and verify that `tools/list` returns `search`, `read`, `execute`, `install`, and `uninstall`. Call `search` with an empty query to test the connection without changing the library. An empty list is valid.
+3. Reconnect and check for `resolve`, `search` and `read` via `tools/list`. Use `ping` when available. If the client only exposes tool calls, try `search` with `{"limit":1,"budget":24}`. An empty list is valid. An unrestricted blank search would expose the whole catalog.
 
 </details>
 
@@ -319,19 +319,19 @@ Click the counters on **Home** to compare **Without Skeel** (loading every `SKIL
 
 *The Home and Activity screenshots use the [public demo](site/skills.js) data for 20 searches, each followed by one read. Dates and model assignments are illustrative. Dollar amounts are estimates.*
 
-**The skill you read counts toward usage.** In the landing page example, the library contains an estimated 50,106 tokens. The search results cost 274 tokens and the selected file costs 2,341. That leaves **47,491 tokens saved** against the full-library baseline. An exact lookup also skips the 274 tokens of search results.
+**The skill you read counts toward usage.** In the landing page example, the library contains an estimated 50,106 tokens. The search results cost 276 tokens and the selected file costs 2,341. That leaves **47,489 tokens saved** against the full-library baseline. An exact lookup also skips the 276 tokens of search results.
 
 <details>
 <summary><strong>How Skeel counts tokens and groups calls</strong></summary>
 
 The local `local_chars_div_4` estimate divides the Unicode character count by four and rounds up. Your model’s tokenizer and actual bill may differ.
 
-- A search and consecutive reads of its results share one full-library baseline. Each response, including partial reads, reduces the savings credited to the search, down to zero. The table counts each tool’s usage separately.
-- Skeel associates calls in memory for up to five minutes on the same local day and for the same recognized model. A new search, another tool, a read outside the results, a reset, or a write by another process ends the sequence. Multiple HTTP clients can share one server, so grouping is approximate.
-- A standalone `read` or `execute` gets its own baseline. Errors, `install`, and `uninstall` contribute no savings. Average savings per call divide the period’s savings by the total number of calls.
+- A search or a resolution batch and its follow-up reads share one full-library baseline. Confirmed reuse alone earns no new baseline. Each response, including partial reads, reduces the savings credited to the search, down to zero. The table counts each tool’s usage separately.
+- Grouping lasts up to five minutes within a session, project, local day and recognized model. Other editors can write counters without breaking the sequence. HTTP clients should return the `Mcp-Session-Id` header from initialization. To separate parallel tasks, send a distinct `skeel.azks.fr/discovery` value in `params._meta` on each task's calls. See [grouping and limitations](docs/discovery.md#accounting).
+- A standalone main-document `read` or `execute` gets its own baseline. A reference or continuation alone earns no savings. Errors, `install`, and `uninstall` contribute no savings. Average savings per call divide the period’s savings by the total number of calls.
 - Before 0.3.1, each read could count another full library load. Skeel flags these historical totals because they may overstate savings. The original call order was never recorded. Daily tracking begins with the first call after upgrading.
 
-The Stdio and HTTP servers share `~/.skeel/metrics.json`. All five tools increment their counters even on errors. Skeel uses an interprocess lock and atomic file replacement. It stores totals, the last activity timestamp, and 90 days of daily counts per tool. It does not store queries or response text in the metrics file.
+The Stdio and HTTP servers share `~/.skeel/metrics.json`. All six tools increment their counters even on errors. Skeel uses an interprocess lock and atomic file replacement. It stores totals, the last activity timestamp, and 90 days of daily counts per tool. It does not store queries or response text in the metrics file.
 
 Resetting **Activity** clears totals and daily history, keeps your skills, and recalculates the current library size.
 
@@ -350,25 +350,34 @@ The [local price table](src/api-pricing.json) uses standard short-context text i
 
 </details>
 
+## Discovery
+
+The current source builds a local SQLite FTS5 index on first use. Unique exact names go straight to the original document. Other queries combine BM25, multilingual topic embeddings, spelling and optional project preferences. The index is private local data. It includes searchable text and can be rebuilt from the skill folders.
+
+Use `resolve` for one or more needs in a single call. Skeel returns each selected document once and asks you to choose when the result is uncertain. To try it locally, open **Playground → resolve** and enter one request per line. You can enable automatic resolution and a compact Codex guide independently under **Settings → MCP server → Search profiles**. Both default to off.
+
+[Compare with native Codex](benchmarks/discovery/RESOLUTION.md) · [Configure projects, budgets, and permissions](docs/discovery.md) · [Reproduce the Windows benchmark](benchmarks/discovery/README.md)
+
 ## MCP tools
 
 Pass named arguments in `params.arguments` of `tools/call`. Use the skill’s slug for `skill`. Arguments are strings unless noted otherwise.
 
 | Tool | Required | Optional | Behavior |
 | --- | --- | --- | --- |
-| `search` | None | `query` (default `""`), `limit` (integer ≥ 1), `tag`, `detail` (boolean) | A unique exact slug or name returns the full `SKILL.md` text. Other queries return up to five compact matches by default. An empty query lists the index. Use `limit`, `tag`, or `detail: true` to force a list. Detailed results include full metadata. |
-| `read` | `skill` | `path` (relative, default `SKILL.md`), `offset` (integer ≥ 0), `length` (integer ≥ 1) | Returns a file or a range of Unicode characters. The file size limit is 2 MiB. A missing slug returns an error with up to three similar identifiers in `suggestions`. |
+| `resolve` | `query` or `queries` (1–8 strings) | `auto` (boolean), `budget` (integer), `project` | Returns full matches, shortlists or a miss. Multiple requests share an ordered manifest and one text block per unique file. [Protocol and optional context reuse](docs/discovery.md#resolve). |
+| `search` | None | `query` (default `""`), `limit` (integer ≥ 1), `tag`, `detail` (boolean), `budget` (integer), `auto` (boolean), `project` | A unique exact slug or name returns the full `SKILL.md` text. Other queries return up to five compact matches by default. An empty query lists the index. Use `limit`, `tag`, or `detail: true` to force a list. Detailed results include full metadata. |
+| `read` | `skill` | `path` (relative, default `SKILL.md`), `offset` (integer ≥ 0), `length` (integer ≥ 1), `project` | Returns a file or a range of Unicode characters. The file size limit is 2 MiB. A missing slug returns an error with up to three similar identifiers in `suggestions`. |
 | `execute` | `code` | `skill`, `timeout_ms` (alias `timeoutMs`, integer ≥ 1) | Evaluates JavaScript. The default timeout is 5,000 ms, clamped to 100–30,000 ms. |
 | `install` | `source` | `name`, `overwrite` (boolean, default `false`) | Accepts a local path, direct HTTP(S) URL, or GitHub repository, folder (`tree`), or file (`blob`) link. An optional name determines the slug. |
 | `uninstall` | `skill` | None | Deletes the shared skill from the central library for all clients. |
 
-Check `result.isError` before processing `result.content[0].text`. A successful `read` or unique exact `search` returns plain text. Other successful responses contain serialized JSON.
+Check `result.isError` before processing `result.content`. A successful `read` or unique exact `search` returns plain text. For `resolve`, preserve every text block. Older servers without `resolve` still accept `search` and `read`.
 
-If you know the slug, call `read` directly. If a name is ambiguous, choose a slug from the results. Approximate matches are suggestions only. Skeel never substitutes another file for a missing skill, invalid path, or missing reference.
+If you know the slug, call `read` directly. If a name is ambiguous, choose a slug from the results. Approximate matches are suggestions by default. Opt in with `auto: true` to allow a single strong match with independent lexical evidence. `budget` only limits compact candidate lists. Selected instructions always arrive in full unless you explicitly request a range. Skeel never substitutes another file for a missing skill, invalid path, or missing reference.
 
 ### Try a batch in Playground
 
-**Playground** runs the five tools against your actual library. Choose **execute**, paste the script below, and press **Ctrl+Enter** or **⌘+Enter**. It previews up to three PDF-related skills and returns `[]` when there are no matches.
+**Playground** runs the six tools against your actual library. Choose **execute**, paste the script below, and press **Ctrl+Enter** or **⌘+Enter**. It previews up to three PDF-related skills and returns `[]` when there are no matches.
 
 ```js
 const matches = skills.search("pdf", 3);

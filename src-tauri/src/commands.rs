@@ -25,6 +25,7 @@ pub struct AppState {
     pub settings: RwLock<AppSettings>,
     pub tool_calls_count: Arc<AtomicU64>,
     pub server_running: Arc<AtomicBool>,
+    http_read_only: Arc<AtomicBool>,
     http_shutdown: Mutex<Option<(u16, oneshot::Sender<()>)>>,
     http_generation: Arc<Mutex<u64>>,
 }
@@ -38,6 +39,7 @@ impl AppState {
     fn with_store(store: SkillStore, settings: AppSettings) -> Self {
         Self {
             store,
+            http_read_only: Arc::new(AtomicBool::new(settings.http_read_only)),
             settings: RwLock::new(settings),
             tool_calls_count: Arc::new(AtomicU64::new(0)),
             server_running: Arc::new(AtomicBool::new(false)),
@@ -128,7 +130,8 @@ impl AppState {
             *active
         };
         let server =
-            McpServerState::with_counter(self.store.clone(), Arc::clone(&self.tool_calls_count));
+            McpServerState::with_counter(self.store.clone(), Arc::clone(&self.tool_calls_count))
+                .with_http_policy(self.http_read_only.clone());
         tauri::async_runtime::spawn(async move {
             let result = mcp::run_http_server_with_listener(server, listener, rx).await;
             // Un ancien serveur peut finir son arrêt après le changement de port.
@@ -156,7 +159,15 @@ impl AppState {
 }
 
 #[tauri::command]
-pub fn get_server_status(app: AppHandle, state: State<'_, AppState>) -> AppResult<ServerStatus> {
+pub async fn get_server_status(
+    app: AppHandle,
+    state: State<'_, AppState>,
+) -> AppResult<ServerStatus> {
+    let store = state.store.clone();
+    let skills_count = tokio::task::spawn_blocking(move || store.index.stats(&store))
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))??
+        .count;
     let port = state.settings().port;
     let endpoint = AppState::endpoint_for_port(port);
     Ok(ServerStatus {
@@ -166,7 +177,7 @@ pub fn get_server_status(app: AppHandle, state: State<'_, AppState>) -> AppResul
         stdio_command: endpoint.stdio_command,
         stdio_args: endpoint.stdio_args,
         store_path: state.store.root().to_string_lossy().into_owned(),
-        skills_count: state.store.skill_markdowns()?.len(),
+        skills_count,
         tool_calls_count: state
             .tool_calls_count
             .load(Ordering::Relaxed)
@@ -225,14 +236,38 @@ pub fn save_settings(
             "Le port doit être compris entre 1024 et 65535.",
         ));
     }
+    if settings
+        .projects
+        .keys()
+        .any(|id| id.trim().is_empty() || id.len() > 128 || id.trim() != id)
+    {
+        return Err(AppError::invalid("Identifiant de projet invalide"));
+    }
     let mut current = state
         .settings
         .write()
         .unwrap_or_else(PoisonError::into_inner);
-    state.try_start_http_server(settings.port, || SkillStore::save_settings(&settings))?;
+    let forget = current
+        .projects
+        .iter()
+        .filter(|(id, prefs)| {
+            prefs.history && !settings.projects.get(*id).is_some_and(|p| p.history)
+        })
+        .map(|(id, _)| id.clone())
+        .collect::<Vec<_>>();
+    state.try_start_http_server(settings.port, || {
+        SkillStore::save_settings(&settings)?;
+        state
+            .http_read_only
+            .store(settings.http_read_only, Ordering::Release);
+        Ok(())
+    })?;
     let update_tray = current.language != settings.language;
     *current = settings.clone();
     drop(current);
+    for id in forget {
+        crate::discovery::forget(&state.store, &id)?;
+    }
     if update_tray {
         if let Some(tray) = app.try_state::<crate::TrayItems>() {
             tray.set_language(&settings.language);
@@ -250,13 +285,29 @@ pub async fn list_skills(state: State<'_, AppState>) -> AppResult<Vec<SkillMeta>
 }
 
 #[tauri::command]
-pub fn search_skills(
+pub async fn search_skills(
     state: State<'_, AppState>,
     query: String,
     limit: Option<usize>,
     tag: Option<String>,
 ) -> AppResult<Vec<SkillSearchResult>> {
-    state.store.search(&query, limit, tag.as_deref())
+    let store = state.store.clone();
+    tokio::task::spawn_blocking(move || store.search(&query, limit, tag.as_deref()))
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
+}
+
+#[tauri::command]
+pub async fn resolve_skills(
+    state: State<'_, AppState>,
+    queries: Vec<String>,
+    auto: bool,
+    project: Option<String>,
+) -> AppResult<Vec<String>> {
+    let store = state.store.clone();
+    tokio::task::spawn_blocking(move || mcp::preview_resolution(store, queries, auto, project))
+        .await
+        .map_err(|e| AppError::internal(e.to_string()))?
 }
 
 #[tauri::command]

@@ -1,0 +1,511 @@
+{
+  "engine_sha256": "aa2f079d8f57d2d2b5b651bdb33fafc093009ec6143f2b553d83b0a65ddcc392",
+  "cli": "codex-cli 0.180.0",
+  "model": "gpt-6.3-astra",
+  "rows": [
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "baseline",
+      "seconds": 7.97,
+      "usage": {
+        "input_tokens": 23565,
+        "cached_input_tokens": 19127,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 39,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 73,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 84,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "native",
+      "seconds": 8.32,
+      "usage": {
+        "input_tokens": 27533,
+        "cached_input_tokens": 21109,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 72,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "skeel",
+      "seconds": 8.69,
+      "usage": {
+        "input_tokens": 23586,
+        "cached_input_tokens": 11703,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 73,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 84,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 0,
+      "kind": "exact",
+      "method": "hybrid",
+      "seconds": 8.4,
+      "usage": {
+        "input_tokens": 23616,
+        "cached_input_tokens": 19141,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 62,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 73,
+      "observed": [
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 84,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 10,
+      "kind": "french",
+      "method": "hybrid",
+      "seconds": 12.2,
+      "usage": {
+        "input_tokens": 23623,
+        "cached_input_tokens": 19148,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 60,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 67,
+      "observed": [
+        "unity-sound"
+      ],
+      "selected": [
+        "unity-sound"
+      ],
+      "abstained": false,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 10,
+      "kind": "french",
+      "method": "skeel",
+      "seconds": 15.4,
+      "usage": {
+        "input_tokens": 48511,
+        "cached_input_tokens": 43419,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 115,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 170,
+      "observed": [
+        "unity-sound"
+      ],
+      "selected": [
+        "unity-sound"
+      ],
+      "abstained": false,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 10,
+      "kind": "french",
+      "method": "native",
+      "seconds": 9.2,
+      "usage": {
+        "input_tokens": 27553,
+        "cached_input_tokens": 21121,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 73,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "unity-sound"
+      ],
+      "selected": [
+        "unity-sound"
+      ],
+      "abstained": false,
+      "prompt_tokens": 90,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 10,
+      "kind": "french",
+      "method": "baseline",
+      "seconds": 10.85,
+      "usage": {
+        "input_tokens": 35698,
+        "cached_input_tokens": 31048,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 91,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 185,
+      "observed": [
+        "unity-sound"
+      ],
+      "selected": [
+        "unity-sound"
+      ],
+      "abstained": false,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 17,
+      "kind": "multi",
+      "method": "baseline",
+      "seconds": 13.66,
+      "usage": {
+        "input_tokens": 36230,
+        "cached_input_tokens": 31236,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 151,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "search",
+        "exec",
+        "read",
+        "read",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 4,
+      "mcp_text_tokens": 398,
+      "observed": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 17,
+      "kind": "multi",
+      "method": "native",
+      "seconds": 8.37,
+      "usage": {
+        "input_tokens": 27623,
+        "cached_input_tokens": 21114,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 86,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "shell",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 1,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 89,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 17,
+      "kind": "multi",
+      "method": "skeel",
+      "seconds": 15.39,
+      "usage": {
+        "input_tokens": 49104,
+        "cached_input_tokens": 43726,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 124,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec",
+        "exec",
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 3,
+      "commands": 0,
+      "mcp": 2,
+      "mcp_text_tokens": 398,
+      "observed": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 17,
+      "kind": "multi",
+      "method": "hybrid",
+      "seconds": 7.65,
+      "usage": {
+        "input_tokens": 23753,
+        "cached_input_tokens": 19147,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 71,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 162,
+      "observed": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "selected": [
+        "unity-sound",
+        "unity-sparks"
+      ],
+      "abstained": false,
+      "prompt_tokens": 86,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 20,
+      "kind": "negative",
+      "method": "hybrid",
+      "seconds": 8.27,
+      "usage": {
+        "input_tokens": 11731,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 20,
+      "kind": "negative",
+      "method": "skeel",
+      "seconds": 8.4,
+      "usage": {
+        "input_tokens": 23526,
+        "cached_input_tokens": 19128,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 68,
+        "reasoning_output_tokens": 10
+      },
+      "steps": [
+        "resolve",
+        "exec"
+      ],
+      "exec_calls": 1,
+      "commands": 0,
+      "mcp": 1,
+      "mcp_text_tokens": 9,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 20,
+      "kind": "negative",
+      "method": "native",
+      "seconds": 4.38,
+      "usage": {
+        "input_tokens": 13700,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 15,
+        "reasoning_output_tokens": 8
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 90,
+      "correct": true,
+      "exact_reads": true
+    },
+    {
+      "case": 20,
+      "kind": "negative",
+      "method": "baseline",
+      "seconds": 9.81,
+      "usage": {
+        "input_tokens": 35383,
+        "cached_input_tokens": 30909,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 96,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [
+        "search",
+        "exec",
+        "search",
+        "search",
+        "exec"
+      ],
+      "exec_calls": 2,
+      "commands": 0,
+      "mcp": 3,
+      "mcp_text_tokens": 3,
+      "observed": [],
+      "selected": [],
+      "abstained": true,
+      "prompt_tokens": 87,
+      "correct": true,
+      "exact_reads": true
+    }
+  ],
+  "isolated_tools": true,
+  "ordinary": false,
+  "size": 100,
+  "neutral": true,
+  "baseline_sha256": "5978dccace5d3068fc7fcc549cdad7cd7460cd68b707e3e464d3b8bd21de6bef",
+  "full_tokens": 6923,
+  "corpus_sha256": "12389bde772c21f80334ff38b7b25487bcbe2dfd2a2580900f51176da09a9a33"
+}

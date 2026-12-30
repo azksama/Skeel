@@ -247,6 +247,7 @@ fn swap(
         }
         return Err(e);
     }
+    store.changed(slug);
     Ok(old)
 }
 fn backup_id() -> String {

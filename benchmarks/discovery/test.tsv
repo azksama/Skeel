@@ -1,0 +1,30 @@
+exact	swift-screen	swift-screen
+title	Chart maker	sheet-graphs
+exact	RUST-FORMAT	rust-format
+ambiguity	Level editor	godot-levels,unity-levels
+typo	contrcat-rest	contract-rest
+typo	systematic-debuging	systematic-debugging
+lexical	speech clarity recordings	voice-cleanup
+lexical	remove noise from photographs	photo-cleanup
+lexical	Godot tilemaps	godot-levels
+lexical	SwiftUI iOS Xcode	swift-screen
+synonym	internationalization and translation	translate-text
+synonym	debug a failing test and find its root cause	systematic-debugging
+french	améliorer les performances au démarrage Android	android-start
+french	vérifier les contrastes et l’accessibilité des documents PDF	access-doc
+japanese	画像のノイズを除去	photo-cleanup
+german	Besprechungsprotokoll zusammenfassen	memo
+chinese	翻译应用界面	translate-text
+korean	오디오 잡음 제거	voice-cleanup
+complex	validate an API JSON payload with an OpenAPI contract	contract-rest
+complex	measure cold launch latency of an Android application written in Kotlin	android-start
+reference	navigationbarplacement	swift-screen
+multi	rust-format and swift-screen	rust-format,swift-screen
+multi	meeting transcripts and sales charts from csv	memo,sheet-graphs
+multi	remove background noise from speech and sharpen photographs	voice-cleanup,photo-cleanup
+negative	good morning	-
+negative	combien font trois fois quatre	-
+negative	write me a poem about tulips	-
+negative	pineapplexyz004	-
+negative	what is the weather tomorrow	-
+negative	thanks for the explanation	-

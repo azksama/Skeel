@@ -1,0 +1,62 @@
+{
+  "before": {
+    "engine_sha256": "5978dccace5d3068fc7fcc549cdad7cd7460cd68b707e3e464d3b8bd21de6bef",
+    "corpus": "7308dbf73dccf365278ab7c37a3d70ee9344608141f8a1f5a3a9de2702140fa2",
+    "confirmed": 0,
+    "handshake_bytes": 0,
+    "input": 832,
+    "output": 37814,
+    "main_reads": 66,
+    "perf": {
+      "n": 64,
+      "median": 9.163,
+      "p95": 13.741,
+      "cpu_ms": 390.62,
+      "max_rss_mib": 13.21,
+      "ops": 5.14,
+      "input": 13,
+      "output": 590.84,
+      "skill_reads": 1.03
+    }
+  },
+  "resolve": {
+    "engine_sha256": "de053b9c2ce93640e5b108b3124edc4badac234e14ec34a03002451dfad02e1b",
+    "corpus": "7308dbf73dccf365278ab7c37a3d70ee9344608141f8a1f5a3a9de2702140fa2",
+    "confirmed": 0,
+    "handshake_bytes": 0,
+    "input": 832,
+    "output": 37814,
+    "main_reads": 66,
+    "perf": {
+      "n": 64,
+      "median": 9.343,
+      "p95": 16.458,
+      "cpu_ms": 375.0,
+      "max_rss_mib": 28.84,
+      "ops": 5.14,
+      "input": 13,
+      "output": 590.84,
+      "skill_reads": 1.03
+    }
+  },
+  "confirmed": {
+    "engine_sha256": "de053b9c2ce93640e5b108b3124edc4badac234e14ec34a03002451dfad02e1b",
+    "corpus": "7308dbf73dccf365278ab7c37a3d70ee9344608141f8a1f5a3a9de2702140fa2",
+    "confirmed": 44,
+    "handshake_bytes": 7320,
+    "input": 832,
+    "output": 12174,
+    "main_reads": 66,
+    "perf": {
+      "n": 64,
+      "median": 10.226,
+      "p95": 15.928,
+      "cpu_ms": 328.12,
+      "max_rss_mib": 13.92,
+      "ops": 4.83,
+      "input": 13,
+      "output": 190.22,
+      "skill_reads": 1.03
+    }
+  }
+}

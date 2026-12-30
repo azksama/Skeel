@@ -1,7 +1,10 @@
 mod browsers;
 pub mod commands;
+mod discovery;
+pub use discovery::prompt::run_codex_hint;
 pub mod github;
 pub mod harnesses;
+mod index;
 pub mod installer;
 pub mod links;
 pub mod mcp;
@@ -166,6 +169,7 @@ pub fn run() {
             commands::save_settings,
             commands::list_skills,
             commands::search_skills,
+            commands::resolve_skills,
             commands::read_skill_file,
             commands::local_skill_folders,
             commands::install_skill,

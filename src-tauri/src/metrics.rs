@@ -1,6 +1,6 @@
 //! Estimations locales. Seuls les appels MCP alimentent l'activité persistante.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 use std::fs::{self, OpenOptions};
 use std::io;
 use std::path::{Path, PathBuf};
@@ -19,17 +19,12 @@ pub fn estimate_tokens(text: &str) -> u64 {
     (text.chars().count() as u64).div_ceil(4)
 }
 
-fn markdown_tokens(path: &Path) -> io::Result<u64> {
-    Ok(estimate_tokens(&String::from_utf8_lossy(&fs::read(path)?)))
-}
-
 pub fn compute_store_full_load_tokens(store: &SkillStore) -> u64 {
     store
-        .skill_markdowns()
+        .index
+        .stats(store)
+        .map(|s| s.total)
         .unwrap_or_default()
-        .into_iter()
-        .filter_map(|(_, path)| markdown_tokens(&path).ok())
-        .fold(0, u64::saturating_add)
 }
 
 fn savings(baseline: u64, consumed: u64) -> (u64, f64) {
@@ -72,7 +67,7 @@ fn record_day(
     model: Option<&str>,
 ) {
     let name = match tool {
-        "search" | "read" | "execute" | "install" | "uninstall" => tool,
+        "search" | "resolve" | "read" | "execute" | "install" | "uninstall" => tool,
         _ => "other",
     };
     let totals = metrics
@@ -108,43 +103,39 @@ pub(crate) enum CallContext {
     Independent,
     Search(HashSet<String>),
     Read(String),
+    Followup(String),
+    Retained,
     Failed,
 }
 
-// Process-local only. Retain neither query text nor response text. The persisted
-// timestamp invalidates the association on reset or any intervening writer.
-#[derive(Debug)]
+// Session identifiers, query-to-slug associations and discovery IDs never
+// leave RAM. A new metrics generation on reset invalidates all processes.
+#[derive(Clone, Debug, Default, PartialEq, Eq, Hash)]
+pub(crate) struct Scope {
+    pub session: String,
+    pub project: Option<String>,
+    pub discovery: Option<String>,
+}
+
+#[derive(Clone, Debug)]
 struct RecentSearch {
     slugs: HashSet<String>,
     model: Option<&'static str>,
     day: NaiveDate,
     started: Instant,
-    last_update: String,
+    generation: String,
     remaining: u64,
+    tool: &'static str,
 }
 
 impl RecentSearch {
-    fn matches(
-        &self,
-        slug: &str,
-        metrics: &TokenMetrics,
-        day: NaiveDate,
-        model: Option<&'static str>,
-    ) -> bool {
-        self.day == day
-            && self.model == model
-            && self.slugs.contains(slug)
-            && self.started.elapsed() < Duration::from_secs(300)
-            && metrics.updated_at.as_ref() == Some(&self.last_update)
-    }
-
     fn debit(&mut self, metrics: &mut TokenMetrics, consumed: u64) -> u64 {
         // A follow-up read spends part of the saving credited to search. Above
         // the size of the full library the sequence has zero net savings.
         let Some(search) = metrics
             .daily
             .get_mut(&self.day)
-            .and_then(|d| d.get_mut("search"))
+            .and_then(|d| d.get_mut(self.tool))
         else {
             return 0;
         };
@@ -168,7 +159,7 @@ impl RecentSearch {
 #[derive(Debug)]
 pub struct MetricsStore {
     path: PathBuf,
-    pending: Mutex<Option<RecentSearch>>,
+    pending: Mutex<HashMap<Scope, RecentSearch>>,
 }
 
 impl MetricsStore {
@@ -263,6 +254,7 @@ impl MetricsStore {
         )
     }
 
+    #[cfg(test)]
     pub(crate) fn record_response(
         &self,
         tool_name: &str,
@@ -271,47 +263,98 @@ impl MetricsStore {
         model: Option<&str>,
         context: CallContext,
     ) -> AppResult<TokenMetrics> {
+        self.record_scoped(
+            tool_name,
+            consumed_tokens,
+            full_load,
+            model,
+            context,
+            Scope::default(),
+        )
+    }
+
+    pub(crate) fn record_scoped(
+        &self,
+        tool_name: &str,
+        consumed_tokens: u64,
+        full_load: u64,
+        model: Option<&str>,
+        context: CallContext,
+        scope: Scope,
+    ) -> AppResult<TokenMetrics> {
         let mut pending = self.pending.lock().unwrap_or_else(|e| e.into_inner());
-        let previous = pending.take();
-        self.update(full_load, |metrics| {
+        pending.retain(|_, s| s.started.elapsed() < Duration::from_secs(300));
+        let mut next = pending.get(&scope).cloned();
+        let result = self.update(full_load, |metrics| {
             let now = Utc::now();
             let day = now.with_timezone(&Local).date_naive();
             let updated = now.to_rfc3339();
             let model = model.and_then(model_id);
-            let standalone = match tool_name {
-                "search" | "read" | "execute" => full_load.max(consumed_tokens),
-                _ => consumed_tokens,
+            let generation = metrics
+                .generation
+                .get_or_insert_with(|| updated.clone())
+                .clone();
+            let explicit = scope.discovery.is_some();
+            next = next
+                .take()
+                .filter(|s| s.day == day && s.model == model && s.generation == generation);
+            let start = |slugs: HashSet<String>, tool| RecentSearch {
+                slugs,
+                day,
+                model,
+                started: Instant::now(),
+                generation: generation.clone(),
+                tool,
+                remaining: full_load.saturating_sub(consumed_tokens),
             };
+            let standalone = full_load.max(consumed_tokens);
             let baseline_tokens = match context {
-                CallContext::Search(slugs) if !slugs.is_empty() => {
-                    *pending = Some(RecentSearch {
-                        slugs,
-                        day,
-                        model,
-                        started: Instant::now(),
-                        last_update: updated.clone(),
-                        remaining: standalone - consumed_tokens,
-                    });
-                    standalone
-                }
-                CallContext::Read(slug) => {
-                    if let Some(mut search) =
-                        previous.filter(|s| s.matches(&slug, metrics, day, model))
-                    {
-                        let debit = search.debit(metrics, consumed_tokens);
-                        search.last_update = updated.clone();
-                        *pending = Some(search);
-                        consumed_tokens - debit
+                CallContext::Search(slugs) => {
+                    if let Some(s) = next.as_mut().filter(|_| explicit) {
+                        s.slugs.extend(slugs);
+                        consumed_tokens - s.debit(metrics, consumed_tokens)
                     } else {
+                        next = Some(start(
+                            slugs,
+                            if tool_name == "resolve" {
+                                "resolve"
+                            } else {
+                                "search"
+                            },
+                        ));
                         standalone
                     }
                 }
-                CallContext::Failed => consumed_tokens,
-                _ => standalone,
+                CallContext::Read(ref slug) | CallContext::Followup(ref slug) => {
+                    let followup = matches!(context, CallContext::Followup(_));
+                    if let Some(s) = next.as_mut().filter(|s| {
+                        explicit
+                            || (s.slugs.contains(slug)
+                                && (matches!(s.tool, "search" | "resolve") || followup))
+                    }) {
+                        consumed_tokens - s.debit(metrics, consumed_tokens)
+                    } else if followup && !explicit {
+                        // References are not part of the full SKILL.md baseline.
+                        consumed_tokens
+                    } else {
+                        next = Some(start(HashSet::from([slug.clone()]), "read"));
+                        standalone
+                    }
+                }
+                // Confirming a previously delivered file earns no new full load.
+                CallContext::Retained => match next.as_mut().filter(|_| explicit) {
+                    Some(s) => consumed_tokens - s.debit(metrics, consumed_tokens),
+                    None => consumed_tokens,
+                },
+                CallContext::Independent if matches!(tool_name, "search" | "read" | "execute") => {
+                    standalone
+                }
+                _ => consumed_tokens,
             };
             metrics.total_calls = metrics.total_calls.saturating_add(1);
             let counter = match tool_name {
                 "search" => Some(&mut metrics.search_calls),
+                "resolve" => Some(&mut metrics.resolve_calls),
                 "read" => Some(&mut metrics.read_calls),
                 "execute" => Some(&mut metrics.execute_calls),
                 "install" => Some(&mut metrics.install_calls),
@@ -332,7 +375,21 @@ impl MetricsStore {
                 model,
             );
             metrics.updated_at = Some(updated);
-        })
+        })?;
+        pending.remove(&scope);
+        if let Some(current) = next {
+            if pending.len() >= 256 {
+                if let Some(old) = pending
+                    .iter()
+                    .min_by_key(|(_, s)| s.started)
+                    .map(|(k, _)| k.clone())
+                {
+                    pending.remove(&old);
+                }
+            }
+            pending.insert(scope, current);
+        }
+        Ok(result)
     }
 
     pub fn reset(&self, store: &SkillStore) -> AppResult<TokenMetrics> {
@@ -352,11 +409,12 @@ pub fn estimate_onboarding_savings(
         ..Default::default()
     };
     let mut example_tokens = 0;
-    for (slug, path) in store.skill_markdowns()? {
+    for skill in store.list_skills()? {
+        let slug = skill.slug;
         if !selected.is_empty() && !selected.contains(&slug) {
             continue;
         }
-        let tokens = markdown_tokens(&path)?;
+        let tokens = skill.estimated_tokens;
         estimate.skills_count += 1;
         estimate.full_load_tokens = estimate.full_load_tokens.saturating_add(tokens);
         if estimate.example_slug.is_none() || tokens > example_tokens {

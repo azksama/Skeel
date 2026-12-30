@@ -5,7 +5,7 @@ use std::sync::Arc;
 
 use axum::body::Bytes;
 use axum::extract::{Request, State};
-use axum::http::{header, HeaderValue, Method, StatusCode};
+use axum::http::{header, HeaderMap, HeaderValue, Method, StatusCode};
 use axum::middleware::{self, Next};
 use axum::response::{IntoResponse, Response};
 use axum::routing::{get, post};
@@ -15,10 +15,17 @@ use tokio::io::{AsyncBufReadExt, AsyncWriteExt, BufReader};
 use tower_http::cors::{AllowOrigin, CorsLayer};
 
 use crate::installer;
-use crate::metrics::{compute_store_full_load_tokens, estimate_tokens, CallContext, MetricsStore};
+use crate::metrics::{
+    compute_store_full_load_tokens, estimate_tokens, CallContext, MetricsStore, Scope,
+};
 use crate::models::{AppError, AppResult, ExecuteRequest, InstallRequest};
 use crate::sandbox;
 use crate::store::SkillStore;
+
+#[cfg(test)]
+mod resolution_tests;
+mod resolver;
+mod retention;
 
 const SERVER_NAME: &str = "skeel";
 const PROTOCOL_DEFAULT: &str = "2024-11-05";
@@ -32,17 +39,57 @@ const LOCAL_ORIGINS: &[&str] = &[
     "http://tauri.localhost",
     "https://tauri.localhost",
 ];
-const INSTRUCTIONS: &str =
-    "Known slug: read directly. Otherwise search. An exact match returns SKILL.md, no second read. Batch with execute. Use install/uninstall only on request.";
+// Codex can show just the beginning of the server hint before tool lookup.
+// Advertise the common entry point. Send the second signature only when
+// the client needs to choose. Client identity never changes permissions.
+fn instructions(params: &Value, read_only: bool) -> String {
+    if params["clientInfo"]["name"] == "codex-mcp-client" {
+        // Do not encourage repeated negative probes or unconditional tool use.
+        let calls = "tools.mcp__skeel__resolve({queries}) directly. No tool lookup.";
+        return if read_only {
+            calls.to_owned()
+        } else {
+            format!("{calls} Only execute/install/uninstall on request.")
+        };
+    }
+    if read_only {
+        "Known slug: read directly. Otherwise resolve queries together. Use search for lists."
+            .to_owned()
+    } else {
+        "Known slug: read directly. Otherwise resolve queries together. Use search for lists. Only execute/install/uninstall on request.".to_owned()
+    }
+}
 
 #[derive(Debug, Clone)]
 pub struct McpServerState {
     pub store: SkillStore,
     pub tool_calls_count: Arc<AtomicU64>,
     metrics: Arc<MetricsStore>,
+    read_only: bool,
+    http_policy: Option<Arc<std::sync::atomic::AtomicBool>>,
+    session: Option<String>,
+    stdio: bool,
+    codex_stdio: Arc<std::sync::atomic::AtomicBool>,
+    bound_project: Option<String>,
+    receipts: Arc<retention::Book>,
+}
+
+fn enabled(key: &str) -> bool {
+    std::env::var(key)
+        .is_ok_and(|v| matches!(v.to_ascii_lowercase().as_str(), "1" | "true" | "yes"))
 }
 
 impl McpServerState {
+    pub(crate) fn with_http_policy(mut self, flag: Arc<std::sync::atomic::AtomicBool>) -> Self {
+        self.http_policy = Some(flag);
+        self
+    }
+
+    pub fn read_only(mut self) -> Self {
+        self.read_only = true;
+        self
+    }
+
     pub fn new(store: SkillStore) -> Self {
         Self::with_counter(store, Arc::new(AtomicU64::new(0)))
     }
@@ -50,6 +97,16 @@ impl McpServerState {
     pub fn with_counter(store: SkillStore, tool_calls_count: Arc<AtomicU64>) -> Self {
         Self {
             metrics: Arc::new(MetricsStore::for_store(&store)),
+            read_only: enabled("SKEEL_READ_ONLY"),
+            session: None,
+            stdio: false,
+            codex_stdio: Default::default(),
+            bound_project: std::env::var("SKEEL_PROJECT")
+                .ok()
+                .map(|s| s.trim().to_owned())
+                .filter(|s| !s.is_empty() && s.len() <= 128),
+            receipts: Default::default(),
+            http_policy: None,
             store,
             tool_calls_count,
         }
@@ -79,7 +136,7 @@ fn rpc_error(id: Value, code: i64, message: impl Into<String>) -> Value {
     })
 }
 
-fn initialize_result(params: &Value) -> Value {
+fn initialize_result(params: &Value, read_only: bool) -> Value {
     let requested = params
         .get("protocolVersion")
         .and_then(Value::as_str)
@@ -97,7 +154,7 @@ fn initialize_result(params: &Value) -> Value {
             "name": SERVER_NAME,
             "version": env!("CARGO_PKG_VERSION"),
         },
-        "instructions": INSTRUCTIONS,
+        "instructions": instructions(params, read_only),
     })
 }
 
@@ -105,13 +162,20 @@ fn tools_catalog() -> Vec<Value> {
     let text = json!({"type":"string"});
     let positive = json!({"type":"integer","minimum":1});
     vec![
-        json!({"name":"search","description":"Unique exact slug or name returns SKILL.md. Otherwise top 5, blank lists all. Set limit for list only, detail for files.",
+        json!({"name":"search","annotations":{"readOnlyHint":true},"description":"Unique exact match returns SKILL.md. Otherwise up to 5, blank lists all. limit lists only. budget estimates list tokens. auto allows confident matches.",
         "inputSchema":{"type":"object","properties":{
-            "query":{"type":"string","default":""},"limit":positive,"tag":text,"detail":{"type":"boolean"}
+            "query":{"type":"string","default":""},"limit":positive,"tag":text,"detail":{"type":"boolean"},"budget":positive,"auto":{"type":"boolean"},"project":text
         }}}),
-        json!({"name":"read","description":"Read by slug, optional character offset and length. Missing slug suggests alternatives.",
+        json!({"name":"read","annotations":{"readOnlyHint":true},"description":"Read by slug, optional character offset and length. Missing slug suggests alternatives.",
             "inputSchema":{"type":"object","properties":{"skill":text,"path":{"type":"string","default":"SKILL.md"},
-            "offset":{"type":"integer","minimum":0},"length":positive},"required":["skill"]}}),
+            "offset":{"type":"integer","minimum":0},"length":positive,"project":text},"required":["skill"]}}),
+        json!({"name":"resolve","annotations":{"readOnlyHint":true},
+        "description":"Pass query or queries together. Exact returns full SKILL.md. auto opts into confident matches. Pick from lists via read({skill}). Retry misses only with new details.",
+        "inputSchema":{"type":"object","properties":{
+            "query":{"type":"string","minLength":1,"maxLength":512},
+            "queries":{"type":"array","minItems":1,"maxItems":8,"items":{"type":"string","minLength":1,"maxLength":512}},
+            "auto":{"type":"boolean"},"budget":positive,"project":text
+        },"oneOf":[{"required":["query"]},{"required":["queries"]}],"additionalProperties":false}}),
         json!({"name":"execute","description":"JS, returns last expression. skills.list/search/read/listFiles/runScript; SKILL is the slug. Scripts run locally.",
             "inputSchema":{"type":"object","properties":{"code":text,"skill":text,"timeout_ms":positive,"timeoutMs":positive},"required":["code"]}}),
         json!({"name":"install","description":"Install from Markdown, ZIP, folder or URL.",
@@ -214,53 +278,102 @@ pub(crate) fn compact_index(
     serde_json::to_string(&rows)
 }
 
-fn tool_search(state: &McpServerState, args: &Value, context: &mut CallContext) -> Value {
+// Fit serialized JSON, including escaping, without splitting characters.
+// A budget only applies to discovery. Selected documents are always complete.
+fn budgeted(hits: &[crate::models::SkillSearchResult], budget: u64) -> (String, usize) {
+    let mut rows = Vec::new();
+    for hit in hits.iter().take(100) {
+        rows.push(json!({"slug":hit.slug}));
+        if estimate_tokens(&serde_json::to_string(&rows).unwrap()) > budget {
+            rows.pop();
+            break;
+        }
+    }
+    let count = rows.len();
+    let space = budget.saturating_sub(estimate_tokens(&serde_json::to_string(&rows).unwrap()));
+    let allowance = (space.saturating_mul(4) / (count.max(1) as u64))
+        .saturating_sub(18)
+        .min(144);
+    if allowance >= 12 {
+        for (i, hit) in hits.iter().take(count).enumerate() {
+            let text = hit
+                .description
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            if text.is_empty() {
+                continue;
+            }
+            let mut short = text.chars().take(allowance as usize).collect::<String>();
+            if short.len() < text.len() {
+                short.push('…');
+            }
+            rows[i]["description"] = short.into();
+            if estimate_tokens(&serde_json::to_string(&rows).unwrap()) > budget {
+                rows[i].as_object_mut().unwrap().remove("description");
+            }
+        }
+    }
+    (serde_json::to_string(&rows).unwrap(), count)
+}
+
+fn tool_search(
+    state: &McpServerState,
+    args: &Value,
+    context: &mut CallContext,
+    project: Option<&str>,
+    cache: &mut retention::Confirmation,
+) -> Value {
     let query = args.get("query").and_then(Value::as_str).unwrap_or("");
     let detail = args.get("detail").and_then(Value::as_bool).unwrap_or(false);
     let tag = optional_string(args, "tag");
     let limit = optional_u64(args, "limit").map(|v| v as usize);
+    let budget = optional_u64(args, "budget");
     let resolve = !query.trim().is_empty() && !detail && tag.is_none() && limit.is_none();
-    match state.store.search(query, limit, tag.as_deref()) {
-        Ok(mut results) => {
-            if resolve {
-                // Check *every* matching slug and title before applying top-k. A
-                // high score, a tag or even one partial hit never means identity.
-                let key = query.trim().to_lowercase();
-                let exact = |hit: &crate::models::SkillSearchResult| {
-                    hit.slug == key || hit.name.trim().to_lowercase() == key
-                };
-                let mut matches = results.iter().filter(|hit| exact(hit));
-                if let Some(hit) = matches.next() {
-                    if matches.next().is_none() {
-                        return match state.store.read_file(&hit.slug, None) {
-                            Ok(doc) => {
-                                *context =
-                                    CallContext::Search([hit.slug.clone()].into_iter().collect());
-                                tool_text_result(doc.content, false)
-                            }
-                            Err(err) => tool_text_result(err.to_string(), true),
-                        };
-                    }
-                    // If several names clash, put actual choices before unrelated keyword hits.
-                    results.retain(exact);
+    let auto = resolve && args["auto"] == true;
+    let found =
+        crate::discovery::search(&state.store, query, limit, tag.as_deref(), project, resolve);
+    let mut found = match found {
+        Ok(m) => m,
+        Err(err) => return tool_text_result(err.to_string(), true),
+    };
+    if resolve && ((found.exact && found.hits.len() == 1) || (auto && found.confident)) {
+        let candidate = &found.hits[0];
+        let slug = &candidate.slug;
+        return match resolver::verified(&state.store, candidate, found.exact) {
+            Ok(doc) => {
+                cache.record(&state.receipts, slug, &doc, false);
+                *context = CallContext::Search([slug.clone()].into_iter().collect());
+                if let Some(id) = project {
+                    let _ = crate::discovery::selected(&state.store, id, slug);
                 }
-                results.truncate(5);
+                tool_text_result(doc, false)
             }
-            *context = CallContext::Search(results.iter().map(|hit| hit.slug.clone()).collect());
-            if detail {
-                return tool_json_result(&results, false);
-            }
-            match compact_index(&results) {
-                Ok(raw) => tool_text_result(raw, false),
-                Err(err) => tool_text_result(err.to_string(), true),
-            }
-        }
-        Err(err) => tool_text_result(err.to_string(), true),
+            Err(err) => tool_text_result(err.to_string(), true),
+        };
     }
+    if resolve {
+        found.hits.truncate(5);
+    }
+    let results = &mut found.hits;
+    let text = if detail {
+        tool_json_result(&results, false)
+    } else if let Some(b) = budget {
+        let (raw, n) = budgeted(results, b);
+        results.truncate(n);
+        tool_text_result(raw, false)
+    } else {
+        match compact_index(results) {
+            Ok(raw) => tool_text_result(raw, false),
+            Err(err) => tool_text_result(err.to_string(), true),
+        }
+    };
+    *context = CallContext::Search(results.iter().map(|h| h.slug.clone()).collect());
+    text
 }
 
 // Bounded spelling distance is only used for suggestions, never for resolution.
-fn similar_label(query: &str, label: &str) -> usize {
+pub(crate) fn similar_label(query: &str, label: &str) -> usize {
     let n = query.chars().count();
     let m = label.chars().count();
     if !(3..=96).contains(&n) || m > 160 {
@@ -308,7 +421,7 @@ fn missing_skill(state: &McpServerState, skill: &str) -> Value {
     let key = normalize(skill);
     // Use the ordinary search index. Do not send a guessed file to the caller.
     let mut suggestions = Vec::new();
-    if let Ok(index) = state.store.search("", None, None) {
+    if let Ok(index) = state.store.search(skill, Some(40), None) {
         for hit in index {
             let mut score = similar_label(&key, &normalize(&hit.slug))
                 .max(similar_label(&key, &normalize(&hit.name)));
@@ -363,6 +476,29 @@ fn tool_read(state: &McpServerState, args: &Value) -> Value {
         Ok(value) => value,
         Err(err) => tool_text_result(err.to_string(), true),
     }
+}
+
+// The playground uses the real resolver without recording a model turn.
+pub(crate) fn preview_resolution(
+    store: SkillStore,
+    queries: Vec<String>,
+    auto: bool,
+    project: Option<String>,
+) -> AppResult<Vec<String>> {
+    let state = McpServerState::new(store).read_only();
+    let result = resolver::resolve(
+        &state,
+        &json!({"queries":queries,"auto":auto}),
+        project.as_deref(),
+        &mut retention::Confirmation::default(),
+        &mut CallContext::Independent,
+    )?;
+    Ok(result["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|item| item["text"].as_str().map(str::to_owned))
+        .collect())
 }
 
 async fn tool_execute(state: &McpServerState, args: &Value) -> Value {
@@ -429,14 +565,72 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
         _ => &empty,
     };
 
+    if state.read_only && !matches!(name, "search" | "read" | "resolve") {
+        return Err((-32602, "Read-only MCP client".into()));
+    }
+    let project = state
+        .bound_project
+        .clone()
+        .or_else(|| optional_string(args, "project"))
+        .or_else(|| optional_string(&params["_meta"], "skeel.azks.fr/project"))
+        .filter(|s| s.len() <= 128);
+    let scope = Scope {
+        project: project.clone(),
+        session: state
+            .session
+            .clone()
+            .or_else(|| optional_string(&params["_meta"], "skeel.azks.fr/session"))
+            .filter(|s| s.len() <= 128)
+            .unwrap_or_default(),
+        discovery: optional_string(&params["_meta"], "skeel.azks.fr/discovery")
+            .filter(|s| s.len() <= 128),
+    };
+    let before = state.store.index.reads();
     let mut context = CallContext::Independent;
-    let response = match name {
-        "search" => tool_search(state, args, &mut context),
-        "read" => {
-            if let Some(slug) = optional_string(args, "skill") {
-                context = CallContext::Read(slug);
-            }
-            tool_read(state, args)
+    let mut response = match name {
+        "search" | "read" | "resolve" => {
+            let mut cache = retention::Confirmation::from_request(state, &scope, &params["_meta"]);
+            let state = state.clone();
+            let args = args.clone();
+            let search = name == "search";
+            let resolve = name == "resolve";
+            let (response, ctx) = tokio::task::spawn_blocking(move || {
+                let mut ctx = CallContext::Independent;
+                let mut response = if resolve {
+                    resolver::resolve(&state, &args, project.as_deref(), &mut cache, &mut ctx)
+                        .unwrap_or_else(|e| tool_text_result(e.to_string(), true))
+                } else if search {
+                    tool_search(&state, &args, &mut ctx, project.as_deref(), &mut cache)
+                } else {
+                    let result = tool_read(&state, &args);
+                    if let Some(slug) = optional_string(&args, "skill") {
+                        let follow = optional_string(&args, "path")
+                            .is_some_and(|p| !p.eq_ignore_ascii_case("SKILL.md"))
+                            || optional_u64(&args, "offset").unwrap_or(0) > 0;
+                        if !follow && result["isError"] == false && args.get("length").is_none() {
+                            if let Some(text) = result["content"][0]["text"].as_str() {
+                                cache.record(&state.receipts, &slug, text, false);
+                            }
+                        }
+                        if let Some(id) = project.filter(|_| !follow && result["isError"] == false)
+                        {
+                            let _ = crate::discovery::selected(&state.store, &id, &slug);
+                        }
+                        ctx = if follow {
+                            CallContext::Followup(slug)
+                        } else {
+                            CallContext::Read(slug)
+                        };
+                    }
+                    result
+                };
+                cache.attach(&mut response);
+                (response, ctx)
+            })
+            .await
+            .map_err(|e| (-32603, e.to_string()))?;
+            context = ctx;
+            response
         }
         "execute" => tool_execute(state, args).await,
         "install" => tool_install(state, args).await,
@@ -450,7 +644,13 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
     let metrics = state.metrics.clone();
     state.tool_calls_count.fetch_add(1, Ordering::Relaxed);
     // Compter le texte exact présenté au modèle, erreurs d'outil comprises.
-    let consumed = estimate_tokens(response["content"][0]["text"].as_str().unwrap_or_default());
+    let consumed = response["content"]
+        .as_array()
+        .into_iter()
+        .flatten()
+        .filter_map(|part| part["text"].as_str())
+        .map(estimate_tokens)
+        .sum();
     // MCP does not require the caller to identify its model. Only use an
     // explicit per-request hint or a model configured for this server process.
     let model = ["skeel.azks.fr/model", "model", "modelId"]
@@ -461,7 +661,7 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
     let name = name.to_owned();
     let recorded = tokio::task::spawn_blocking(move || {
         let full_load = compute_store_full_load_tokens(&store);
-        metrics.record_response(&name, consumed, full_load, model.as_deref(), context)
+        metrics.record_scoped(&name, consumed, full_load, model.as_deref(), context, scope)
     })
     .await;
     // Une erreur de comptage ne doit pas faire rejouer une installation réussie.
@@ -469,6 +669,9 @@ async fn call_tool(state: &McpServerState, params: &Value) -> Result<Value, (i64
         Ok(Ok(_)) => {}
         Ok(Err(err)) => eprintln!("Métriques MCP : {err}"),
         Err(err) => eprintln!("Tâche de comptage MCP : {err}"),
+    }
+    if enabled("SKEEL_DIAGNOSTICS") {
+        response["_meta"]["skillReads"] = json!(state.store.index.reads() - before);
     }
     Ok(response)
 }
@@ -491,9 +694,44 @@ pub async fn handle_jsonrpc_message(state: &McpServerState, message: Value) -> O
 
     let params = object.get("params").cloned().unwrap_or(Value::Null);
     let outcome = match method {
-        "initialize" => Ok(initialize_result(&params)),
+        "initialize" => {
+            let mut response = initialize_result(&params, state.read_only);
+            let codex = state.stdio && params["clientInfo"]["name"] == "codex-mcp-client";
+            if state.stdio {
+                state.codex_stdio.store(codex, Ordering::Relaxed);
+            }
+            if codex {
+                if let Some(project) = state.bound_project.clone() {
+                    let store = state.store.clone();
+                    // A cold index (or another writer) can outlast the client's
+                    // initialization window. Skip optional IDs in that case. The
+                    // blocking task keeps warming the same index used by resolve.
+                    let guide = tokio::task::spawn_blocking(move || {
+                        crate::discovery::codex_guide(&store, &project)
+                    });
+                    if let Ok(Ok(Ok(slugs))) =
+                        tokio::time::timeout(std::time::Duration::from_millis(1500), guide).await
+                    {
+                        if !slugs.is_empty() {
+                            let hint = response["instructions"].as_str().unwrap_or_default();
+                            response["instructions"] = json!(format!(
+                                "{hint} Use exact IDs when relevant: {}",
+                                slugs.join(",")
+                            ));
+                        }
+                    }
+                }
+            }
+            Ok(response)
+        }
         "ping" => Ok(json!({})),
-        "tools/list" => Ok(json!({ "tools": tools_catalog() })),
+        "tools/list" => {
+            let mut tools = tools_catalog();
+            if state.read_only {
+                tools.retain(|t| matches!(t["name"].as_str(), Some("search" | "read" | "resolve")));
+            }
+            Ok(json!({"tools":tools}))
+        }
         "tools/call" => call_tool(state, &params).await,
         other => Err((-32601, format!("Method not found: {other}"))),
     };
@@ -531,7 +769,8 @@ async fn handle_jsonrpc_payload(state: &McpServerState, payload: Value) -> Optio
 }
 
 /// Runs the newline-delimited JSON-RPC 2.0 MCP server over stdin/stdout (exits cleanly on EOF).
-pub async fn run_stdio_server(state: McpServerState) -> AppResult<()> {
+pub async fn run_stdio_server(mut state: McpServerState) -> AppResult<()> {
+    state.stdio = true;
     let mut reader = BufReader::new(tokio::io::stdin());
     let mut stdout = tokio::io::stdout();
     let mut line = String::new();
@@ -568,17 +807,22 @@ pub async fn run_stdio_server(state: McpServerState) -> AppResult<()> {
 }
 
 async fn http_health(State(state): State<McpServerState>) -> Json<Value> {
-    let skills_count = state
-        .store
-        .skill_markdowns()
-        .map(|skills| skills.len())
-        .unwrap_or(0);
+    let store = state.store.clone();
+    let skills_count = tokio::task::spawn_blocking(move || {
+        store
+            .index
+            .stats(&store)
+            .map(|s| s.count)
+            .unwrap_or_default()
+    })
+    .await
+    .unwrap_or_default();
     Json(json!({
         "ok": true,
         "server": SERVER_NAME,
         "version": env!("CARGO_PKG_VERSION"),
         "skillsCount": skills_count,
-        "toolCallsCount": state.tool_calls().max(MetricsStore::for_store(&state.store).load(&state.store).total_calls),
+        "toolCallsCount": state.tool_calls().max(state.metrics.summary().total_calls),
     }))
 }
 
@@ -609,10 +853,95 @@ async fn check_origin(request: Request, next: Next) -> Response {
                 .into_response();
         }
     }
+    let hosts = request.headers().get_all(header::HOST);
+    let valid = hosts.iter().count() == 1
+        && hosts
+            .iter()
+            .next()
+            .and_then(|h| h.to_str().ok())
+            .and_then(|s| s.parse::<axum::http::uri::Authority>().ok())
+            .is_some_and(|s| {
+                matches!(
+                    s.host().to_ascii_lowercase().as_str(),
+                    "localhost" | "127.0.0.1" | "[::1]"
+                ) && !s.as_str().contains('@')
+            });
+    if !valid {
+        return StatusCode::FORBIDDEN.into_response();
+    }
+    if request.method() == Method::POST
+        && request.headers().get(header::CONTENT_TYPE).is_none_or(|v| {
+            !v.to_str()
+                .unwrap_or_default()
+                .split(';')
+                .next()
+                .unwrap_or_default()
+                .trim()
+                .eq_ignore_ascii_case("application/json")
+        })
+    {
+        return StatusCode::UNSUPPORTED_MEDIA_TYPE.into_response();
+    }
     next.run(request).await
 }
 
-async fn http_mcp_post(State(state): State<McpServerState>, body: Bytes) -> Response {
+// Tokens grant at most the permissions of this server. A reader token
+// can never elevate a session, including if both values are identical.
+fn http_read_access(
+    headers: &HeaderMap,
+    token: Option<&str>,
+    reader: Option<&str>,
+) -> Option<bool> {
+    if token.is_none() && reader.is_none() {
+        return Some(headers.contains_key(header::ORIGIN));
+    }
+    if headers.get_all(header::AUTHORIZATION).iter().count() != 1 {
+        return None;
+    }
+    let (scheme, credential) = headers
+        .get(header::AUTHORIZATION)?
+        .to_str()
+        .ok()?
+        .split_once(' ')?;
+    if !scheme.eq_ignore_ascii_case("Bearer") || credential.is_empty() {
+        return None;
+    }
+    let digest = |s: &str| ring::digest::digest(&ring::digest::SHA256, s.as_bytes());
+    let actual = digest(credential);
+    if reader.is_some_and(|s| digest(s).as_ref() == actual.as_ref()) {
+        Some(true)
+    } else if token.is_some_and(|s| digest(s).as_ref() == actual.as_ref()) {
+        Some(false)
+    } else {
+        None
+    }
+}
+
+async fn http_mcp_post(
+    State(mut state): State<McpServerState>,
+    headers: HeaderMap,
+    body: Bytes,
+) -> Response {
+    use ring::rand::{SecureRandom, SystemRandom};
+    let token = std::env::var("SKEEL_HTTP_TOKEN")
+        .ok()
+        .filter(|s| !s.is_empty());
+    let reader = std::env::var("SKEEL_HTTP_READ_TOKEN")
+        .ok()
+        .filter(|s| !s.is_empty());
+    let Some(read_access) = http_read_access(&headers, token.as_deref(), reader.as_deref()) else {
+        return StatusCode::UNAUTHORIZED.into_response();
+    };
+    state.read_only |= state
+        .http_policy
+        .as_ref()
+        .is_some_and(|p| p.load(Ordering::Acquire))
+        || read_access;
+    state.session = headers
+        .get("mcp-session-id")
+        .and_then(|h| h.to_str().ok())
+        .filter(|s| !s.is_empty() && s.len() <= 128)
+        .map(str::to_owned);
     let payload: Value = match serde_json::from_slice(&body) {
         Ok(value) => value,
         Err(err) => {
@@ -625,18 +954,39 @@ async fn http_mcp_post(State(state): State<McpServerState>, body: Bytes) -> Resp
         }
     };
 
-    match handle_jsonrpc_payload(&state, payload).await {
+    let init = payload["method"] == "initialize";
+    let mut response = match handle_jsonrpc_payload(&state, payload).await {
         None => StatusCode::ACCEPTED.into_response(),
         Some(response) => Json(response).into_response(),
+    };
+    if init {
+        let mut bytes = [0u8; 16];
+        if SystemRandom::new().fill(&mut bytes).is_ok() {
+            response.headers_mut().insert(
+                "mcp-session-id",
+                format!("{:032x}", u128::from_le_bytes(bytes))
+                    .parse()
+                    .unwrap(),
+            );
+        }
     }
+    response
 }
 
 /// Without SSE, Axum's POST-only route answers GET /mcp with 405 and Allow: POST.
-pub fn build_http_router(state: McpServerState) -> Router {
+pub fn build_http_router(mut state: McpServerState) -> Router {
+    state.read_only |= enabled("SKEEL_HTTP_READ_ONLY");
     let cors = CorsLayer::new()
         .allow_origin(AllowOrigin::predicate(|origin, _| local_origin(origin)))
         .allow_methods([Method::GET, Method::POST])
-        .allow_headers([header::CONTENT_TYPE, header::ACCEPT]);
+        .allow_headers([
+            header::CONTENT_TYPE,
+            header::ACCEPT,
+            header::AUTHORIZATION,
+            header::HeaderName::from_static("mcp-session-id"),
+            header::HeaderName::from_static("mcp-protocol-version"),
+        ])
+        .expose_headers([header::HeaderName::from_static("mcp-session-id")]);
     Router::new()
         .route("/health", get(http_health))
         .route("/mcp", post(http_mcp_post))
@@ -712,6 +1062,251 @@ mod tests {
 
     fn parse_tool_json(result: &Value) -> Value {
         serde_json::from_str(result["content"][0]["text"].as_str().unwrap()).unwrap()
+    }
+
+    #[tokio::test]
+    async fn warm_exact_reads_only_selected_markdown_and_budget_never_truncates_it() {
+        let (_home, state) = make_state();
+        for n in 0..100 {
+            let dir = state.store.skill_dir(&format!("item-{n}")).unwrap();
+            std::fs::create_dir_all(&dir).unwrap();
+            std::fs::write(dir.join("SKILL.md"),format!("---\r\nname: Example {n}\r\ndescription: 算法 ✨\r\n---\r\n  # Original\r\nKeep this.\r\n")).unwrap();
+        }
+        let expected = state.store.read_file("item-5", None).unwrap().content;
+        let stats = state.store.index.stats(&state.store).unwrap();
+        assert_eq!(stats.count, 100);
+        let before = state.store.index.reads();
+        for q in ["Example 5", "item-5"] {
+            let response = tool_call(&state, 1, "search", json!({"query":q,"budget":2})).await;
+            assert_eq!(response["content"][0]["text"], expected);
+        }
+        let list = tool_call(&state, 2, "search", json!({"query":"item","budget":12})).await;
+        assert!(estimate_tokens(list["content"][0]["text"].as_str().unwrap()) <= 12);
+        assert!(parse_tool_json(&list)[0]["slug"].is_string());
+        assert_eq!(state.store.index.reads() - before, 2);
+        assert_eq!(state.store.index.stats(&state.store).unwrap(), stats);
+        assert_eq!(
+            state.metrics.load(&state.store).store_full_load_tokens,
+            stats.total
+        );
+    }
+
+    #[tokio::test]
+    async fn read_only_enforced_for_lists_direct_and_batch() {
+        let (_home, state) = make_state();
+        let state = state.read_only();
+        let catalog = handle_jsonrpc_message(&state, request(0, "tools/list", json!({})))
+            .await
+            .unwrap();
+        assert_eq!(catalog["result"]["tools"].as_array().unwrap().len(), 3);
+        let mut batch = vec![];
+        for name in ["install", "uninstall", "execute"] {
+            batch.push(request(
+                1,
+                "tools/call",
+                json!({"name":name,"arguments":{"code":"1+1","skill":"abc"}}),
+            ));
+        }
+        let reply = handle_jsonrpc_payload(&state, Value::Array(batch))
+            .await
+            .unwrap();
+        assert!(reply
+            .as_array()
+            .unwrap()
+            .iter()
+            .all(|r| r["error"]["code"] == -32602));
+        assert_eq!(state.tool_calls(), 0);
+    }
+
+    #[tokio::test]
+    async fn interleaved_discovery_ids_and_sessions_do_not_share_savings() {
+        let (home, state) = make_state();
+        let dir = state.store.skill_dir("record").unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("SKILL.md"), "private".repeat(800)).unwrap();
+        let mut cost = 0;
+        for (session, disc, search) in [
+            ("a", "d", true),
+            ("b", "d", true),
+            ("a", "e", true),
+            ("a", "d", true),
+            ("a", "e", false),
+            ("b", "d", false),
+            ("a", "d", false),
+            ("a", "d", false),
+        ] {
+            let (name, args) = if search {
+                ("search", json!({"query":"private","limit":1}))
+            } else {
+                ("read", json!({"skill":"record","length":80}))
+            };
+            let result = call_tool(
+                &state,
+                &json!({"name":name,"arguments":args,
+                "_meta":{"skeel.azks.fr/session":session,"skeel.azks.fr/discovery":disc}}),
+            )
+            .await
+            .unwrap();
+            cost += estimate_tokens(result["content"][0]["text"].as_str().unwrap());
+        }
+        let report = state.metrics.load(&state.store);
+        assert_eq!(report.baseline_tokens, 3 * 1400);
+        assert_eq!(report.saved_tokens, 4200 - cost);
+        assert_eq!(report.consumed_tokens, cost);
+        let raw = std::fs::read_to_string(home.path().join("metrics.json")).unwrap();
+        for s in ["private", "record", "discovery", "session"] {
+            assert!(!raw.contains(s));
+        }
+    }
+
+    #[test]
+    fn http_tokens_enforce_distinct_permissions() {
+        let mut h = HeaderMap::new();
+        assert_eq!(http_read_access(&h, Some("editor"), Some("viewer")), None);
+        h.insert(header::ORIGIN, "http://localhost".parse().unwrap());
+        assert_eq!(http_read_access(&h, None, None), Some(true));
+        h.insert(header::AUTHORIZATION, "Bearer viewer".parse().unwrap());
+        assert_eq!(
+            http_read_access(&h, Some("editor"), Some("viewer")),
+            Some(true)
+        );
+        assert_eq!(http_read_access(&h, Some("editor"), None), None);
+        h.insert(header::AUTHORIZATION, "Bearer editor".parse().unwrap());
+        assert_eq!(
+            http_read_access(&h, Some("editor"), Some("viewer")),
+            Some(false)
+        );
+        assert_eq!(http_read_access(&h, None, Some("viewer")), None);
+        h.append(header::AUTHORIZATION, "Bearer viewer".parse().unwrap());
+        assert_eq!(http_read_access(&h, Some("editor"), Some("viewer")), None);
+    }
+
+    #[tokio::test]
+    async fn two_http_sessions_keep_separate_discoveries() {
+        let (_home, state) = make_state();
+        let dir = state.store.skill_dir("record").unwrap();
+        std::fs::create_dir_all(&dir).unwrap();
+        std::fs::write(dir.join("SKILL.md"), "x".repeat(4000)).unwrap();
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/mcp", listener.local_addr().unwrap());
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(run_http_server_with_listener(state.clone(), listener, rx));
+        let client = reqwest::Client::new();
+        let mut sessions = Vec::new();
+        for _ in 0..2 {
+            let init = client
+                .post(&url)
+                .json(&request(1, "initialize", json!({})))
+                .send()
+                .await
+                .unwrap();
+            sessions.push(init.headers()["mcp-session-id"].clone());
+        }
+        assert_ne!(sessions[0], sessions[1]);
+        for args in [
+            json!({"name":"search","arguments":{"limit":1}}),
+            json!({"name":"read","arguments":{"skill":"record","length":120}}),
+        ] {
+            for id in &sessions {
+                let r = client
+                    .post(&url)
+                    .header("mcp-session-id", id)
+                    .json(&request(2, "tools/call", args.clone()))
+                    .send()
+                    .await
+                    .unwrap()
+                    .json::<Value>()
+                    .await
+                    .unwrap();
+                assert_eq!(r["result"]["isError"], false);
+            }
+        }
+        let m = state.metrics.load(&state.store);
+        assert_eq!(m.baseline_tokens, 2000);
+        assert_eq!(m.total_calls, 4);
+        let mut args = json!({"name":"resolve","arguments":{"queries":["record"]},"_meta":{"skeel.azks.fr/context":"window"}});
+        for (i, s) in [
+            Some(&sessions[0]),
+            Some(&sessions[1]),
+            None,
+            Some(&sessions[0]),
+        ]
+        .iter()
+        .enumerate()
+        {
+            let mut post = client.post(&url);
+            if let Some(session) = s {
+                post = post.header("mcp-session-id", *session);
+            }
+            let r = post
+                .json(&request(5, "tools/call", args.clone()))
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap();
+            let text = r["result"]["content"][0]["text"].as_str().unwrap();
+            if i == 0 {
+                args["_meta"]["skeel.azks.fr/retained"] =
+                    json!([r["result"]["_meta"]["skeel.azks.fr/receipts"]["record"]]);
+            }
+            if i == 3 {
+                assert_eq!(text, r#"{"retained":"record"}"#);
+            } else {
+                assert_eq!(text, "x".repeat(4000));
+            }
+        }
+        tx.send(()).unwrap();
+        server.await.unwrap().unwrap();
+    }
+
+    #[tokio::test]
+    async fn http_policy_changes_without_restart_and_rejects_rebinding() {
+        let (_home, state) = make_state();
+        let flag = Arc::new(std::sync::atomic::AtomicBool::new(false));
+        let listener = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+        let url = format!("http://{}/mcp", listener.local_addr().unwrap());
+        let (tx, rx) = tokio::sync::oneshot::channel();
+        let server = tokio::spawn(run_http_server_with_listener(
+            state.with_http_policy(flag.clone()),
+            listener,
+            rx,
+        ));
+        let c = reqwest::Client::new();
+        let list = request(1, "tools/list", json!({}));
+        let init = c
+            .post(&url)
+            .json(&request(1, "initialize", json!({})))
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(init.headers()["mcp-session-id"].len(), 32);
+        let bad = c
+            .post(&url)
+            .header("host", "evil.example")
+            .json(&list)
+            .send()
+            .await
+            .unwrap();
+        assert_eq!(bad.status(), 403);
+        let simple = c.post(&url).body(list.to_string()).send().await.unwrap();
+        assert_eq!(simple.status(), 415);
+        for (enabled, n) in [(false, 6), (true, 3), (false, 6)] {
+            flag.store(enabled, Ordering::Release);
+            let r = c
+                .post(&url)
+                .json(&list)
+                .send()
+                .await
+                .unwrap()
+                .json::<Value>()
+                .await
+                .unwrap();
+            assert_eq!(r["result"]["tools"].as_array().unwrap().len(), n);
+        }
+        tx.send(()).unwrap();
+        server.await.unwrap().unwrap();
     }
 
     #[tokio::test]
@@ -895,6 +1490,46 @@ mod tests {
     }
 
     #[tokio::test]
+    async fn codex_receives_resolver_signature_without_changing_permissions() {
+        let (_tmp, state) = make_state();
+        let init = request(
+            1,
+            "initialize",
+            json!({"clientInfo":{"name":"codex-mcp-client"}}),
+        );
+        for server in [state.clone(), state.read_only()] {
+            let response = handle_jsonrpc_message(&server, init.clone()).await.unwrap();
+            let hint = response["result"]["instructions"].as_str().unwrap();
+            let prefix: String = hint.chars().take(100).collect();
+            assert!(prefix.contains("tools.mcp__skeel__resolve({queries})"));
+            assert!(!prefix.contains("read({skill})"));
+            assert!(prefix.contains("directly"));
+            for tool in ["execute", "install", "uninstall"] {
+                assert_eq!(hint.contains(tool), !server.read_only);
+            }
+            if server.read_only {
+                let call = request(
+                    2,
+                    "tools/call",
+                    json!({"name":"execute","arguments":{"code":"1"}}),
+                );
+                let denied = handle_jsonrpc_message(&server, call).await.unwrap();
+                assert_eq!(denied["error"]["code"], -32602);
+            }
+        }
+        for client in [
+            json!({}),
+            json!({"clientInfo":{"name":"other"}}),
+            json!({"clientInfo":"codex-mcp-client"}),
+        ] {
+            let hint = instructions(&client, true);
+            assert!(!hint.contains("mcp__"));
+            assert!(hint.contains("read directly"));
+            assert!(!hint.contains("execute"));
+        }
+    }
+
+    #[tokio::test]
     async fn initialize_handshake_and_notifications() {
         let (_tmp, state) = make_state();
 
@@ -972,21 +1607,28 @@ mod tests {
     }
 
     #[tokio::test]
-    async fn tools_list_returns_exact_five_tools() {
+    async fn tools_list_preserves_existing_tools_and_adds_resolve() {
         let (_tmp, state) = make_state();
 
         let response = handle_jsonrpc_message(&state, request(1, "tools/list", json!({})))
             .await
             .unwrap();
         let tools = response["result"]["tools"].as_array().unwrap();
-        assert_eq!(tools.len(), 5);
+        assert_eq!(tools.len(), 6);
         let names: Vec<&str> = tools
             .iter()
             .map(|tool| tool["name"].as_str().unwrap())
             .collect();
         assert_eq!(
             names,
-            vec!["search", "read", "execute", "install", "uninstall"]
+            vec![
+                "search",
+                "read",
+                "resolve",
+                "execute",
+                "install",
+                "uninstall"
+            ]
         );
 
         for tool in tools {
@@ -1317,7 +1959,7 @@ mod tests {
         assert_eq!(responses[0]["id"], 1);
         assert_eq!(responses[0]["result"], json!({}));
         assert_eq!(responses[1]["id"], 2);
-        assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 5);
+        assert_eq!(responses[1]["result"]["tools"].as_array().unwrap().len(), 6);
 
         let notifications = json!([
             { "jsonrpc": "2.0", "method": "notifications/initialized" }
@@ -1541,7 +2183,7 @@ mod tests {
             .unwrap();
         assert_eq!(response.status(), 200);
         let listed: Value = response.json().await.unwrap();
-        assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 5);
+        assert_eq!(listed["result"]["tools"].as_array().unwrap().len(), 6);
 
         let response = client
             .post(format!("{base}/mcp"))

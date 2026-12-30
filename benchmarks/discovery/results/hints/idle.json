@@ -1,0 +1,168 @@
+{
+  "engine_sha256": "55f744fce6473f66e28329c3a5992b8e5bba6d032f8a74650dec7e290c415ae5",
+  "cli": "codex-cli 0.180.0",
+  "model": "gpt-6.3-astra",
+  "rows": [
+    {
+      "case": 0,
+      "kind": "arithmetic",
+      "method": "clean",
+      "seconds": 4.44,
+      "usage": {
+        "input_tokens": 11609,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 17,
+      "correct": true,
+      "no_tools": true
+    },
+    {
+      "case": 0,
+      "kind": "arithmetic",
+      "method": "skeel",
+      "seconds": 4.73,
+      "usage": {
+        "input_tokens": 11633,
+        "cached_input_tokens": 10240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 17,
+      "correct": true,
+      "no_tools": true
+    },
+    {
+      "case": 0,
+      "kind": "arithmetic",
+      "method": "hint",
+      "seconds": 4.49,
+      "usage": {
+        "input_tokens": 11633,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 5,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 17,
+      "hint_replay": {
+        "ids": [],
+        "ms": 16.057,
+        "tokens": 0
+      },
+      "correct": true,
+      "no_tools": true
+    },
+    {
+      "case": 1,
+      "kind": "uppercase",
+      "method": "clean",
+      "seconds": 8.34,
+      "usage": {
+        "input_tokens": 11618,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 18,
+      "correct": true,
+      "no_tools": true
+    },
+    {
+      "case": 1,
+      "kind": "uppercase",
+      "method": "skeel",
+      "seconds": 4.42,
+      "usage": {
+        "input_tokens": 11642,
+        "cached_input_tokens": 7424,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 18,
+      "correct": true,
+      "no_tools": true
+    },
+    {
+      "case": 1,
+      "kind": "uppercase",
+      "method": "hint",
+      "seconds": 3.93,
+      "usage": {
+        "input_tokens": 11642,
+        "cached_input_tokens": 10240,
+        "cache_write_input_tokens": 0,
+        "output_tokens": 7,
+        "reasoning_output_tokens": 0
+      },
+      "steps": [],
+      "exec_calls": 0,
+      "commands": 0,
+      "mcp": 0,
+      "mcp_text_tokens": 0,
+      "observed": [],
+      "selected": [],
+      "abstained": false,
+      "prompt_tokens": 18,
+      "hint_replay": {
+        "ids": [],
+        "ms": 14.612,
+        "tokens": 0
+      },
+      "correct": true,
+      "no_tools": true
+    }
+  ],
+  "isolated_tools": true,
+  "ordinary": true,
+  "size": 100,
+  "neutral": true,
+  "split": "validation",
+  "full_tokens": 6923,
+  "corpus_sha256": "12389bde772c21f80334ff38b7b25487bcbe2dfd2a2580900f51176da09a9a33"
+}

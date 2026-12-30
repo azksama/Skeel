@@ -408,21 +408,28 @@ mod tests {
     #[tokio::test]
     #[ignore = "Uses a local feed or the public GitHub release. Only stages into a temporary copy."]
     async fn verify_public_or_local_release() {
-        let prev = Version::new(0, 3, 0);
+        let prev = Version::new(0, 3, 1);
+        let target = Version::parse(env!("CARGO_PKG_VERSION")).unwrap();
+        let channel = if target.pre.as_str().starts_with("beta.") {
+            Channel::Beta
+        } else {
+            Channel::Stable
+        };
         let (offer, data) = if let Some(path) = std::env::var_os("SKEEL_TEST_FEED") {
             let dir = std::path::PathBuf::from(path);
+            let feed = format!("releases.{}.json", channel.feed());
             let offer = validate(
                 &trusted_key(),
-                Version::parse(env!("CARGO_PKG_VERSION")).unwrap(),
-                Channel::Stable,
-                fs::read(dir.join("releases.win.json")).unwrap(),
-                &fs::read(dir.join("releases.win.json.sig")).unwrap(),
+                target.clone(),
+                channel,
+                fs::read(dir.join(&feed)).unwrap(),
+                &fs::read(dir.join(format!("{feed}.sig"))).unwrap(),
             )
             .unwrap();
             let data = fs::read(dir.join(&offer.asset.FileName)).unwrap();
             (offer, data)
         } else {
-            let offer = find(Channel::Stable, &prev).await.unwrap().unwrap();
+            let offer = find(channel, &prev).await.unwrap().unwrap();
             let data = package(&offer).await.unwrap();
             (offer, data)
         };
@@ -430,7 +437,9 @@ mod tests {
         let bin = root.path().join("current");
         fs::create_dir(&bin).unwrap();
         let conf = locator::create_config_from_root_dir(root.path());
-        fs::write(&conf.ManifestPath, r#"<package><metadata><id>Skeel</id><title>Skeel</title><version>0.3.0</version><channel>win</channel><mainExe>skeel.exe</mainExe><os>win</os><rid>win-x64</rid></metadata></package>"#).unwrap();
+        assert_eq!(offer.version, target);
+        assert_eq!(offer.channel, channel);
+        fs::write(&conf.ManifestPath, format!(r#"<package><metadata><id>Skeel</id><title>Skeel</title><version>{prev}</version><channel>win</channel><mainExe>skeel.exe</mainExe><os>win</os><rid>win-x64</rid></metadata></package>"#)).unwrap();
         fs::write(&conf.UpdateExePath, []).unwrap();
         fs::write(bin.join("skeel.exe"), []).unwrap();
         let source = tempfile::tempdir().unwrap();
