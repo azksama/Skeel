@@ -1,9 +1,6 @@
 <p align="center">
   <a href="https://skeel.azks.fr/">
-    <picture>
-      <source media="(prefers-color-scheme: dark)" srcset="design/skeel-wordmark-white.svg">
-      <img src="design/skeel-wordmark-black.svg" alt="Skeel" width="196">
-    </picture>
+    <img src="docs/images/skeel-wordmark-black.svg" alt="Skeel" width="234">
   </a>
 </p>
 
